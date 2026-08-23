@@ -137,25 +137,29 @@ export const ReviewsSection: React.FC = () => {
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '0.45rem',
-                padding: '0.55rem 1rem',
+                padding: '0.55rem 1.1rem',
                 borderRadius: 'var(--radius-md)',
-                background: 'linear-gradient(135deg, #ffdd00 0%, #fbb034 100%)',
-                color: '#111827',
-                fontWeight: 800,
+                background: 'rgba(251, 191, 36, 0.06)',
+                color: '#fbbf24',
+                fontWeight: 700,
                 fontSize: '0.85rem',
                 textDecoration: 'none',
-                boxShadow: '0 4px 14px rgba(251, 176, 52, 0.4)',
-                border: '1px solid rgba(255, 255, 255, 0.4)',
+                border: '1.5px solid rgba(251, 191, 36, 0.65)',
+                boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)',
                 cursor: 'pointer',
-                transition: 'all 0.2s ease'
+                transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)'
               }}
               onMouseEnter={(e) => {
-                e.currentTarget.style.transform = 'translateY(-1px) scale(1.02)';
-                e.currentTarget.style.boxShadow = '0 6px 18px rgba(251, 176, 52, 0.55)';
+                e.currentTarget.style.transform = 'translateY(-1px)';
+                e.currentTarget.style.background = 'rgba(251, 191, 36, 0.14)';
+                e.currentTarget.style.borderColor = '#fbbf24';
+                e.currentTarget.style.boxShadow = '0 0 16px rgba(251, 191, 36, 0.35)';
               }}
               onMouseLeave={(e) => {
                 e.currentTarget.style.transform = 'none';
-                e.currentTarget.style.boxShadow = '0 4px 14px rgba(251, 176, 52, 0.4)';
+                e.currentTarget.style.background = 'rgba(251, 191, 36, 0.06)';
+                e.currentTarget.style.borderColor = 'rgba(251, 191, 36, 0.65)';
+                e.currentTarget.style.boxShadow = '0 2px 8px rgba(0, 0, 0, 0.1)';
               }}
             >
               <span style={{ fontSize: '1rem', lineHeight: 1 }}>☕</span>
