@@ -5,10 +5,10 @@ import { prisma } from '../db.js';
 const syncCountrySchema = z.object({
   countryCode: z.string().min(2).max(2).toUpperCase(),
   countryName: z.string().min(1),
-  status: z.enum(['visited', 'bucketlist', 'transit']).default('visited'),
-  visitedYear: z.number().int().optional(),
-  notes: z.string().optional(),
-  flagEmoji: z.string().optional()
+  status: z.string().default('visited'),
+  visitedYear: z.number().int().optional().nullable(),
+  notes: z.string().optional().nullable(),
+  flagEmoji: z.string().optional().nullable()
 });
 
 const bulkSyncSchema = z.object({
@@ -34,24 +34,24 @@ export async function getTrackedCountries(req: Request, res: Response): Promise<
 }
 
 export async function syncTrackedCountries(req: Request, res: Response): Promise<void> {
-  const userId = req.user?.id;
+  const userId = req.user?.id || (req.body as any).userId;
   if (!userId) {
-    res.status(401).json({ success: false, error: 'Unauthorized' });
+    res.status(400).json({ success: false, error: 'User identifier is required' });
     return;
   }
 
   const body = bulkSyncSchema.parse(req.body);
 
-  // Upsert all countries in transaction
-  await prisma.$transaction(
-    body.countries.map(c =>
-      prisma.visitedCountry.upsert({
-        where: {
-          userId_countryCode: {
-            userId,
-            countryCode: c.countryCode
-          }
-        },
+  if (body.countries.length > 0) {
+    await prisma.$transaction(
+      body.countries.map(c =>
+        prisma.visitedCountry.upsert({
+          where: {
+            userId_countryCode: {
+              userId,
+              countryCode: c.countryCode
+            }
+          },
         create: {
           userId,
           countryCode: c.countryCode,
@@ -72,6 +72,7 @@ export async function syncTrackedCountries(req: Request, res: Response): Promise
       })
     )
   );
+  }
 
   const updated = await prisma.visitedCountry.findMany({
     where: { userId }

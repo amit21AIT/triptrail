@@ -335,7 +335,8 @@ export async function syncTrackedCountriesToBackend(userId?: string): Promise<vo
         visitedYear: c.yearVisited || (c as any).targetYear || null,
         notes: c.notes || null,
         flagEmoji: c.flag || null
-      }))
+      })),
+      userId
     );
   } catch (err) {
     console.warn('[Tracker] Backend country sync failed:', err);

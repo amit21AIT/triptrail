@@ -108,6 +108,7 @@ export async function fetchTripForSharing(tripIdOrShareCode: string, currentUser
   try {
     const res = await api.getPublicTrip(tripIdOrShareCode);
     if (res.success && res.data?.trip) {
+      syncTripToPublicRegistry(res.data.trip);
       return res.data.trip;
     }
   } catch (err) {
@@ -118,6 +119,7 @@ export async function fetchTripForSharing(tripIdOrShareCode: string, currentUser
   try {
     const res2 = await api.getTrip(tripIdOrShareCode);
     if (res2.success && res2.data?.trip) {
+      syncTripToPublicRegistry(res2.data.trip);
       return res2.data.trip;
     }
   } catch {

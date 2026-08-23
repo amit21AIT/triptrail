@@ -164,10 +164,10 @@ class ApiClient {
     return this.request<{ countries: any[] }>('/tracker/countries');
   }
 
-  async syncTrackedCountries(countries: any[]) {
+  async syncTrackedCountries(countries: any[], userId?: string) {
     return this.request<{ countries: any[] }>('/tracker/countries', {
       method: 'POST',
-      body: JSON.stringify({ countries })
+      body: JSON.stringify({ countries, userId })
     });
   }
 

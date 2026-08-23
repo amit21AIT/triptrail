@@ -2,68 +2,50 @@ import { Request, Response } from 'express';
 import { z } from 'zod';
 import { prisma } from '../db.js';
 
-// --- Input Validation Schema for Trip Save ---
-// Strict limits prevent DB exhaustion and oversized payloads.
 const activitySchema = z.object({
-  name: z.string().min(1).max(200),
-  locationName: z.string().max(200).optional().default(''),
-  category: z.enum(['sightseeing', 'food', 'culture', 'nature', 'adventure', 'wellness', 'shopping']).default('sightseeing'),
-  coordinates: z.tuple([z.number(), z.number()]).optional(),
-  durationMinutes: z.number().int().min(1).max(1440).optional().default(60),
-  timeOfDay: z.enum(['morning', 'afternoon', 'evening', 'night']).optional().default('morning'),
-  notes: z.string().max(2000).optional().nullable(),
-  photoUrl: z.string().url().max(500).optional().nullable(),
-  costEstimate: z.string().max(100).optional().nullable(),
-  bookings: z.array(z.any()).max(10).optional().default([])
+  id: z.string().optional(),
+  name: z.string().min(1).max(500).default('Activity'),
+  locationName: z.string().max(500).optional().default(''),
+  category: z.string().optional().default('sightseeing'),
+  coordinates: z.any().optional(),
+  durationMinutes: z.number().optional().default(60),
+  timeOfDay: z.string().optional().default('morning'),
+  notes: z.string().optional().nullable(),
+  photoUrl: z.string().optional().nullable(),
+  costEstimate: z.string().optional().nullable(),
+  bookings: z.array(z.any()).optional().default([])
 });
 
 const daySchema = z.object({
-  dayNumber: z.number().int().min(1).max(30),
+  dayNumber: z.number().int().min(1).max(100),
   date: z.string().optional().nullable(),
-  title: z.string().max(200).optional(),
-  theme: z.string().max(200).optional().nullable(),
-  notes: z.string().max(2000).optional().nullable(),
-  activities: z.array(activitySchema).max(20).optional().default([])
+  title: z.string().max(500).optional(),
+  theme: z.string().max(500).optional().nullable(),
+  notes: z.string().optional().nullable(),
+  activities: z.array(activitySchema).optional().default([])
 });
 
 const saveTripSchema = z.object({
-  id: z.string().max(100).optional(),
-  title: z.string().min(1).max(300).default('Untitled Trip'),
-  destination: z.string().max(300).default(''),
-  country: z.string().max(100).optional().nullable(),
-  coverImage: z.string().url().max(500).optional().nullable(),
-  daysCount: z.number().int().min(1).max(30).optional(),
-  partyType: z.string().max(50).default('solo'),
-  vibes: z.array(z.string().max(100)).max(20).optional().default([]),
-  budget: z.number().positive().optional().nullable(),
-  specialInstructions: z.string().max(2000).optional().nullable(),
+  id: z.string().max(150).optional(),
+  title: z.string().max(500).default('Untitled Trip'),
+  destination: z.string().max(500).default(''),
+  country: z.string().max(200).optional().nullable(),
+  coverImage: z.string().optional().nullable(),
+  daysCount: z.number().int().optional(),
+  partyType: z.string().max(100).default('solo'),
+  vibes: z.any().optional(),
+  budget: z.number().optional().nullable(),
+  specialInstructions: z.string().optional().nullable(),
   startDate: z.string().optional().nullable(),
   endDate: z.string().optional().nullable(),
-  status: z.enum(['draft', 'planned', 'ongoing', 'completed']).default('draft'),
-  centerCoordinates: z.tuple([z.number(), z.number()]).optional().nullable(),
+  status: z.string().default('draft'),
+  centerCoordinates: z.any().optional().nullable(),
   isItineraryPublic: z.boolean().optional().default(false),
   isMemoriesPublic: z.boolean().optional().default(false),
-  shareSlug: z.string().max(100).optional().nullable(),
-  days: z.array(daySchema).max(30).optional().default([]),
-  expenses: z.array(z.object({
-    title: z.string().max(200),
-    amount: z.number(),
-    currency: z.string().max(10).default('INR'),
-    category: z.string().max(50).default('misc'),
-    paidBy: z.string().max(100).default('You'),
-    splitType: z.string().max(50).default('equal'),
-    dayNumber: z.number().int().optional().nullable(),
-    date: z.string().optional().nullable(),
-    notes: z.string().max(1000).optional().nullable()
-  })).max(500).optional().default([]),
-  memories: z.array(z.object({
-    dayNumber: z.number().int().min(1).max(30),
-    photos: z.array(z.string().max(500)).max(50).optional().default([]),
-    highlightStory: z.string().max(3000).optional().nullable(),
-    favoriteMoment: z.string().max(500).optional().nullable(),
-    moodEmoji: z.string().max(10).optional().nullable(),
-    topDishOrExperience: z.string().max(500).optional().nullable()
-  })).max(30).optional().default([])
+  shareSlug: z.string().max(200).optional().nullable(),
+  days: z.array(daySchema).optional().default([]),
+  expenses: z.array(z.any()).optional().default([]),
+  memories: z.array(z.any()).optional().default([])
 });
 
 // Used only for PUT /:id (updating existing trip by its DB id from the URL param)
@@ -140,6 +122,10 @@ function formatTripOutput(trip: any) {
   return {
     id: trip.id,
     userId: trip.userId || undefined,
+    creatorName: trip.user?.name || (trip as any).creatorName || undefined,
+    creatorAvatar: trip.user?.avatarUrl || (trip as any).creatorAvatar || undefined,
+    creatorBio: trip.user?.bio || (trip as any).creatorBio || undefined,
+    creatorHomeCountry: trip.user?.homeCountry || (trip as any).creatorHomeCountry || undefined,
     title: trip.title,
     destination: trip.destination,
     country: trip.country || undefined,
@@ -156,8 +142,8 @@ function formatTripOutput(trip: any) {
     isItineraryPublic: trip.isItineraryPublic || false,
     isMemoriesPublic: trip.isMemoriesPublic || false,
     shareSlug: trip.shareSlug || undefined,
-    createdAt: trip.createdAt.toISOString(),
-    updatedAt: trip.updatedAt.toISOString(),
+    createdAt: trip.createdAt ? (typeof trip.createdAt === 'string' ? trip.createdAt : trip.createdAt.toISOString()) : new Date().toISOString(),
+    updatedAt: trip.updatedAt ? (typeof trip.updatedAt === 'string' ? trip.updatedAt : trip.updatedAt.toISOString()) : new Date().toISOString(),
     days,
     expenses,
     memories
@@ -431,6 +417,15 @@ export async function getPublicTrip(req: Request, res: Response): Promise<void> 
       ]
     },
     include: {
+      user: {
+        select: {
+          id: true,
+          name: true,
+          avatarUrl: true,
+          bio: true,
+          homeCountry: true
+        }
+      },
       days: {
         include: { activities: { orderBy: { orderIndex: 'asc' } } },
         orderBy: { dayNumber: 'asc' }

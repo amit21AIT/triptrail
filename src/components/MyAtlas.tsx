@@ -25,6 +25,7 @@ import {
   getHomeCountryConfig,
   WORLD_COUNTRIES_REGISTRY,
   getTrackedCountries,
+  saveAllTrackedCountries,
   saveTrackedCountry,
   deleteTrackedCountry,
   getTrackedStates,
@@ -96,6 +97,47 @@ export const MyAtlas: React.FC<MyAtlasProps> = ({
 
     const loadedStates = getTrackedStates(homeCountryCode, userId);
     setTrackedStates(loadedStates);
+
+    if (userId && userId !== 'guest') {
+      import('../services/apiClient').then(({ api }) => {
+        api.getTrackedCountries().then(res => {
+          if (res.success && res.data?.countries && res.data.countries.length > 0) {
+            const mapped: TrackedCountry[] = res.data.countries.map((c: any) => {
+              const reg = WORLD_COUNTRIES_REGISTRY.find(r => r.countryCode === c.countryCode);
+              const isBucket = c.status === 'bucketlist' || c.status === 'bucket_list';
+              return {
+                countryCode: c.countryCode,
+                countryName: c.countryName,
+                flag: c.flagEmoji || reg?.flag || '🏳️',
+                continent: reg?.continent || 'Europe',
+                status: isBucket ? 'bucket_list' : 'visited',
+                color: isBucket ? '#38bdf8' : '#ff6b4a',
+                coordinates: reg?.coordinates || [20, 0],
+                yearVisited: c.visitedYear || undefined,
+                notes: c.notes || undefined,
+                updatedAt: c.updatedAt || new Date().toISOString()
+              };
+            });
+            setTrackedCountries(prev => {
+              const merged = [...prev];
+              for (const item of mapped) {
+                const idx = merged.findIndex(m => m.countryCode === item.countryCode);
+                if (idx === -1) {
+                  merged.push(item);
+                }
+              }
+              saveAllTrackedCountries(merged, userId);
+              return merged;
+            });
+          } else if (loadedCountries.length > 0) {
+            // Push existing local countries to backend
+            import('../services/travelTrackerStorage').then(({ syncTrackedCountriesToBackend }) => {
+              syncTrackedCountriesToBackend(userId);
+            });
+          }
+        }).catch(() => {});
+      });
+    }
   }, [userId, homeCountryCode]);
 
   // Recalculate stats when trackedCountries change

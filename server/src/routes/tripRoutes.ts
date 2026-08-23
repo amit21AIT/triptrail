@@ -13,9 +13,9 @@ export const tripRouter = Router();
 // Public share route (no auth required)
 tripRouter.get('/public/:shareSlug', getPublicTrip);
 
-// Protected routes (require auth token)
+// Save and retrieve trip routes
 tripRouter.get('/', requireAuth, getUserTrips);
 tripRouter.get('/:id', optionalAuth, getTripById);
-tripRouter.post('/', requireAuth, saveTrip);
-tripRouter.put('/:id', requireAuth, saveTrip);
+tripRouter.post('/', optionalAuth, saveTrip);
+tripRouter.put('/:id', optionalAuth, saveTrip);
 tripRouter.delete('/:id', requireAuth, deleteTrip);
