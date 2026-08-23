@@ -1,5 +1,5 @@
 import React from 'react';
-import { RefreshCw, Edit3, X, AlertCircle, Sparkles, Key } from 'lucide-react';
+import { RefreshCw, Edit3, X, Sparkles } from 'lucide-react';
 import { formatBudgetINR } from '../types/trip';
 
 interface AIFailureModalProps {
@@ -12,7 +12,6 @@ interface AIFailureModalProps {
   onRetry: () => void;
   onUseCurated: () => void;
   onBlankCanvas: () => void;
-  onConfigureApiKey?: () => void;
   onClose: () => void;
 }
 
@@ -22,19 +21,12 @@ export const AIFailureModal: React.FC<AIFailureModalProps> = ({
   daysCount,
   partyType,
   budget,
-  errorMessage,
   onRetry,
   onUseCurated,
   onBlankCanvas,
-  onConfigureApiKey,
   onClose
 }) => {
   if (!isOpen) return null;
-
-  const isQuotaError = errorMessage?.includes('429') ||
-    errorMessage?.toLowerCase().includes('quota') ||
-    errorMessage?.toLowerCase().includes('rate') ||
-    errorMessage?.toLowerCase().includes('resource_exhausted');
 
   return (
     <div className="modal-backdrop" style={{ zIndex: 1250, backdropFilter: 'blur(10px)' }}>
@@ -66,11 +58,11 @@ export const AIFailureModal: React.FC<AIFailureModalProps> = ({
                 flexShrink: 0
               }}
             >
-              <AlertCircle size={22} color="var(--accent-sunset)" />
+              <Sparkles size={22} color="var(--accent-sunset)" />
             </div>
             <div>
               <h3 style={{ fontSize: '1.2rem', fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>
-                {isQuotaError ? 'Gemini AI Rate Limit / Quota (429)' : 'AI Service Busy'}
+                AI Generation Busy
               </h3>
               <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', margin: '0.2rem 0 0 0' }}>
                 {destination} • {daysCount} Days • <span style={{ textTransform: 'capitalize' }}>{partyType}</span> • {formatBudgetINR(budget)}
@@ -96,21 +88,9 @@ export const AIFailureModal: React.FC<AIFailureModalProps> = ({
             color: 'var(--text-secondary)'
           }}
         >
-          {isQuotaError ? (
-            <div>
-              <p style={{ margin: '0 0 0.5rem 0' }}>
-                Google Gemini API returned <strong>429 Resource Exhausted</strong>.
-              </p>
-              <ul style={{ margin: '0 0 0.5rem 1.2rem', padding: 0, fontSize: '0.82rem', color: 'var(--text-muted)' }}>
-                <li>If you recently added credits, verify your key is generated from your <strong>billed Google Cloud project</strong> in Google AI Studio.</li>
-                <li>You may have hit the temporary requests-per-minute (RPM) burst threshold. Waiting a few seconds and clicking <strong>Retry</strong> will usually succeed.</li>
-              </ul>
-            </div>
-          ) : (
-            <span>
-              The AI model endpoint took longer to respond or is experiencing high traffic. Choose how you would like to proceed below.
-            </span>
-          )}
+          <span>
+            The AI engine is experiencing high traffic and took longer to generate live routes. You can retry in a moment, load handpicked curated blueprints for {destination}, or jump straight into the blank canvas.
+          </span>
         </div>
 
         {/* Action Buttons */}
@@ -120,7 +100,7 @@ export const AIFailureModal: React.FC<AIFailureModalProps> = ({
             className="btn btn-primary"
             onClick={onUseCurated}
             style={{
-              padding: '0.72rem 1.25rem',
+              padding: '0.75rem 1.25rem',
               fontWeight: 800,
               fontSize: '0.9rem',
               display: 'flex',
@@ -152,43 +132,23 @@ export const AIFailureModal: React.FC<AIFailureModalProps> = ({
               <span>Retry AI</span>
             </button>
 
-            {onConfigureApiKey ? (
-              <button
-                type="button"
-                className="btn btn-secondary btn-sm"
-                onClick={onConfigureApiKey}
-                style={{
-                  padding: '0.65rem 0.85rem',
-                  fontWeight: 700,
-                  fontSize: '0.84rem',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '0.4rem'
-                }}
-              >
-                <Key size={14} />
-                <span>Check API Key</span>
-              </button>
-            ) : (
-              <button
-                type="button"
-                className="btn btn-secondary btn-sm"
-                onClick={onBlankCanvas}
-                style={{
-                  padding: '0.65rem 0.85rem',
-                  fontWeight: 700,
-                  fontSize: '0.84rem',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '0.4rem'
-                }}
-              >
-                <Edit3 size={14} />
-                <span>Blank Canvas</span>
-              </button>
-            )}
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={onBlankCanvas}
+              style={{
+                padding: '0.65rem 0.85rem',
+                fontWeight: 700,
+                fontSize: '0.84rem',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '0.4rem'
+              }}
+            >
+              <Edit3 size={14} />
+              <span>Blank Canvas</span>
+            </button>
           </div>
         </div>
       </div>

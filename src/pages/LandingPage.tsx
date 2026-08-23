@@ -13,7 +13,6 @@ import { LandingScreen } from '../components/LandingScreen';
 import { AITemplateModal } from '../components/AITemplateModal';
 import { AIGenerationLoadingModal } from '../components/AIGenerationLoadingModal';
 import { AIFailureModal } from '../components/AIFailureModal';
-import { AISettingsModal } from '../components/AISettingsModal';
 import { UserProfileModal } from '../components/UserProfileModal';
 import { useToast } from '../components/Toast';
 import { getTrackedCountries } from '../services/travelTrackerStorage';
@@ -27,7 +26,6 @@ export const LandingPage: React.FC = () => {
   const toast = useToast();
 
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
-  const [isAISettingsOpen, setIsAISettingsOpen] = useState(false);
   const [isGeneratingAI, setIsGeneratingAI] = useState(false);
   const [isAITemplateOpen, setIsAITemplateOpen] = useState(false);
   const [isAIFailureOpen, setIsAIFailureOpen] = useState(false);
@@ -333,22 +331,12 @@ export const LandingPage: React.FC = () => {
               navigate(`/plan/${blank.id}`);
             }
           }}
-          onConfigureApiKey={() => {
-            setIsAIFailureOpen(false);
-            setIsAISettingsOpen(true);
-          }}
           onClose={() => {
             setIsAIFailureOpen(false);
             setPendingTripParams(null);
           }}
         />
       )}
-
-      {/* AI Settings Modal for API Key Configuration */}
-      <AISettingsModal
-        isOpen={isAISettingsOpen}
-        onClose={() => setIsAISettingsOpen(false)}
-      />
 
       {/* AI Template Selection Modal */}
       {isAITemplateOpen && pendingTripParams && (

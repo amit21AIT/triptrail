@@ -17,14 +17,12 @@ const aiGenerateSchema = z.object({
 });
 
 const CANDIDATE_MODELS = [
-  'gemini-3.5-flash-lite',
-  'gemini-3.1-flash-lite',
-  'gemini-3.7-flash',
-  'gemini-3.6-flash',
-  'gemini-3.5-flash',
-  'gemini-3-flash-preview',
   'gemini-2.5-flash',
-  'gemini-2.0-flash'
+  'gemini-2.0-flash',
+  'gemini-1.5-flash',
+  'gemini-2.5-flash-lite',
+  'gemini-2.0-flash-lite',
+  'gemini-1.5-pro'
 ];
 
 function buildSystemPrompt(destination: string, daysCount: number, partyType: string, vibes: string[], budget: number, specialInstructions?: string, centerCoordinates?: [number, number]): string {
@@ -32,7 +30,7 @@ function buildSystemPrompt(destination: string, daysCount: number, partyType: st
     ? `Destination Center: [${centerCoordinates[0]}, ${centerCoordinates[1]}]. For every activity, provide REAL coordinates near this center.`
     : `Provide accurate decimal GPS coordinates [lat, lng] for all landmarks.`;
 
-  return `You are a world-class travel curator and logistics master for Tripshala.
+  return `You are a world-class travel curator and logistics master for TripTrail.
 Create EXACTLY 3 distinct, complete trip blueprints for:
 - Destination: ${destination}
 - Duration: EXACTLY ${daysCount} distinct days (Day 1 to Day ${daysCount})
