@@ -8,6 +8,7 @@ import { TripProvider } from './context/TripContext';
 import { ToastProvider } from './components/Toast';
 import { TourProvider } from './context/TourContext';
 import { GuidedTourOverlay } from './components/common/GuidedTourOverlay';
+import { BuyMeACoffeeFloatingWidget } from './components/common/BuyMeACoffeeFloatingWidget';
 import { AppRoutes } from './routes/AppRoutes';
 
 export const App: React.FC = () => {
@@ -23,6 +24,7 @@ export const App: React.FC = () => {
                 <TourProvider>
                   <AppRoutes />
                   <GuidedTourOverlay />
+                  <BuyMeACoffeeFloatingWidget />
                 </TourProvider>
               </ToastProvider>
             </TripProvider>
