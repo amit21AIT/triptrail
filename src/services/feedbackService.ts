@@ -8,8 +8,6 @@ export interface UserReview {
   badge?: string;
 }
 
-const STORAGE_KEY = 'tripshala_user_reviews_v1';
-
 // Initial curated community reviews
 const INITIAL_REVIEWS: UserReview[] = [
   {
@@ -69,14 +67,7 @@ const INITIAL_REVIEWS: UserReview[] = [
 ];
 
 export function getSavedReviews(): UserReview[] {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return INITIAL_REVIEWS;
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) && parsed.length > 0 ? parsed : INITIAL_REVIEWS;
-  } catch (e) {
-    return INITIAL_REVIEWS;
-  }
+  return INITIAL_REVIEWS;
 }
 
 export function saveUserReview(review: Omit<UserReview, 'id' | 'date'>): UserReview {
@@ -84,16 +75,8 @@ export function saveUserReview(review: Omit<UserReview, 'id' | 'date'>): UserRev
     ...review,
     id: `rev-${Date.now()}`,
     date: 'Just now',
-    badge: 'New Review'
+    badge: 'Feedback Submitted'
   };
-
-  const existing = getSavedReviews();
-  const updated = [newReview, ...existing];
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-  } catch (e) {
-    console.warn('Failed to persist review locally:', e);
-  }
 
   return newReview;
 }

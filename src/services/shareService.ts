@@ -2,6 +2,7 @@ import type { Trip } from '../types/trip';
 import type { User } from '../types/auth';
 import { getSavedTrips, saveTrip } from './storage';
 import { DEMO_USER_TRIPS } from './destinationsData';
+import { api } from './apiClient';
 
 const PUBLIC_TRIPS_STORAGE_KEY = 'roamcanvas_shared_community_trips';
 const USER_LIKES_PREFIX = 'roamcanvas_user_likes_';
@@ -89,6 +90,39 @@ export function findTripForSharing(tripIdOrShareCode: string, currentUserId?: st
   // 3. Fallback: Check demo trips
   const foundDemo = DEMO_USER_TRIPS.find(t => t.id === tripIdOrShareCode || (t as any).shareCode === tripIdOrShareCode);
   if (foundDemo) return foundDemo;
+
+  return null;
+}
+
+/**
+ * Asynchronously retrieve a trip from local cache or backend API
+ */
+export async function fetchTripForSharing(tripIdOrShareCode: string, currentUserId?: string): Promise<Trip | null> {
+  if (!tripIdOrShareCode) return null;
+
+  // 1. Check local cache first
+  const local = findTripForSharing(tripIdOrShareCode, currentUserId);
+  if (local) return local;
+
+  // 2. Fetch from backend API public endpoint
+  try {
+    const res = await api.getPublicTrip(tripIdOrShareCode);
+    if (res.success && res.data?.trip) {
+      return res.data.trip;
+    }
+  } catch (err) {
+    console.warn('[Share] Backend public trip fetch failed:', err);
+  }
+
+  // 3. Fallback to direct getTrip endpoint
+  try {
+    const res2 = await api.getTrip(tripIdOrShareCode);
+    if (res2.success && res2.data?.trip) {
+      return res2.data.trip;
+    }
+  } catch {
+    // Ignore
+  }
 
   return null;
 }

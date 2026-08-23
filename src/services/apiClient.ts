@@ -178,6 +178,11 @@ class ApiClient {
       body: JSON.stringify(feedback)
     });
   }
+
+  // Public Atlas
+  async getPublicAtlasProfile(identifier: string) {
+    return this.request<{ profile: any }>(`/tracker/public/${identifier}`);
+  }
 }
 
 export const api = new ApiClient();

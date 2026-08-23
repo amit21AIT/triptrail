@@ -104,3 +104,84 @@ export async function deleteTrackedCountry(req: Request, res: Response): Promise
     message: 'Country tracking removed'
   });
 }
+
+export async function getPublicAtlasProfile(req: Request, res: Response): Promise<void> {
+  const { identifier } = req.params;
+
+  if (!identifier) {
+    res.status(400).json({ success: false, error: 'User identifier is required' });
+    return;
+  }
+
+  const clean = identifier.toLowerCase().trim();
+
+  // Find user by ID or email prefix or match
+  const users = await prisma.user.findMany({
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      avatarUrl: true,
+      bio: true,
+      homeCity: true,
+      homeCountry: true
+    }
+  });
+
+  const user = users.find(u => {
+    if (u.id.toLowerCase() === clean) return true;
+    const nameSlug = u.name.toLowerCase().replace(/[^a-z0-9]/g, '_').replace(/_+/g, '_').replace(/^_|_$/g, '');
+    if (nameSlug === clean) return true;
+    const emailPrefix = u.email.split('@')[0].toLowerCase().replace(/[^a-z0-9]/g, '_');
+    if (emailPrefix === clean) return true;
+    return false;
+  });
+
+  if (!user) {
+    res.status(404).json({ success: false, error: 'Atlas profile not found' });
+    return;
+  }
+
+  const countries = await prisma.visitedCountry.findMany({
+    where: { userId: user.id },
+    orderBy: { updatedAt: 'desc' }
+  });
+
+  const nameSlug = user.name.toLowerCase().replace(/[^a-z0-9]/g, '_').replace(/_+/g, '_').replace(/^_|_$/g, '') || user.id;
+
+  res.json({
+    success: true,
+    profile: {
+      userId: user.id,
+      username: nameSlug,
+      name: user.name,
+      avatarUrl: user.avatarUrl || undefined,
+      bio: user.bio || undefined,
+      homeCountry: user.homeCountry || 'IN',
+      homeCity: user.homeCity || undefined,
+      isAtlasPublic: true,
+      trackedCountries: countries.map(c => ({
+        countryCode: c.countryCode,
+        countryName: c.countryName,
+        flag: c.flagEmoji || '🏳️',
+        continent: 'Global',
+        status: c.status === 'bucketlist' ? 'bucket_list' : c.status,
+        yearVisited: c.visitedYear || undefined,
+        notes: c.notes || undefined,
+        updatedAt: c.updatedAt.toISOString()
+      })),
+      trackedStates: [],
+      stats: {
+        visitedCount: countries.filter(c => c.status === 'visited').length,
+        bucketListCount: countries.filter(c => c.status === 'bucketlist').length,
+        worldPercentage: Number(((countries.filter(c => c.status === 'visited').length / 195) * 100).toFixed(1)),
+        continentsExplored: 1,
+        totalContinents: 7,
+        explorerRank: countries.filter(c => c.status === 'visited').length >= 10 ? 'World Voyager' : 'Global Explorer',
+        rankEmoji: '✈️',
+        nextRankThreshold: 10
+      },
+      updatedAt: new Date().toISOString()
+    }
+  });
+}

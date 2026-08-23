@@ -77,9 +77,8 @@ export const ReviewsSection: React.FC = () => {
     return () => clearInterval(timer);
   }, [isPaused, maxIndex]);
 
-  const handleReviewSubmitted = (newReview: UserReview) => {
-    setReviews((prev) => [newReview, ...prev]);
-    setCurrentIndex(0);
+  const handleReviewSubmitted = () => {
+    // Reviews carousel displays curated verified traveler testimonials
   };
 
   const handlePrev = () => {

@@ -5,12 +5,14 @@ import {
   Globe,
   Home,
   Compass,
-  ArrowRight
+  ArrowRight,
+  Lock,
+  Loader2
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import {
-  getPublicAtlasProfile,
+  fetchPublicAtlasProfile,
   generateUsername
 } from '../services/atlasShareService';
 import type { SharedAtlasProfile } from '../services/atlasShareService';
@@ -45,15 +47,25 @@ export const SharedAtlasPage: React.FC = () => {
   const mapInstanceRef = useRef<L.Map | null>(null);
   const geoLayerRef = useRef<L.GeoJSON | null>(null);
 
-  // Load public atlas profile with active user context
+  // Load public atlas profile asynchronously
   useEffect(() => {
+    let isMounted = true;
     if (!username) {
       setIsLoading(false);
       return;
     }
-    const data = getPublicAtlasProfile(username, currentUser);
-    setProfile(data);
-    setIsLoading(false);
+
+    setIsLoading(true);
+    fetchPublicAtlasProfile(username, currentUser).then(data => {
+      if (isMounted) {
+        setProfile(data);
+        setIsLoading(false);
+      }
+    });
+
+    return () => {
+      isMounted = false;
+    };
   }, [username, currentUser]);
 
   // Load GeoJSON data
@@ -319,8 +331,8 @@ export const SharedAtlasPage: React.FC = () => {
     return (
       <div className="app-container" style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         <div style={{ textAlign: 'center' }}>
-          <div className="loader-spinner" style={{ margin: '0 auto 1rem' }} />
-          <p style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>Opening Traveler Scrapbook...</p>
+          <Loader2 className="animate-spin" size={40} color="var(--accent-sunset)" style={{ margin: '0 auto 1rem' }} />
+          <p style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>Opening Traveler Atlas Scrapbook...</p>
         </div>
       </div>
     );
@@ -345,12 +357,12 @@ export const SharedAtlasPage: React.FC = () => {
         />
         <main className="main-content" style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '3rem 1.5rem' }}>
           <div style={{ textAlign: 'center', maxWidth: '480px' }}>
-            <Globe size={48} color="var(--accent-sunset)" style={{ margin: '0 auto 1rem' }} />
+            <Compass size={48} color="var(--accent-sunset)" style={{ margin: '0 auto 1rem' }} />
             <h2 style={{ fontSize: '1.6rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '0.6rem' }}>
               Traveler Atlas Not Found
             </h2>
             <p style={{ color: 'var(--text-secondary)', marginBottom: '1.75rem', lineHeight: 1.5 }}>
-              The Atlas profile for <strong>@{username}</strong> could not be found.
+              The Atlas profile for <strong>@{username}</strong> could not be found. It may have been removed or the link might be incorrect.
             </p>
             <button className="btn btn-primary" onClick={() => navigate('/myatlas')}>
               <span>Open My Own Atlas</span>
@@ -362,9 +374,53 @@ export const SharedAtlasPage: React.FC = () => {
     );
   }
 
+  // Ownership and Privacy Checks
   const isOwner = Boolean(
     currentUser && (currentUser.id === profile.userId || generateUsername(currentUser) === profile.username)
   );
+
+  if (!profile.isAtlasPublic && !isOwner) {
+    return (
+      <div className="app-container" style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+        <Navbar
+          currentTrip={null}
+          currentUser={currentUser}
+          viewMode="roammap"
+          theme={theme}
+          visitedCountriesCount={0}
+          onToggleTheme={toggleTheme}
+          onNavigateLanding={() => navigate('/')}
+          onNavigateRoamMap={() => navigate('/myatlas')}
+          onSwitchViewMode={() => navigate('/')}
+          onOpenAuth={() => navigate('/auth')}
+          onOpenProfile={() => setIsProfileModalOpen(true)}
+        />
+        <main className="main-content" style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '3rem 1.5rem' }}>
+          <div style={{ textAlign: 'center', maxWidth: '480px' }}>
+            <div className="lock-icon-circle" style={{ margin: '0 auto 1rem', display: 'flex', alignItems: 'center', justifyContent: 'center', width: '64px', height: '64px', borderRadius: '50%', background: 'rgba(255, 107, 74, 0.12)' }}>
+              <Lock size={32} color="var(--accent-sunset)" />
+            </div>
+            <h2 style={{ fontSize: '1.6rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '0.6rem' }}>
+              This World Atlas is Private
+            </h2>
+            <p style={{ color: 'var(--text-secondary)', marginBottom: '1.75rem', lineHeight: 1.5 }}>
+              <strong>{profile.name}</strong> has marked their travel tracking atlas and scratch map as private.
+            </p>
+            <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'center', flexWrap: 'wrap' }}>
+              <button className="btn btn-primary" onClick={() => navigate('/')}>
+                <Globe size={16} />
+                <span>Back to Trip Studio</span>
+              </button>
+              <button className="btn btn-secondary" onClick={() => navigate('/myatlas')}>
+                <span>View My Own Atlas</span>
+                <ArrowRight size={16} />
+              </button>
+            </div>
+          </div>
+        </main>
+      </div>
+    );
+  }
 
   const homeCountryInfo = getCountryByCode(profile.homeCountry) || {
     code: profile.homeCountry,

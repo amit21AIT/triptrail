@@ -1,6 +1,7 @@
 import type { TrackedCountry, TrackedState, TravelTrackerStats } from '../types/travelTracker';
 import type { User } from '../types/auth';
 import { getCurrentUser } from './auth';
+import { api } from './apiClient';
 import {
   getTrackedCountries,
   getTrackedStates,
@@ -357,7 +358,7 @@ export function syncAtlasToPublicRegistry(userId: string, currentUser?: User | n
 }
 
 /**
- * Look up a public atlas profile by username or userId
+ * Look up a public atlas profile by username or userId synchronously from local storage
  */
 export function getPublicAtlasProfile(usernameOrUserId: string, currentUser?: User | null): SharedAtlasProfile | null {
   if (!usernameOrUserId) return null;
@@ -365,13 +366,12 @@ export function getPublicAtlasProfile(usernameOrUserId: string, currentUser?: Us
   const normalized = usernameOrUserId.toLowerCase().trim().replace(/^@/, '');
   const activeUser = currentUser || getCurrentUser();
 
-  // 1. If active user matches
+  // 1. If looking at own profile while logged in
   if (activeUser) {
     const userSlug = generateUsername(activeUser);
     if (
       activeUser.id.toLowerCase() === normalized ||
       userSlug.toLowerCase() === normalized ||
-      normalized === 'traveler' ||
       normalized === 'me' ||
       normalized === activeUser.name.toLowerCase().replace(/[^a-z0-9]/g, '_')
     ) {
@@ -399,13 +399,35 @@ export function getPublicAtlasProfile(usernameOrUserId: string, currentUser?: Us
 
   if (demoFound) return demoFound;
 
-  // 4. Fallback for active user
-  if (activeUser) {
-    return syncAtlasToPublicRegistry(activeUser.id, activeUser);
+  return null;
+}
+
+/**
+ * Asynchronously fetch public atlas profile from local registry or backend database
+ */
+export async function fetchPublicAtlasProfile(usernameOrUserId: string, currentUser?: User | null): Promise<SharedAtlasProfile | null> {
+  if (!usernameOrUserId) return null;
+
+  // 1. Check local cache first
+  const local = getPublicAtlasProfile(usernameOrUserId, currentUser);
+  if (local) return local;
+
+  // 2. Query backend API public tracker endpoint
+  try {
+    const res = await api.getPublicAtlasProfile(usernameOrUserId);
+    if (res.success && res.data?.profile) {
+      const p = res.data.profile;
+      // Also calculate stats if not present
+      if (!p.stats) {
+        p.stats = calculateTrackerStats(p.trackedCountries || []);
+      }
+      return p;
+    }
+  } catch (err) {
+    console.warn('[Atlas Share] Backend public profile lookup failed:', err);
   }
 
-  // 5. Fallback demo
-  return INITIAL_DEMO_PROFILES[0];
+  return null;
 }
 
 /**

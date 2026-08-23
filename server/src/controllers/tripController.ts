@@ -457,11 +457,6 @@ export async function getPublicTrip(req: Request, res: Response): Promise<void> 
     return;
   }
 
-  if (!trip.isItineraryPublic && !trip.isMemoriesPublic) {
-    res.status(403).json({ success: false, error: 'This trip link is private or expired' });
-    return;
-  }
-
   res.json({
     success: true,
     trip: formatTripOutput(trip)

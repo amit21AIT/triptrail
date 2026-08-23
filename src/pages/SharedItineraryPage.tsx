@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
@@ -7,10 +7,10 @@ import { ItineraryView } from '../components/ItineraryView';
 import { ShareCreatorBanner } from '../components/common/ShareCreatorBanner';
 import { ShareModal } from '../components/ShareModal';
 import { UserProfileModal } from '../components/UserProfileModal';
-import { findTripForSharing, canViewItinerary } from '../services/shareService';
+import { findTripForSharing, fetchTripForSharing, canViewItinerary } from '../services/shareService';
 import { useTrip } from '../context/TripContext';
 import { getTrackedCountries } from '../services/travelTrackerStorage';
-import { Lock, Compass, ArrowLeft, Globe } from 'lucide-react';
+import { Lock, Compass, ArrowLeft, Globe, Loader2 } from 'lucide-react';
 import type { Trip } from '../types/trip';
 
 export const SharedItineraryPage: React.FC = () => {
@@ -22,12 +22,60 @@ export const SharedItineraryPage: React.FC = () => {
 
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
 
   const [activeTrip, setActiveTrip] = useState<Trip | null>(() => {
     return findTripForSharing(tripId || '', currentUser?.id);
   });
 
+  useEffect(() => {
+    let isMounted = true;
+    if (!tripId) {
+      setIsLoading(false);
+      return;
+    }
+
+    fetchTripForSharing(tripId, currentUser?.id).then((found) => {
+      if (isMounted) {
+        if (found) {
+          setActiveTrip(found);
+        }
+        setIsLoading(false);
+      }
+    });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [tripId, currentUser?.id]);
+
   const visitedCountriesCount = getTrackedCountries(currentUser?.id).filter(c => c.status === 'visited').length;
+
+  if (isLoading) {
+    return (
+      <div className="app-layout">
+        <Navbar
+          currentTrip={null}
+          currentUser={currentUser}
+          viewMode="itinerary"
+          theme={theme}
+          visitedCountriesCount={visitedCountriesCount}
+          onToggleTheme={toggleTheme}
+          onNavigateLanding={() => navigate('/')}
+          onNavigateRoamMap={() => navigate('/myatlas')}
+          onSwitchViewMode={() => navigate('/')}
+          onOpenAuth={() => navigate('/auth')}
+          onOpenProfile={() => setIsProfileModalOpen(true)}
+        />
+        <main className="main-content" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '70vh', gap: '1rem' }}>
+          <Loader2 className="animate-spin" size={36} color="var(--accent-sunset)" />
+          <p style={{ color: 'var(--text-secondary)', fontSize: '0.95rem', fontWeight: 600 }}>
+            Loading Itinerary Magazine...
+          </p>
+        </main>
+      </div>
+    );
+  }
 
   if (!activeTrip) {
     return (

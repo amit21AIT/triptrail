@@ -104,49 +104,12 @@ export const AppRoutes: React.FC = () => {
         }
       />
 
-      <Route
-        path="/share/itinerary/:tripId"
-        element={
-          <ProtectedRoute>
-            <SharedItineraryPage />
-          </ProtectedRoute>
-        }
-      />
-
-      <Route
-        path="/share/memories/:tripId"
-        element={
-          <ProtectedRoute>
-            <SharedMemoriesPage />
-          </ProtectedRoute>
-        }
-      />
-
-      <Route
-        path="/share/atlas/:username"
-        element={
-          <ProtectedRoute>
-            <SharedAtlasPage />
-          </ProtectedRoute>
-        }
-      />
-      <Route
-        path="/atlas/:username"
-        element={
-          <ProtectedRoute>
-            <SharedAtlasPage />
-          </ProtectedRoute>
-        }
-      />
-
-      <Route
-        path="/share/:tripId"
-        element={
-          <ProtectedRoute>
-            <SmartShareRedirect />
-          </ProtectedRoute>
-        }
-      />
+      {/* Public Share Routes (No auth required to view public trips & atlases) */}
+      <Route path="/share/itinerary/:tripId" element={<SharedItineraryPage />} />
+      <Route path="/share/memories/:tripId" element={<SharedMemoriesPage />} />
+      <Route path="/share/atlas/:username" element={<SharedAtlasPage />} />
+      <Route path="/atlas/:username" element={<SharedAtlasPage />} />
+      <Route path="/share/:tripId" element={<SmartShareRedirect />} />
 
       <Route
         path="/myatlas"
