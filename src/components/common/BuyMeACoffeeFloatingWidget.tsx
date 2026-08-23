@@ -9,7 +9,7 @@ export const BuyMeACoffeeFloatingWidget: React.FC = () => {
       style={{
         position: 'fixed',
         bottom: '20px',
-        left: '20px',
+        right: '20px',
         zIndex: 9990,
         display: 'flex',
         alignItems: 'center',
