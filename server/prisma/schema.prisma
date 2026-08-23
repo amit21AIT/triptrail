@@ -1,0 +1,161 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id                 String           @id @default(cuid())
+  email              String           @unique
+  passwordHash       String?
+  salt               String?
+  name               String
+  avatarUrl          String?
+  phone              String?
+  bio                String?
+  homeCity           String?
+  homeCountry        String?          @default("IN")
+  preferredCurrency  String?          @default("INR (₹)")
+  favoriteVibes      String?          @default("[]") // JSON string of vibes
+  isProfileCompleted Boolean          @default(false)
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+
+  trips              Trip[]
+  visitedCountries   VisitedCountry[]
+  feedbacks          Feedback[]
+  aiLogs             AILog[]
+}
+
+model Trip {
+  id                  String       @id @default(cuid())
+  userId              String?
+  user                User?        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title               String
+  destination         String
+  country             String?
+  coverImage          String?
+  daysCount           Int          @default(3)
+  partyType           String       @default("solo")
+  vibes               String?      @default("[]") // JSON string
+  budget              Float?
+  specialInstructions String?
+  startDate           String?
+  endDate             String?
+  status              String       @default("draft") // 'draft' | 'completed' | 'archived'
+  centerLat           Float?
+  centerLng           Float?
+  isItineraryPublic   Boolean      @default(false)
+  isMemoriesPublic    Boolean      @default(false)
+  shareSlug           String?      @unique
+  createdAt           DateTime     @default(now())
+  updatedAt           DateTime     @updatedAt
+
+  days                DayPlan[]
+  expenses            Expense[]
+  memories            Memory[]
+}
+
+model DayPlan {
+  id         String     @id @default(cuid())
+  tripId     String
+  trip       Trip       @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  dayNumber  Int
+  date       String?
+  title      String
+  theme      String?
+  notes      String?
+
+  activities Activity[]
+}
+
+model Activity {
+  id              String   @id @default(cuid())
+  dayPlanId       String
+  dayPlan         DayPlan  @relation(fields: [dayPlanId], references: [id], onDelete: Cascade)
+  name            String
+  locationName    String
+  category        String   @default("sightseeing")
+  lat             Float    @default(0.0)
+  lng             Float    @default(0.0)
+  durationMinutes Int      @default(60)
+  timeOfDay       String   @default("morning")
+  notes           String?
+  photoUrl        String?
+  costEstimate    String?
+  bookings        String?  @default("[]") // JSON string of BookingDetails[]
+  orderIndex      Int      @default(0)
+}
+
+model Expense {
+  id         String   @id @default(cuid())
+  tripId     String
+  trip       Trip     @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  title      String
+  amount     Float
+  currency   String   @default("INR")
+  category   String   @default("misc")
+  paidBy     String   @default("You")
+  splitType  String   @default("equal")
+  dayNumber  Int?
+  date       String?
+  notes      String?
+  createdAt  DateTime @default(now())
+}
+
+model Memory {
+  id                  String   @id @default(cuid())
+  tripId              String
+  trip                Trip     @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  dayNumber           Int
+  photos              String?  @default("[]") // JSON string of MemoryPhoto[]
+  highlightStory      String?
+  favoriteMoment      String?
+  moodEmoji           String?
+  topDishOrExperience String?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+}
+
+model VisitedCountry {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  countryCode String   // ISO 2-letter code
+  countryName String
+  status      String   @default("visited") // 'visited' | 'bucketlist' | 'transit'
+  visitedYear Int?
+  notes       String?
+  flagEmoji   String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([userId, countryCode])
+}
+
+model Feedback {
+  id        String   @id @default(cuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  email     String?
+  category  String   @default("general")
+  rating    Int      @default(5)
+  comments  String
+  createdAt DateTime @default(now())
+}
+
+model AILog {
+  id          String   @id @default(cuid())
+  userId      String?
+  user        User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  destination String
+  daysCount   Int
+  modelUsed   String
+  durationMs  Int
+  success     Boolean  @default(true)
+  error       String?
+  createdAt   DateTime @default(now())
+}

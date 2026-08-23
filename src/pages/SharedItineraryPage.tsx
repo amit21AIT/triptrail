@@ -1,0 +1,194 @@
+import React, { useState } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
+import { Navbar } from '../components/Navbar';
+import { ItineraryView } from '../components/ItineraryView';
+import { ShareCreatorBanner } from '../components/common/ShareCreatorBanner';
+import { ShareModal } from '../components/ShareModal';
+import { UserProfileModal } from '../components/UserProfileModal';
+import { findTripForSharing, canViewItinerary } from '../services/shareService';
+import { useTrip } from '../context/TripContext';
+import { getTrackedCountries } from '../services/travelTrackerStorage';
+import { Lock, Compass, ArrowLeft, Globe } from 'lucide-react';
+import type { Trip } from '../types/trip';
+
+export const SharedItineraryPage: React.FC = () => {
+  const { tripId } = useParams<{ tripId: string }>();
+  const navigate = useNavigate();
+  const { currentUser, signOut, updateProfile } = useAuth();
+  const { saveTrip, userTrips } = useTrip();
+  const { theme, toggleTheme } = useTheme();
+
+  const [isShareModalOpen, setIsShareModalOpen] = useState(false);
+  const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
+
+  const [activeTrip, setActiveTrip] = useState<Trip | null>(() => {
+    return findTripForSharing(tripId || '', currentUser?.id);
+  });
+
+  const visitedCountriesCount = getTrackedCountries(currentUser?.id).filter(c => c.status === 'visited').length;
+
+  if (!activeTrip) {
+    return (
+      <div className="app-layout">
+        <Navbar
+          currentTrip={null}
+          currentUser={currentUser}
+          viewMode="itinerary"
+          theme={theme}
+          visitedCountriesCount={visitedCountriesCount}
+          onToggleTheme={toggleTheme}
+          onNavigateLanding={() => navigate('/')}
+          onNavigateRoamMap={() => navigate('/myatlas')}
+          onSwitchViewMode={() => navigate('/')}
+          onOpenAuth={() => navigate('/auth')}
+          onOpenProfile={() => setIsProfileModalOpen(true)}
+        />
+        <main className="main-content" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '70vh' }}>
+          <div className="share-private-lock-card">
+            <div className="lock-icon-circle">
+              <Compass size={36} color="var(--accent-sunset)" />
+            </div>
+            <h2>Trip Not Found</h2>
+            <p>
+              We couldn't locate this trip in the TripTrail community records. It may have been deleted or the link might be incorrect.
+            </p>
+            <button className="btn btn-primary" onClick={() => navigate('/')}>
+              <ArrowLeft size={16} />
+              <span>Back to Trip Studio</span>
+            </button>
+          </div>
+        </main>
+      </div>
+    );
+  }
+
+  const isAllowed = canViewItinerary(activeTrip, currentUser?.id);
+
+  if (!isAllowed) {
+    return (
+      <div className="app-layout">
+        <Navbar
+          currentTrip={null}
+          currentUser={currentUser}
+          viewMode="itinerary"
+          theme={theme}
+          visitedCountriesCount={visitedCountriesCount}
+          onToggleTheme={toggleTheme}
+          onNavigateLanding={() => navigate('/')}
+          onNavigateRoamMap={() => navigate('/myatlas')}
+          onSwitchViewMode={() => navigate('/')}
+          onOpenAuth={() => navigate('/auth')}
+          onOpenProfile={() => setIsProfileModalOpen(true)}
+        />
+        <main className="main-content" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '70vh' }}>
+          <div className="share-private-lock-card">
+            <div className="lock-icon-circle">
+              <Lock size={36} color="var(--accent-sunset)" />
+            </div>
+            <h2>This Itinerary is Private</h2>
+            <p>
+              <strong>{activeTrip.creatorName || 'The creator'}</strong> has marked the itinerary for <strong>{activeTrip.destination}</strong> as private.
+            </p>
+            <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'center', flexWrap: 'wrap' }}>
+              <button className="btn btn-primary" onClick={() => navigate('/')}>
+                <Globe size={16} />
+                <span>Explore Community Trips</span>
+              </button>
+              <button className="btn btn-secondary" onClick={() => navigate('/')}>
+                <ArrowLeft size={16} />
+                <span>My Workspace</span>
+              </button>
+            </div>
+          </div>
+        </main>
+      </div>
+    );
+  }
+
+  const handleUpdateTrip = (updated: Trip) => {
+    setActiveTrip(updated);
+    saveTrip(updated);
+  };
+
+  const handlePrint = () => {
+    window.print();
+  };
+
+  return (
+    <div className="app-layout">
+      <Navbar
+        currentTrip={activeTrip}
+        currentUser={currentUser}
+        viewMode="itinerary"
+        theme={theme}
+        visitedCountriesCount={visitedCountriesCount}
+        onToggleTheme={toggleTheme}
+        onNavigateLanding={() => navigate('/')}
+        onNavigateRoamMap={() => navigate('/myatlas')}
+        onSwitchViewMode={(mode) => {
+          if (mode === 'planner') navigate(`/plan/${activeTrip.id}`);
+          else if (mode === 'itinerary') navigate(`/share/itinerary/${activeTrip.id}`);
+          else if (mode === 'expenses') navigate(`/expenses/${activeTrip.id}`);
+          else if (mode === 'memories') navigate(`/share/memories/${activeTrip.id}`);
+        }}
+        onOpenAuth={() => navigate('/auth')}
+        onOpenProfile={() => setIsProfileModalOpen(true)}
+      />
+
+      <main className="main-content">
+        {/* Creator Flaunt Showcase Top Banner */}
+        <ShareCreatorBanner
+          trip={activeTrip}
+          currentMode="itinerary"
+          onSwitchMode={(mode) => {
+            if (mode === 'memories') {
+              navigate(`/share/memories/${activeTrip.id}`);
+            }
+          }}
+          onNavigateHome={() => navigate('/')}
+          onOpenShareModal={() => setIsShareModalOpen(true)}
+        />
+
+        {/* Full Lookbook Magazine View */}
+        <ItineraryView
+          trip={activeTrip}
+          onEditTrip={() => navigate(`/plan/${activeTrip.id}`)}
+          onViewMemories={() => navigate(`/share/memories/${activeTrip.id}`)}
+          onNavigateLanding={() => navigate('/')}
+          onPrint={handlePrint}
+          onOpenShareModal={() => setIsShareModalOpen(true)}
+        />
+      </main>
+
+      {/* Share & Privacy Studio Modal */}
+      {isShareModalOpen && (
+        <ShareModal
+          isOpen={isShareModalOpen}
+          trip={activeTrip}
+          shareType="itinerary"
+          onClose={() => setIsShareModalOpen(false)}
+          onUpdateTrip={handleUpdateTrip}
+          onExportPDF={handlePrint}
+        />
+      )}
+
+      {/* Profile Modal */}
+      {isProfileModalOpen && currentUser && (
+        <UserProfileModal
+          isOpen={isProfileModalOpen}
+          user={currentUser}
+          trips={userTrips}
+          onClose={() => setIsProfileModalOpen(false)}
+          onUpdateUser={(updated) => updateProfile(updated)}
+          onSignOut={() => {
+            signOut();
+            setIsProfileModalOpen(false);
+            navigate('/auth');
+          }}
+        />
+      )}
+    </div>
+  );
+};

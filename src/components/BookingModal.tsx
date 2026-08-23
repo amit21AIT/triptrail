@@ -1,0 +1,326 @@
+import React, { useState, useEffect } from 'react';
+import { X, Check, FileText, Link, Clock, Hotel, Plane, Train, Ticket, Paperclip, UploadCloud, Trash2 } from 'lucide-react';
+import type { BookingDetails, BookingType } from '../types/trip';
+import { useToast } from './Toast';
+
+interface BookingModalProps {
+  isOpen: boolean;
+  activityName: string;
+  existingBooking?: BookingDetails | null;
+  onSaveBooking: (booking: BookingDetails) => void;
+  onRemoveBooking?: () => void;
+  onClose: () => void;
+}
+
+export const BookingModal: React.FC<BookingModalProps> = ({
+  isOpen,
+  activityName,
+  existingBooking,
+  onSaveBooking,
+  onRemoveBooking,
+  onClose
+}) => {
+  const toast = useToast();
+  const [type, setType] = useState<BookingType>(existingBooking?.type || 'hotel');
+  const [providerName, setProviderName] = useState(existingBooking?.providerName || '');
+  const [timing, setTiming] = useState(existingBooking?.timing || '');
+  const [checkInTime, setCheckInTime] = useState(existingBooking?.checkInTime || '');
+  const [checkOutTime, setCheckOutTime] = useState(existingBooking?.checkOutTime || '');
+  const [bookingUrl, setBookingUrl] = useState(existingBooking?.bookingUrl || '');
+  const [attachmentName, setAttachmentName] = useState(existingBooking?.attachmentName || '');
+  const [attachmentData, setAttachmentData] = useState(existingBooking?.attachmentData || '');
+  const [attachmentType, setAttachmentType] = useState(existingBooking?.attachmentType || '');
+
+  useEffect(() => {
+    if (existingBooking) {
+      setType(existingBooking.type || 'hotel');
+      setProviderName(existingBooking.providerName || '');
+      setTiming(existingBooking.timing || '');
+      setCheckInTime(existingBooking.checkInTime || '');
+      setCheckOutTime(existingBooking.checkOutTime || '');
+      setBookingUrl(existingBooking.bookingUrl || '');
+      setAttachmentName(existingBooking.attachmentName || '');
+      setAttachmentData(existingBooking.attachmentData || '');
+      setAttachmentType(existingBooking.attachmentType || '');
+    } else {
+      setType('hotel');
+      setProviderName('');
+      setTiming('');
+      setCheckInTime('');
+      setCheckOutTime('');
+      setBookingUrl('');
+      setAttachmentName('');
+      setAttachmentData('');
+      setAttachmentType('');
+    }
+  }, [existingBooking, isOpen]);
+
+  if (!isOpen) return null;
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    // Validate allowed formats: PDF, Image, Word document
+    const nameLower = file.name.toLowerCase();
+    const isPdf = nameLower.endsWith('.pdf') || file.type.includes('pdf');
+    const isImage = /\.(jpg|jpeg|png|webp|svg|gif)$/i.test(nameLower) || file.type.startsWith('image/');
+    const isWord = /\.(doc|docx)$/i.test(nameLower) || file.type.includes('word') || file.type.includes('officedocument');
+
+    if (!isPdf && !isImage && !isWord) {
+      toast.error('Please upload a PDF, image (.jpg, .png, .webp), or Word document (.doc, .docx)', 'Unsupported File');
+      return;
+    }
+
+    setAttachmentName(file.name);
+    setAttachmentType(file.type || (isPdf ? 'application/pdf' : isWord ? 'application/msword' : 'image'));
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        setAttachmentData(reader.result);
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleRemoveAttachment = () => {
+    setAttachmentName('');
+    setAttachmentData('');
+    setAttachmentType('');
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    onSaveBooking({
+      id: existingBooking?.id || `bk-${Date.now()}-${Math.random().toString(36).substr(2, 5)}`,
+      type,
+      providerName,
+      timing,
+      checkInTime: type === 'hotel' ? checkInTime : undefined,
+      checkOutTime: type === 'hotel' ? checkOutTime : undefined,
+      bookingUrl,
+      attachmentName,
+      attachmentData,
+      attachmentType
+    });
+    onClose();
+  };
+
+  return (
+    <div className="modal-backdrop">
+      <div className="modal-content" style={{ maxWidth: '560px' }}>
+        <div className="modal-header">
+          <div>
+            <h3 style={{ fontSize: '1.2rem' }}>{existingBooking ? 'Edit Booking & Logistics' : 'Attach Booking & Logistics'}</h3>
+            <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
+              For: <strong>{activityName}</strong>
+            </p>
+          </div>
+          <button className="modal-close-btn" onClick={onClose}>
+            <X size={16} />
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} noValidate style={{ padding: '1.5rem 2rem', display: 'flex', flexDirection: 'column', gap: '1.1rem' }}>
+          {/* Booking Type Selector */}
+          <div className="form-group">
+            <label className="form-label" style={{ fontWeight: 800, color: 'var(--text-primary)', marginBottom: '0.6rem' }}>
+              Booking Category
+            </label>
+            <div className="modal-type-grid-4">
+              {[
+                { id: 'hotel', label: 'Hotel/Stay', icon: <Hotel size={18} /> },
+                { id: 'flight', label: 'Flight', icon: <Plane size={18} /> },
+                { id: 'train', label: 'Train/Bus', icon: <Train size={18} /> },
+                { id: 'activity', label: 'Tour/Ticket', icon: <Ticket size={18} /> }
+              ].map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  className={`booking-category-chip ${type === item.id ? 'active' : ''}`}
+                  onClick={() => setType(item.id as BookingType)}
+                >
+                  <div className="booking-category-icon">{item.icon}</div>
+                  <span className="booking-category-label">{item.label}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Provider / Hotel Name (Full Width) */}
+          <div className="form-group">
+            <label className="form-label">{type === 'hotel' ? 'Hotel Name' : 'Provider Name'}</label>
+            <input
+              type="text"
+              className="input-field"
+              placeholder={type === 'hotel' ? 'e.g. Grand View Hotel' : type === 'flight' ? 'e.g. Indigo Flight 6E-204' : type === 'train' ? 'e.g. Vande Bharat Express' : 'e.g. Guided City Tour'}
+              value={providerName}
+              onChange={(e) => setProviderName(e.target.value)}
+              style={{ paddingLeft: '1rem', width: '100%' }}
+            />
+          </div>
+
+          {type === 'hotel' ? (
+            <div className="modal-form-grid-2">
+              <div className="form-group">
+                <label className="form-label">
+                  <Clock size={13} /> Check-in Time
+                </label>
+                <input
+                  type="time"
+                  className="input-field"
+                  value={checkInTime}
+                  onChange={(e) => setCheckInTime(e.target.value)}
+                  style={{ paddingLeft: '1rem' }}
+                />
+              </div>
+
+              <div className="form-group">
+                <label className="form-label">
+                  <Clock size={13} /> Check-out Time
+                </label>
+                <input
+                  type="time"
+                  className="input-field"
+                  value={checkOutTime}
+                  onChange={(e) => setCheckOutTime(e.target.value)}
+                  style={{ paddingLeft: '1rem' }}
+                />
+              </div>
+            </div>
+          ) : (
+            <div className="form-group">
+              <label className="form-label">
+                <Clock size={13} /> Departure / Scheduled Time
+              </label>
+              <input
+                type="text"
+                className="input-field"
+                placeholder="e.g. 10:30 AM Departure • Platform 4"
+                value={timing}
+                onChange={(e) => setTiming(e.target.value)}
+                style={{ paddingLeft: '1rem' }}
+              />
+            </div>
+          )}
+
+          <div className="form-group">
+            <label className="form-label">
+              <Link size={13} /> Reservation / Ticket Link (Optional)
+            </label>
+            <input
+              type="text"
+              className="input-field"
+              placeholder="https://..."
+              value={bookingUrl}
+              onChange={(e) => setBookingUrl(e.target.value)}
+              style={{ paddingLeft: '1rem' }}
+            />
+          </div>
+
+          {/* Attachment Upload (PDF, Image, Word Doc) */}
+          <div className="form-group">
+            <label className="form-label" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <span style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                <Paperclip size={13} /> Attachment (PDF, Image, Word Doc)
+              </span>
+              <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', textTransform: 'none', fontWeight: 600 }}>
+                Optional
+              </span>
+            </label>
+
+            {attachmentName ? (
+              <div style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                padding: '0.75rem 1rem',
+                background: 'var(--bg-surface-elevated)',
+                border: '1px solid var(--accent-sunset-light)',
+                borderRadius: 'var(--radius-md)'
+              }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', overflow: 'hidden' }}>
+                  <FileText size={18} color="var(--accent-sunset)" style={{ flexShrink: 0 }} />
+                  <div style={{ overflow: 'hidden' }}>
+                    <div style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      {attachmentName}
+                    </div>
+                    <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
+                      Ready to attach
+                    </div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  style={{ color: '#f43f5e', background: 'transparent', border: 'none', padding: '0.2rem 0.5rem', cursor: 'pointer' }}
+                  onClick={handleRemoveAttachment}
+                  title="Remove attachment"
+                >
+                  <Trash2 size={15} />
+                </button>
+              </div>
+            ) : (
+              <label
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '0.35rem',
+                  padding: '1.2rem 1rem',
+                  background: 'var(--bg-surface-elevated)',
+                  border: '1.5px dashed var(--border-medium)',
+                  borderRadius: 'var(--radius-md)',
+                  cursor: 'pointer',
+                  transition: 'all var(--transition-fast)'
+                }}
+              >
+                <UploadCloud size={22} color="var(--accent-sunset)" />
+                <span style={{ fontSize: '0.86rem', fontWeight: 700, color: 'var(--text-primary)' }}>
+                  Upload PDF, Image, or Word Document
+                </span>
+                <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
+                  Supports .pdf, .png, .jpg, .doc, .docx
+                </span>
+                <input
+                  type="file"
+                  accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx,application/pdf,image/*,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                  onChange={handleFileChange}
+                  style={{ display: 'none' }}
+                />
+              </label>
+            )}
+          </div>
+
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '0.5rem' }}>
+            {existingBooking && onRemoveBooking ? (
+              <button
+                type="button"
+                className="btn btn-sm"
+                style={{ color: '#f43f5e', background: 'transparent', border: 'none' }}
+                onClick={() => {
+                  onRemoveBooking();
+                  onClose();
+                }}
+              >
+                Remove Booking
+              </button>
+            ) : <div />}
+
+            <div style={{ display: 'flex', gap: '0.75rem' }}>
+              <button type="button" className="btn btn-secondary" onClick={onClose}>
+                Cancel
+              </button>
+              <button type="submit" className="btn btn-primary">
+                <Check size={16} />
+                <span>Save Booking</span>
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+};

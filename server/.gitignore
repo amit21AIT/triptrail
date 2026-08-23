@@ -1,0 +1,18 @@
+# Environment Variable Files (NEVER commit - contains secrets like JWT_SECRET and DB passwords)
+.env
+.env.*
+!.env.example
+
+# Build output
+dist/
+
+# Dependencies
+node_modules/
+
+# Database files (local SQLite)
+*.db
+*.db-journal
+dev.db
+
+# OS files
+.DS_Store

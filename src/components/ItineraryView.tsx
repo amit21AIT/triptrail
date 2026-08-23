@@ -1,0 +1,500 @@
+import React from 'react';
+import {
+  Printer,
+  Edit3,
+  Calendar,
+  Users,
+  MapPin,
+  Clock,
+  Navigation,
+  Hotel,
+  Plane,
+  Train,
+  Ticket,
+  Link as LinkIcon,
+  FileText,
+  Sparkles,
+  CheckCircle2,
+  Camera,
+  ArrowLeft,
+  Receipt,
+  Share2,
+  Globe,
+  Lock
+} from 'lucide-react';
+import {
+  type Trip,
+  getActivityBookings,
+  calculateDayExpenses,
+  calculateActivityExpenses,
+  getDefaultPartySplitCount,
+  formatCurrency
+} from '../types/trip';
+import { useAuth } from '../context/AuthContext';
+import { MapView } from './MapView';
+import { FormattedPlaceNotes } from './FormattedPlaceNotes';
+import { calculateHaversineDistance, estimateCommuteTime } from '../services/mapAndRouting';
+import { getRandomPlacePhoto } from '../services/destinationsData';
+
+interface ItineraryViewProps {
+  trip: Trip;
+  onEditTrip: () => void;
+  onViewMemories: () => void;
+  onNavigateLanding: () => void;
+  onToggleTripStatus?: (newStatus: 'draft' | 'completed') => void;
+  onPrint: () => void;
+  onOpenShareModal?: () => void;
+}
+
+export const ItineraryView: React.FC<ItineraryViewProps> = ({
+  trip,
+  onEditTrip,
+  onViewMemories,
+  onNavigateLanding,
+  onToggleTripStatus,
+  onPrint,
+  onOpenShareModal
+}) => {
+  const { currentUser } = useAuth();
+  const currency = currentUser?.preferredCurrency || 'INR';
+  const isItineraryPublic = Boolean(trip.isItineraryPublic);
+  // Compute total trip statistics
+  const totalActivities = trip.days.reduce((sum, d) => sum + d.activities.length, 0);
+
+  let totalDistanceKm = 0;
+  let totalCommuteMin = 0;
+
+  trip.days.forEach(day => {
+    for (let i = 0; i < day.activities.length - 1; i++) {
+      const dist = calculateHaversineDistance(
+        day.activities[i].coordinates,
+        day.activities[i + 1].coordinates
+      );
+      totalDistanceKm += dist;
+      totalCommuteMin += estimateCommuteTime(dist, 'drive');
+    }
+  });
+
+  return (
+    <div className="itinerary-view-container">
+      {/* Top Action Bar: All Trips on left in same line as Trip status */}
+      <div className="no-print status-toggle-banner" style={{ marginBottom: '2.5rem' }} data-tour="itinerary-banner">
+        <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem', flexWrap: 'wrap' }}>
+          {/* Highlighted Orange All Trips Button */}
+          <button
+            className="btn btn-sm btn-primary all-trips-btn"
+            onClick={onNavigateLanding}
+            title="Back to All Trips"
+            aria-label="Back to All Trips"
+          >
+            <ArrowLeft size={16} />
+            <span className="all-trips-btn-text">All Trips</span>
+          </button>
+
+          {/* Trip Status & Action Button */}
+          {onToggleTripStatus && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+              <span style={{ fontSize: '0.92rem', color: 'var(--text-secondary)' }}>
+                Trip status: <strong style={{ color: trip.status === 'completed' ? 'var(--accent-emerald)' : 'var(--text-primary)', textTransform: 'capitalize' }}>
+                  {trip.status}
+                </strong>
+              </span>
+
+              {trip.status === 'draft' && (
+                <button
+                  className="btn btn-sm btn-primary"
+                  onClick={() => onToggleTripStatus('completed')}
+                  title="Mark this trip as completed"
+                >
+                  <CheckCircle2 size={14} />
+                  <span>Mark as Complete 🎉</span>
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+
+        <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', alignItems: 'center' }}>
+          <button className="btn btn-secondary btn-sm" onClick={onEditTrip}>
+            <Edit3 size={15} />
+            <span>Edit Planner</span>
+          </button>
+          {trip.status === 'completed' && (
+            <button className="btn btn-memory btn-sm" onClick={onViewMemories}>
+              <Camera size={15} />
+              <span>Trip Memories</span>
+            </button>
+          )}
+
+          {/* Unified Share Button (Sharable Links, Privacy & PDF Export) */}
+          {onOpenShareModal ? (
+            <button
+              className="btn btn-primary btn-sm"
+              onClick={onOpenShareModal}
+              title="Share Itinerary & Export PDF"
+            >
+              <Share2 size={15} />
+              <span>Share</span>
+            </button>
+          ) : (
+            <button className="btn btn-primary btn-sm" onClick={onPrint}>
+              <Share2 size={15} />
+              <span>Share</span>
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Hero Cover (Magazine Lookbook Style) */}
+      <div className="itinerary-hero">
+        <img src={trip.coverImage} alt={trip.destination} />
+        <div className="itinerary-hero-overlay">
+          <div style={{ display: 'flex', gap: '0.6rem', marginBottom: '0.85rem', flexWrap: 'wrap', alignItems: 'center' }}>
+            <span className="badge badge-afternoon" style={{ textTransform: 'capitalize', fontSize: '0.85rem', padding: '0.35rem 0.85rem' }}>
+              <Users size={13} /> {trip.partyType} Adventure
+            </span>
+            <span className="badge" style={{ background: 'rgba(255,255,255,0.22)', color: '#ffffff', fontSize: '0.85rem', padding: '0.35rem 0.85rem' }}>
+              <Calendar size={13} /> {trip.daysCount} Days Guide
+            </span>
+            <span
+              className="badge"
+              style={{
+                background: isItineraryPublic ? 'rgba(16, 185, 129, 0.88)' : 'rgba(15, 23, 42, 0.75)',
+                color: '#ffffff',
+                border: '1px solid rgba(255,255,255,0.25)',
+                fontSize: '0.82rem',
+                padding: '0.35rem 0.85rem',
+                cursor: onOpenShareModal ? 'pointer' : 'default',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '4px'
+              }}
+              onClick={onOpenShareModal}
+              title={isItineraryPublic ? 'Publicly sharable link active' : 'Private itinerary'}
+            >
+              {isItineraryPublic ? <Globe size={12} /> : <Lock size={12} />}
+              <span>{isItineraryPublic ? 'Public Magazine' : 'Private'}</span>
+            </span>
+            {trip.vibes.map((v, i) => (
+              <span key={i} className="badge badge-category" style={{ fontSize: '0.8rem' }}>
+                {v}
+              </span>
+            ))}
+          </div>
+
+          <h1 style={{ fontSize: 'clamp(2rem, 5vw, 3.4rem)', color: '#ffffff', marginBottom: '0.4rem', textShadow: '0 2px 14px rgba(0,0,0,0.7)', lineHeight: '1.15' }}>
+            {trip.title}
+          </h1>
+
+          <div style={{ fontSize: '1.15rem', color: '#e2e8f0', display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 600 }}>
+            <MapPin size={18} color="#ff8b70" />
+            <span>{trip.destination}{trip.country ? `, ${trip.country}` : ''}</span>
+          </div>
+        </div>
+      </div>
+
+      {/* Stats Grid */}
+      <div className="itinerary-stats-grid">
+        <div className="stat-item">
+          <span className="stat-value">{trip.daysCount}</span>
+          <span className="stat-label">Total Days</span>
+        </div>
+        <div className="stat-item">
+          <span className="stat-value">{totalActivities}</span>
+          <span className="stat-label">Handpicked Stops</span>
+        </div>
+        <div className="stat-item">
+          <span className="stat-value">~{totalDistanceKm.toFixed(1)} km</span>
+          <span className="stat-label">Total Distance</span>
+        </div>
+        <div className="stat-item">
+          <span className="stat-value">~{totalCommuteMin} mins</span>
+          <span className="stat-label">Transit Time</span>
+        </div>
+      </div>
+
+      {/* Day by Day Sections */}
+      <div className="itinerary-days-list" style={{ display: 'flex', flexDirection: 'column', gap: '4rem' }}>
+        {trip.days.map((day) => {
+          const defaultSplit = getDefaultPartySplitCount(trip.partyType);
+          const daySpend = calculateDayExpenses(trip.expenses, day.dayNumber, defaultSplit);
+
+          return (
+            <section key={day.dayNumber} className="itinerary-day-section">
+              {/* Day Header */}
+              <div className="itinerary-day-header" style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                borderBottom: '2px solid var(--border-medium)',
+                paddingBottom: '0.85rem',
+                marginBottom: '1.75rem',
+                flexWrap: 'wrap',
+                gap: '0.75rem'
+              }}>
+                <div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap', marginBottom: '0.4rem' }}>
+                    <span className="badge badge-afternoon" style={{ fontSize: '0.85rem' }}>
+                      Day {day.dayNumber}
+                    </span>
+                    {daySpend.total > 0 && (
+                      <span
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '0.35rem',
+                          fontSize: '0.78rem',
+                          fontWeight: 800,
+                          color: '#ffffff',
+                          background: 'linear-gradient(135deg, rgba(16, 185, 129, 0.3) 0%, rgba(5, 150, 105, 0.35) 100%)',
+                          border: '1px solid rgba(16, 185, 129, 0.5)',
+                          padding: '2px 9px',
+                          borderRadius: '6px',
+                          boxShadow: '0 2px 8px rgba(16, 185, 129, 0.15)'
+                        }}
+                      >
+                        <Receipt size={12} color="#34d399" />
+                        <span>Day Spend: {formatCurrency(daySpend.perPerson, currency)}/p</span>
+                      </span>
+                    )}
+                  </div>
+                  <h2 style={{ fontSize: '1.85rem', margin: 0 }}>{day.title}</h2>
+                  {day.theme && (
+                    <p style={{ fontSize: '0.92rem', color: 'var(--accent-sunset-light)', marginTop: '0.25rem', fontWeight: 600 }}>
+                      <Sparkles size={14} style={{ display: 'inline', marginRight: '4px' }} />
+                      {day.theme}
+                    </p>
+                  )}
+                </div>
+
+                <span style={{ fontSize: '0.9rem', color: 'var(--text-muted)', fontWeight: 700 }}>
+                  {day.activities.length} stops scheduled
+                </span>
+              </div>
+
+              {/* Day Layout: Left timeline + Right Day Map (Screen Only) */}
+              <div className={`itinerary-day-grid ${day.activities.length > 0 ? 'has-map' : 'no-map'}`}>
+                {/* Timeline Column */}
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '1.1rem' }}>
+                  {day.activities.length === 0 ? (
+                    <p style={{ color: 'var(--text-muted)', fontStyle: 'italic', padding: '1rem' }}>
+                      No stops scheduled for this day. Free leisure day!
+                    </p>
+                  ) : (
+                    day.activities.map((act, idx) => {
+                      let nextDist = 0;
+                      let nextDur = 0;
+                      if (idx < day.activities.length - 1) {
+                        nextDist = calculateHaversineDistance(act.coordinates, day.activities[idx + 1].coordinates);
+                        nextDur = estimateCommuteTime(nextDist, 'drive');
+                      }
+
+                      return (
+                        <React.Fragment key={act.id}>
+                          <div className="activity-card" style={{ padding: '1.15rem' }}>
+                            <div className="activity-card-main">
+                              <img
+                                src={act.photoUrl || getRandomPlacePhoto(act.name, act.category)}
+                                alt={act.name}
+                                className="activity-photo"
+                                style={{ width: '90px', height: '90px' }}
+                                loading="lazy"
+                                onError={(e) => {
+                                  e.currentTarget.src = getRandomPlacePhoto(act.name, act.category);
+                                }}
+                              />
+
+                              <div className="activity-details">
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '0.35rem' }}>
+                                  <span style={{
+                                    background: 'var(--accent-sunset)',
+                                    color: '#ffffff',
+                                    width: '24px',
+                                    height: '24px',
+                                    borderRadius: '50%',
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    fontSize: '12px',
+                                    fontWeight: '800'
+                                  }}>
+                                    {idx + 1}
+                                  </span>
+                                  <h4 style={{ fontSize: '1.15rem', color: 'var(--text-primary)' }}>{act.name}</h4>
+                                </div>
+
+                                {(() => {
+                                  const actSpend = calculateActivityExpenses(trip.expenses, act.id, defaultSplit);
+                                  return (
+                                    <div className="activity-badges" style={{ marginBottom: '0.45rem', display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
+                                      <span className={`badge badge-${act.timeOfDay}`}>
+                                        <Clock size={11} /> {act.timeOfDay ? act.timeOfDay.charAt(0).toUpperCase() + act.timeOfDay.slice(1) : ''}
+                                      </span>
+                                      <span className="badge badge-category">
+                                        ⏱️ {act.durationMinutes} mins
+                                      </span>
+                                      {actSpend.perPerson > 0 && (
+                                        <span
+                                          className="badge"
+                                          style={{
+                                            display: 'inline-flex',
+                                            alignItems: 'center',
+                                            gap: '0.3rem',
+                                            background: 'rgba(16, 185, 129, 0.14)',
+                                            border: '1px solid rgba(16, 185, 129, 0.4)',
+                                            color: 'var(--accent-emerald)',
+                                            fontWeight: 700,
+                                            fontSize: '0.78rem'
+                                          }}
+                                          title={`Total spend for this place: ${formatCurrency(actSpend.total, currency)} (${formatCurrency(actSpend.perPerson, currency)} per person)`}
+                                        >
+                                          <Receipt size={12} />
+                                          <span>{formatCurrency(actSpend.perPerson, currency)}/p</span>
+                                        </span>
+                                      )}
+                                    </div>
+                                  );
+                                })()}
+
+                                {/* Description of this place (Activities & Tips in new lines) */}
+                                <FormattedPlaceNotes notes={act.notes} />
+
+                                {/* Booking Accordions (Supports Multiple Entries) */}
+                                {getActivityBookings(act).map((bk, bkIdx) => {
+                                  const hasDetails = Boolean(bk.bookingUrl || bk.attachmentName || bk.notes);
+                                  const trimFileName = (name: string, maxLen: number = 24) => {
+                                    if (!name || name.length <= maxLen) return name;
+                                    const dotIdx = name.lastIndexOf('.');
+                                    if (dotIdx > 0 && dotIdx > name.length - 8) {
+                                      const ext = name.slice(dotIdx);
+                                      const base = name.slice(0, dotIdx);
+                                      const avail = maxLen - ext.length - 3;
+                                      if (avail > 3) return `${base.slice(0, avail)}...${ext}`;
+                                    }
+                                    return `${name.slice(0, maxLen - 3)}...`;
+                                  };
+
+                                  return (
+                                    <div key={bk.id || bkIdx} className="booking-accordion">
+                                      {/* Row 1: Title, Icon & Check-in/out Timing */}
+                                      <div className="booking-header">
+                                        <div className="booking-provider-meta">
+                                          <span className="booking-provider-title">
+                                            {bk.type === 'hotel' && <Hotel size={13} />}
+                                            {bk.type === 'flight' && <Plane size={13} />}
+                                            {bk.type === 'train' && <Train size={13} />}
+                                            {bk.type === 'activity' && <Ticket size={13} />}
+                                            <span>{bk.providerName || `${bk.type.toUpperCase()} Booking`}</span>
+                                          </span>
+
+                                          {bk.checkInTime && (
+                                            <span className="booking-chip" title="Check-in & Check-out timing">
+                                              <Clock size={11} />
+                                              <span>{bk.checkInTime}{bk.checkOutTime ? ` – ${bk.checkOutTime}` : ''}</span>
+                                            </span>
+                                          )}
+
+                                          {bk.timing && !bk.checkInTime && (
+                                            <span className="booking-chip" title="Scheduled timing">
+                                              <Clock size={11} />
+                                              <span>{bk.timing}</span>
+                                            </span>
+                                          )}
+                                        </div>
+                                      </div>
+
+                                      {/* Row 2: Reservation Link, Trimmed Attachment, and Notes */}
+                                      {hasDetails && (
+                                        <div className="booking-details-bar">
+                                          {bk.bookingUrl && (
+                                            <a
+                                              href={bk.bookingUrl}
+                                              target="_blank"
+                                              rel="noreferrer"
+                                              className="booking-link-pill"
+                                              title={`Open ${bk.bookingUrl}`}
+                                            >
+                                              <LinkIcon size={11} />
+                                              <span>Reservation Link ↗</span>
+                                            </a>
+                                          )}
+
+                                          {bk.attachmentName && (
+                                            bk.attachmentData ? (
+                                              <a
+                                                href={bk.attachmentData}
+                                                download={bk.attachmentName}
+                                                className="booking-attach-pill"
+                                                title={`Download: ${bk.attachmentName}`}
+                                              >
+                                                <FileText size={11} />
+                                                <span>{trimFileName(bk.attachmentName)} 📥</span>
+                                              </a>
+                                            ) : (
+                                              <span className="booking-attach-pill" title={bk.attachmentName}>
+                                                <FileText size={11} />
+                                                <span>{trimFileName(bk.attachmentName)}</span>
+                                              </span>
+                                            )
+                                          )}
+
+                                          {bk.notes && (
+                                            <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontStyle: 'italic' }}>
+                                              {bk.notes}
+                                            </span>
+                                          )}
+                                        </div>
+                                      )}
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Route Connector */}
+                          {idx < day.activities.length - 1 && (
+                            <div className="route-connector" style={{ padding: '0.5rem 0' }}>
+                              <div className="route-commute-badge" style={{ fontSize: '0.8rem', padding: '0.3rem 0.85rem' }}>
+                                <Navigation size={13} />
+                                <span>🚗 ~{nextDist.toFixed(1)} km • {nextDur} mins commute</span>
+                              </div>
+                            </div>
+                          )}
+                        </React.Fragment>
+                      );
+                    })
+                  )}
+                </div>
+
+                {/* Day Map Column (Timeline on Left, Map on Right) */}
+                {day.activities.length > 0 && (
+                  <div className="itinerary-day-map-box" style={{ height: '340px', borderRadius: 'var(--radius-xl)', overflow: 'hidden', border: '1px solid var(--border-subtle)' }}>
+                    <MapView
+                      centerCoordinates={trip.centerCoordinates}
+                      activities={day.activities}
+                      height="100%"
+                    />
+                  </div>
+                )}
+              </div>
+            </section>
+          );
+        })}
+      </div>
+
+      {/* Footer CTA */}
+      <div className="no-print" style={{ textAlign: 'center', marginTop: '4.5rem', padding: '2.5rem', borderTop: '1px solid var(--border-subtle)' }}>
+        <Sparkles size={28} color="#ff8b70" style={{ margin: '0 auto 0.6rem' }} />
+        <h3 style={{ fontSize: '1.4rem', marginBottom: '0.4rem' }}>Ready for an unforgettable journey?</h3>
+        <p style={{ fontSize: '0.92rem', color: 'var(--text-secondary)', marginBottom: '1.75rem' }}>
+          Save or export your itinerary as a clean Lookbook PDF to keep on your phone or print before departure.
+        </p>
+        <button className="btn btn-primary btn-lg" onClick={onPrint}>
+          <Printer size={18} />
+          <span>Export / Print Lookbook PDF</span>
+        </button>
+      </div>
+    </div>
+  );
+};

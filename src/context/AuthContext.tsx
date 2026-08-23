@@ -1,0 +1,138 @@
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import type { User, UserSession, AuthCredentials, SignUpData, UserProfileUpdates } from '../types/auth';
+import {
+  getCurrentUser,
+  getActiveSession,
+  authenticateUser,
+  registerUser,
+  authenticateWithGoogle,
+  getOrCreateDemoAccount,
+  signOutUser,
+  updateUserProfile
+} from '../services/auth';
+
+interface AuthContextType {
+  currentUser: User | null;
+  session: UserSession | null;
+  isAuthenticated: boolean;
+  isLoading: boolean;
+  signIn: (credentials: AuthCredentials) => Promise<User>;
+  signUp: (data: SignUpData) => Promise<User>;
+  signInWithGoogle: (googleUserData?: { email?: string; name?: string; avatarUrl?: string; homeCountry?: string }) => Promise<User>;
+  signInWithDemo: () => Promise<User>;
+  signOut: () => void;
+  updateProfile: (updates: UserProfileUpdates) => User;
+}
+
+const AuthContext = createContext<AuthContextType | undefined>(undefined);
+
+export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [currentUser, setCurrentUser] = useState<User | null>(() => getCurrentUser());
+  const [session, setSession] = useState<UserSession | null>(() => getActiveSession());
+  const [isLoading, setIsLoading] = useState<boolean>(true);
+
+  // Initialize session on mount
+  useEffect(() => {
+    try {
+      const activeUser = getCurrentUser();
+      const activeSession = getActiveSession();
+      setCurrentUser(activeUser);
+      setSession(activeSession);
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  const signIn = useCallback(async (credentials: AuthCredentials): Promise<User> => {
+    setIsLoading(true);
+    try {
+      const res = await authenticateUser(credentials);
+      setCurrentUser(res.user);
+      setSession(res.session);
+      return res.user;
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  const signUp = useCallback(async (data: SignUpData): Promise<User> => {
+    setIsLoading(true);
+    try {
+      const res = await registerUser(data);
+      setCurrentUser(res.user);
+      setSession(res.session);
+      return res.user;
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  const signInWithGoogle = useCallback(async (googleUserData?: {
+    email?: string;
+    name?: string;
+    avatarUrl?: string;
+    homeCountry?: string;
+  }): Promise<User> => {
+    setIsLoading(true);
+    try {
+      const res = await authenticateWithGoogle(googleUserData);
+      setCurrentUser(res.user);
+      setSession(res.session);
+      return res.user;
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  const signInWithDemo = useCallback(async (): Promise<User> => {
+    setIsLoading(true);
+    try {
+      const res = await getOrCreateDemoAccount();
+      setCurrentUser(res.user);
+      setSession(res.session);
+      return res.user;
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  const signOut = useCallback(() => {
+    signOutUser();
+    setCurrentUser(null);
+    setSession(null);
+  }, []);
+
+  const updateProfile = useCallback((updates: UserProfileUpdates): User => {
+    if (!currentUser) throw new Error('No user logged in');
+    const updated = updateUserProfile(currentUser.id, updates);
+    setCurrentUser(updated);
+    return updated;
+  }, [currentUser]);
+
+  return (
+    <AuthContext.Provider
+      value={{
+        currentUser,
+        session,
+        isAuthenticated: !!currentUser,
+        isLoading,
+        signIn,
+        signUp,
+        signInWithGoogle,
+        signInWithDemo,
+        signOut,
+        updateProfile
+      }}
+    >
+      {children}
+    </AuthContext.Provider>
+  );
+};
+
+export function useAuth(): AuthContextType {
+  const context = useContext(AuthContext);
+  if (!context) {
+    throw new Error('useAuth must be used within an AuthProvider');
+  }
+  return context;
+}

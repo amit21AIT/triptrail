@@ -1,0 +1,67 @@
+import express from 'express';
+import cors from 'cors';
+import helmet from 'helmet';
+import cookieParser from 'cookie-parser';
+import { env } from './config/env.js';
+import { apiLimiter } from './middleware/rateLimiters.js';
+import { errorHandler } from './middleware/errorHandler.js';
+import { authRouter } from './routes/authRoutes.js';
+import { tripRouter } from './routes/tripRoutes.js';
+import { aiRouter } from './routes/aiRoutes.js';
+import { trackerRouter } from './routes/trackerRoutes.js';
+import { feedbackRouter } from './routes/feedbackRoutes.js';
+
+const app = express();
+
+// Security Headers
+app.use(helmet({
+  crossOriginResourcePolicy: { policy: 'cross-origin' }
+}));
+
+// CORS Configuration
+app.use(cors({
+  origin: (origin, callback) => {
+    // Allow requests with no origin (e.g. mobile apps, curl)
+    if (!origin) return callback(null, true);
+    if (env.CORS_ORIGIN.includes(origin) || env.NODE_ENV === 'development') {
+      return callback(null, true);
+    }
+    return callback(new Error(`Origin ${origin} not allowed by CORS`));
+  },
+  credentials: true,
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'x-gemini-api-key']
+}));
+
+// Body Parsing & Cookie Parsing
+app.use(express.json({ limit: '10mb' }));
+app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+app.use(cookieParser());
+
+// Global Rate Limiting
+app.use('/api', apiLimiter);
+
+// Health Check Endpoint
+app.get('/api/health', (_req, res) => {
+  res.json({
+    status: 'healthy',
+    timestamp: new Date().toISOString()
+    // Note: env/version info intentionally omitted to reduce attack surface
+  });
+});
+
+// Mount Routes
+app.use('/api/auth', authRouter);
+app.use('/api/trips', tripRouter);
+app.use('/api/ai', aiRouter);
+app.use('/api/tracker', trackerRouter);
+app.use('/api/feedback', feedbackRouter);
+
+// Centralized Error Handling
+app.use(errorHandler);
+
+const PORT = env.PORT;
+app.listen(PORT, () => {
+  console.log(`✨ Tripshala API Server running on port ${PORT} [${env.NODE_ENV}]`);
+  console.log(`🔗 Health check available at http://localhost:${PORT}/api/health`);
+});
