@@ -3,7 +3,14 @@
  * Handles token authorization, request intercepting, and error normalization.
  */
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+function getNormalizedApiBaseUrl(): string {
+  let raw = (import.meta.env.VITE_API_URL || 'http://localhost:5000/api').trim();
+  raw = raw.replace(/\/+$/, '');
+  if (!raw.endsWith('/api')) {
+    raw = `${raw}/api`;
+  }
+  return raw;
+}
 
 class ApiClient {
   private getAuthToken(): string | null {
@@ -23,7 +30,8 @@ class ApiClient {
     endpoint: string,
     options: RequestInit = {}
   ): Promise<{ success: boolean; data?: T; error?: string }> {
-    const url = `${API_BASE_URL}${endpoint.startsWith('/') ? endpoint : `/${endpoint}`}`;
+    const cleanEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
+    const url = `${getNormalizedApiBaseUrl()}${cleanEndpoint}`;
     const token = this.getAuthToken();
 
     const headers: Record<string, string> = {
@@ -65,7 +73,7 @@ class ApiClient {
   // Health check
   async checkHealth(): Promise<boolean> {
     try {
-      const res = await fetch(`${API_BASE_URL}/health`, { signal: AbortSignal.timeout(3000) });
+      const res = await fetch(`${getNormalizedApiBaseUrl()}/health`, { signal: AbortSignal.timeout(3000) });
       return res.ok;
     } catch {
       return false;
