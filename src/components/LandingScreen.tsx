@@ -923,6 +923,53 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
       {/* Community Reviews & Ratings Section */}
       <ReviewsSection />
 
+      {/* Creator Support & Footer Banner */}
+      <footer
+        style={{
+          borderTop: '1px solid var(--border-subtle)',
+          padding: '2.5rem 1.5rem',
+          margin: '3rem auto 1rem',
+          maxWidth: '1280px',
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          gap: '1.25rem',
+          textAlign: 'center'
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap', justifyContent: 'center' }}>
+          <span style={{ fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
+            Crafted with ❤️ for global nomads & explorers
+          </span>
+          <span style={{ color: 'var(--text-muted)' }}>•</span>
+          <a
+            href="https://buymeacoffee.com/singhamit18"
+            target="_blank"
+            rel="noopener noreferrer"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.4rem',
+              padding: '0.4rem 0.95rem',
+              borderRadius: '9999px',
+              fontSize: '0.82rem',
+              fontWeight: 800,
+              background: 'linear-gradient(135deg, #ffdd00 0%, #fbb034 100%)',
+              color: '#111827',
+              textDecoration: 'none',
+              boxShadow: '0 2px 8px rgba(251, 176, 52, 0.35)',
+              transition: 'transform 0.15s ease'
+            }}
+          >
+            <span>☕</span>
+            <span>Support TripTrail on Buy Me a Coffee</span>
+          </a>
+        </div>
+        <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', margin: 0 }}>
+          TripTrail © 2026 • 100% Free & Open DIY Trip Studio
+        </p>
+      </footer>
+
       {/* Start Choice Modal (Self-Plan vs AI Template) */}
       {showAIOptionsPrompt && (
         <div className="modal-backdrop">

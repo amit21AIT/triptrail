@@ -322,9 +322,32 @@ export function getTrackedCountries(userId?: string): TrackedCountry[] {
   }
 }
 
+export async function syncTrackedCountriesToBackend(userId?: string): Promise<void> {
+  if (!userId || userId === 'guest') return;
+  try {
+    const countries = getTrackedCountries(userId);
+    const { api } = await import('./apiClient');
+    await api.syncTrackedCountries(
+      countries.map(c => ({
+        countryCode: c.countryCode,
+        countryName: c.countryName,
+        status: c.status === 'bucket_list' ? 'bucketlist' : c.status,
+        visitedYear: c.yearVisited || (c as any).targetYear || null,
+        notes: c.notes || null,
+        flagEmoji: c.flag || null
+      }))
+    );
+  } catch (err) {
+    console.warn('[Tracker] Backend country sync failed:', err);
+  }
+}
+
 export function saveAllTrackedCountries(countries: TrackedCountry[], userId?: string): void {
   try {
     localStorage.setItem(getStorageKey('countries', userId), JSON.stringify(countries));
+    if (userId && userId !== 'guest') {
+      syncTrackedCountriesToBackend(userId);
+    }
   } catch (err) {
     console.error('Failed to save tracked countries:', err);
   }

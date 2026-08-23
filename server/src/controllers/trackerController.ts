@@ -113,7 +113,8 @@ export async function getPublicAtlasProfile(req: Request, res: Response): Promis
     return;
   }
 
-  const clean = identifier.toLowerCase().trim();
+  const clean = decodeURIComponent(identifier).toLowerCase().trim().replace(/^@/, '');
+  const cleanAlphanumeric = clean.replace(/[^a-z0-9]/g, '');
 
   // Find user by ID or email prefix or match
   const users = await prisma.user.findMany({
@@ -132,12 +133,49 @@ export async function getPublicAtlasProfile(req: Request, res: Response): Promis
     if (u.id.toLowerCase() === clean) return true;
     const nameSlug = u.name.toLowerCase().replace(/[^a-z0-9]/g, '_').replace(/_+/g, '_').replace(/^_|_$/g, '');
     if (nameSlug === clean) return true;
+    if (nameSlug.replace(/[^a-z0-9]/g, '') === cleanAlphanumeric) return true;
     const emailPrefix = u.email.split('@')[0].toLowerCase().replace(/[^a-z0-9]/g, '_');
     if (emailPrefix === clean) return true;
+    if (emailPrefix.replace(/[^a-z0-9]/g, '') === cleanAlphanumeric) return true;
     return false;
   });
 
   if (!user) {
+    // Check demo accounts
+    if (cleanAlphanumeric === 'elena' || cleanAlphanumeric === 'elenarostova' || clean === 'usr_demo_elena_rostova') {
+      res.json({
+        success: true,
+        profile: {
+          userId: 'usr_demo_elena_rostova',
+          username: 'elena',
+          name: 'Elena Rostova',
+          avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80',
+          bio: 'Landscape photographer & slow-travel enthusiast exploring alpine peaks, coastal paths & European historic alleys.',
+          homeCountry: 'CH',
+          homeCity: 'Zurich, Switzerland',
+          isAtlasPublic: true,
+          trackedCountries: [
+            { countryCode: 'IT', countryName: 'Italy', flag: '🇮🇹', continent: 'Europe', status: 'visited', yearVisited: 2025 },
+            { countryCode: 'FR', countryName: 'France', flag: '🇫🇷', continent: 'Europe', status: 'visited', yearVisited: 2024 },
+            { countryCode: 'CH', countryName: 'Switzerland', flag: '🇨🇭', continent: 'Europe', status: 'visited', yearVisited: 2023 }
+          ],
+          trackedStates: [],
+          stats: {
+            visitedCount: 3,
+            bucketListCount: 0,
+            worldPercentage: 1.5,
+            continentsExplored: 1,
+            totalContinents: 7,
+            explorerRank: 'Global Explorer',
+            rankEmoji: '✈️',
+            nextRankThreshold: 10
+          },
+          updatedAt: new Date().toISOString()
+        }
+      });
+      return;
+    }
+
     res.status(404).json({ success: false, error: 'Atlas profile not found' });
     return;
   }

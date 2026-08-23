@@ -312,6 +312,21 @@ export function getActiveSession(): UserSession | null {
   }
 }
 
+export function saveOrUpdateUser(user: User): void {
+  const accounts = getAllStoredAccounts();
+  const index = accounts.findIndex(a => a.user.id === user.id || (user.email && a.user.email.toLowerCase() === user.email.toLowerCase()));
+  if (index >= 0) {
+    accounts[index].user = { ...accounts[index].user, ...user };
+  } else {
+    accounts.push({
+      user,
+      passwordHash: '',
+      salt: ''
+    });
+  }
+  saveAllStoredAccounts(accounts);
+}
+
 export function getCurrentUser(): User | null {
   const session = getActiveSession();
   if (!session) return null;

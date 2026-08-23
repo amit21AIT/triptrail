@@ -27,7 +27,7 @@ const daySchema = z.object({
 });
 
 const saveTripSchema = z.object({
-  // Note: 'id' from client is intentionally IGNORED for security. Server generates all IDs.
+  id: z.string().max(100).optional(),
   title: z.string().min(1).max(300).default('Untitled Trip'),
   destination: z.string().max(300).default(''),
   country: z.string().max(100).optional().nullable(),
@@ -229,27 +229,15 @@ export async function saveTrip(req: Request, res: Response): Promise<void> {
   // Validate and sanitize the entire body. Rejects oversized/malformed payloads.
   const tripData = saveTripSchema.parse(req.body);
 
-  // SECURITY: Always generate the trip ID server-side.
-  // Never trust a client-supplied ID — prevents ID-takeover on guest trips.
-  // For PUT /:id, the authoritative ID comes from the URL parameter (set below).
-  const isUpdate = !!req.params.id;
-  let tripId: string;
+  const rawId = (req.params.id || tripData.id || '').trim();
+  let tripId = rawId || `trip_${Date.now()}_${Math.random().toString(36).substring(2, 11)}`;
 
-  if (isUpdate) {
-    // Verify the trip exists and belongs to this user before updating
-    const existing = await prisma.trip.findUnique({ where: { id: req.params.id } });
-    if (!existing) {
-      res.status(404).json({ success: false, error: 'Trip not found' });
-      return;
-    }
-    if (existing.userId && userId && existing.userId !== userId) {
+  if (rawId) {
+    const existing = await prisma.trip.findUnique({ where: { id: rawId } });
+    if (existing && existing.userId && userId && existing.userId !== userId) {
       res.status(403).json({ success: false, error: 'Forbidden: You cannot modify another user\'s trip' });
       return;
     }
-    tripId = req.params.id;
-  } else {
-    // New trip — generate ID server-side
-    tripId = `trip_${Date.now()}_${Math.random().toString(36).substring(2, 11)}`;
   }
 
   const centerLat = tripData.centerCoordinates ? tripData.centerCoordinates[0] : null;

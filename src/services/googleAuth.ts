@@ -106,6 +106,9 @@ export async function handleRealGoogleAuth(
     const { api } = await import('./apiClient');
     const res = await api.googleLogin({ credential: rawCredential, homeCountry });
     if (res.success && res.data?.user && res.data?.token) {
+      const { saveOrUpdateUser } = await import('./auth');
+      saveOrUpdateUser(res.data.user);
+
       // Store the server-issued JWT in the local session
       const session = {
         token: res.data.token,

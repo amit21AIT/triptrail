@@ -154,6 +154,42 @@ export const Navbar: React.FC<NavbarProps> = ({
           </button>
         )}
 
+        {/* Buy Me a Coffee Support Link */}
+        <a
+          href="https://buymeacoffee.com/singhamit18"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="btn btn-sm nav-coffee-btn"
+          title="Buy the Creator a Coffee ☕"
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '0.4rem',
+            padding: '0.35rem 0.75rem',
+            borderRadius: '9999px',
+            fontSize: '0.78rem',
+            fontWeight: 700,
+            background: 'linear-gradient(135deg, #ffdd00 0%, #fbb034 100%)',
+            color: '#111827',
+            textDecoration: 'none',
+            boxShadow: '0 2px 8px rgba(251, 176, 52, 0.35)',
+            border: 'none',
+            cursor: 'pointer',
+            transition: 'transform 0.15s ease, box-shadow 0.15s ease'
+          }}
+          onMouseEnter={(e) => {
+            e.currentTarget.style.transform = 'translateY(-1px) scale(1.03)';
+            e.currentTarget.style.boxShadow = '0 4px 12px rgba(251, 176, 52, 0.5)';
+          }}
+          onMouseLeave={(e) => {
+            e.currentTarget.style.transform = 'none';
+            e.currentTarget.style.boxShadow = '0 2px 8px rgba(251, 176, 52, 0.35)';
+          }}
+        >
+          <span style={{ fontSize: '0.9rem' }}>☕</span>
+          <span className="nav-coffee-text">Buy Me a Coffee</span>
+        </a>
+
         {/* Theme Toggle Button */}
         <button
           className="btn-icon theme-toggle-btn"

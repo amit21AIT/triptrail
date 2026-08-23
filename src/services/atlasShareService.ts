@@ -6,7 +6,8 @@ import {
   getTrackedCountries,
   getTrackedStates,
   getUserHomeCountry,
-  calculateTrackerStats
+  calculateTrackerStats,
+  syncTrackedCountriesToBackend
 } from './travelTrackerStorage';
 
 export interface SharedAtlasProfile {
@@ -354,6 +355,11 @@ export function syncAtlasToPublicRegistry(userId: string, currentUser?: User | n
   }
 
   saveAllPublicAtlasProfiles(updated);
+
+  if (userId && userId !== 'guest') {
+    syncTrackedCountriesToBackend(userId);
+  }
+
   return profile;
 }
 

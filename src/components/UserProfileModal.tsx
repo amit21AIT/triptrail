@@ -340,8 +340,52 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
             />
           </div>
 
+          {/* Support the Creator Card */}
+          <div
+            style={{
+              background: 'linear-gradient(135deg, rgba(255, 221, 0, 0.08) 0%, rgba(251, 176, 52, 0.15) 100%)',
+              border: '1px solid rgba(251, 176, 52, 0.35)',
+              borderRadius: 'var(--radius-lg)',
+              padding: '0.85rem 1rem',
+              marginTop: '1.25rem',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '0.75rem'
+            }}
+          >
+            <div>
+              <div style={{ fontSize: '0.82rem', fontWeight: 800, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                <span>☕</span>
+                <span>Enjoying TripTrail?</span>
+              </div>
+              <p style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', margin: '2px 0 0' }}>
+                TripTrail is 100% free & ad-free. Support hosting & AI development!
+              </p>
+            </div>
+            <a
+              href="https://buymeacoffee.com/singhamit18"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn btn-sm"
+              style={{
+                background: 'linear-gradient(135deg, #ffdd00 0%, #fbb034 100%)',
+                color: '#111827',
+                fontWeight: 800,
+                fontSize: '0.75rem',
+                padding: '0.35rem 0.75rem',
+                borderRadius: '9999px',
+                textDecoration: 'none',
+                flexShrink: 0,
+                boxShadow: '0 2px 6px rgba(251, 176, 52, 0.35)'
+              }}
+            >
+              Buy a Coffee ☕
+            </a>
+          </div>
+
           {/* Action Buttons */}
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '2rem', borderTop: '1px solid var(--border-subtle)', paddingTop: '1.5rem' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '1.5rem', borderTop: '1px solid var(--border-subtle)', paddingTop: '1.25rem' }}>
             <div style={{ display: 'flex', gap: '0.6rem' }}>
               <button
                 type="button"
