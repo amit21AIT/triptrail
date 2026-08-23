@@ -12,30 +12,32 @@ function getNormalizedApiBaseUrl(): string {
   return raw;
 }
 
+import { getDeviceFingerprint } from './deviceFingerprint';
+
 class ApiClient {
   private getAuthToken(): string | null {
     try {
-      const sessionRaw = localStorage.getItem('roamcanvas_active_session');
-      if (sessionRaw) {
-        const session = JSON.parse(sessionRaw);
-        return session.token || null;
-      }
+      const session = localStorage.getItem('roamcanvas_active_session');
+      if (!session) return null;
+      const parsed = JSON.parse(session);
+      return parsed.token || null;
     } catch {
-      // Ignore
+      return null;
     }
-    return null;
   }
 
   private async request<T>(
     endpoint: string,
     options: RequestInit = {}
-  ): Promise<{ success: boolean; data?: T; error?: string }> {
+  ): Promise<{ success: boolean; data?: T; error?: string; limitReached?: boolean }> {
     const cleanEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
     const url = `${getNormalizedApiBaseUrl()}${cleanEndpoint}`;
     const token = this.getAuthToken();
+    const deviceFingerprint = getDeviceFingerprint();
 
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
+      'x-device-fingerprint': deviceFingerprint,
       ...(options.headers as Record<string, string> || {})
     };
 
@@ -54,7 +56,8 @@ class ApiClient {
       if (!response.ok) {
         return {
           success: false,
-          error: json.error || `HTTP ${response.status}: Request failed`
+          error: json.error || `HTTP ${response.status}: Request failed`,
+          limitReached: json.limitReached || response.status === 429
         };
       }
 
@@ -145,7 +148,16 @@ class ApiClient {
     return this.request<{ trip: any }>(`/trips/public/${shareSlug}`);
   }
 
-  // AI Generation proxy
+  // AI Generation & Credit Quotas
+  async getAICredits() {
+    return this.request<{
+      used: number;
+      max: number;
+      remaining: number;
+      isLimitReached: boolean;
+    }>('/ai/credits');
+  }
+
   async generateAIBlueprints(params: any, clientApiKey?: string) {
     const headers: Record<string, string> = {};
     if (clientApiKey) {

@@ -65,6 +65,14 @@ interface RawGeminiResponse {
   blueprints: RawGeminiBlueprint[];
 }
 
+export class AIQuotaExceededError extends Error {
+  isQuotaExceeded = true;
+  constructor(message = 'Free AI credits expired. You have reached the limit of 5 free AI trip generations.') {
+    super(message);
+    this.name = 'AIQuotaExceededError';
+  }
+}
+
 /**
  * Generate 3 live tailored AI trip blueprints using Google Gemini with accurate map coordinates.
  */
@@ -98,6 +106,10 @@ export async function generateGeminiTripBlueprints(
       },
       apiKey || undefined
     );
+
+    if (backendRes.limitReached || backendRes.error?.toLowerCase().includes('credits expired')) {
+      throw new AIQuotaExceededError(backendRes.error || 'Free AI credits expired. You have used all 5 free AI trip generations.');
+    }
 
     if (backendRes.success && backendRes.data?.blueprints && backendRes.data.blueprints.length > 0) {
       console.info('✨ AI Blueprints generated via secure backend proxy');
@@ -136,7 +148,10 @@ export async function generateGeminiTripBlueprints(
         centerCoordinates: destinationCenter
       }));
     }
-  } catch (backendErr) {
+  } catch (backendErr: any) {
+    if (backendErr instanceof AIQuotaExceededError || backendErr?.isQuotaExceeded) {
+      throw backendErr;
+    }
     console.warn('[AI Proxy] Backend AI generation not available, falling back to client-side...', backendErr);
   }
 

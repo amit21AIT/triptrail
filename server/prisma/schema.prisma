@@ -159,3 +159,17 @@ model AILog {
   error       String?
   createdAt   DateTime @default(now())
 }
+
+model AIUsageQuota {
+  id                String   @id @default(cuid())
+  userId            String?
+  ipAddress         String
+  deviceFingerprint String
+  count             Int      @default(1)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@index([userId])
+  @@index([ipAddress])
+  @@index([deviceFingerprint])
+}

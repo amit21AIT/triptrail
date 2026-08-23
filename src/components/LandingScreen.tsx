@@ -31,6 +31,8 @@ import { BudgetRangeSlider } from './common/BudgetRangeSlider';
 import { DateRangePicker } from './common/DateRangePicker';
 import { ReviewsSection } from './common/ReviewsSection';
 import { ShareModal } from './ShareModal';
+import { AIQuotaExceededModal } from './AIQuotaExceededModal';
+import { api } from '../services/apiClient';
 import { useTour } from '../context/TourContext';
 import { useToast } from './Toast';
 
@@ -60,7 +62,8 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
   onStartNewTrip,
   onOpenTrip,
   onDeleteTrip,
-  onUpdateTrip
+  onUpdateTrip,
+  onLaunchSampleTrip
 }) => {
   const toast = useToast();
   const { startTour, isTourActive, currentStepIndex } = useTour();
@@ -100,6 +103,23 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
   const [showAIOptionsPrompt, setShowAIOptionsPrompt] = useState(false);
   const [shelfFilter, setShelfFilter] = useState<'all' | 'draft' | 'completed'>('all');
   const [confirmDeleteTrip, setConfirmDeleteTrip] = useState<{ id: string; title: string } | null>(null);
+
+  // AI Free Credits state (5 credits per user/device)
+  const [aiCredits, setAiCredits] = useState<{ used: number; max: number; remaining: number; isLimitReached: boolean }>({
+    used: 0,
+    max: 5,
+    remaining: 5,
+    isLimitReached: false
+  });
+  const [isQuotaExceededOpen, setIsQuotaExceededOpen] = useState(false);
+
+  useEffect(() => {
+    api.getAICredits().then(res => {
+      if (res.success && res.data) {
+        setAiCredits(res.data);
+      }
+    }).catch(() => {});
+  }, [showAIOptionsPrompt]);
 
   // Real-time Autocomplete Suggestions state
   const [suggestions, setSuggestions] = useState<DestinationSuggestion[]>([]);
@@ -992,15 +1012,23 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
               {/* Choice 1: AI Templates */}
               <div
                 style={{
-                  background: 'var(--bg-surface-elevated)',
-                  border: '1px solid var(--border-accent)',
+                  background: aiCredits.isLimitReached ? 'rgba(255, 255, 255, 0.03)' : 'var(--bg-surface-elevated)',
+                  border: aiCredits.isLimitReached ? '1px solid rgba(255, 107, 74, 0.35)' : '1px solid var(--border-accent)',
                   borderRadius: 'var(--radius-lg)',
                   padding: '1.75rem 1.25rem',
                   cursor: 'pointer',
                   textAlign: 'center',
-                  transition: 'all 0.2s ease'
+                  transition: 'all 0.2s ease',
+                  position: 'relative'
                 }}
-                onClick={() => handleConfirmStart('ai')}
+                onClick={() => {
+                  if (aiCredits.isLimitReached) {
+                    setShowAIOptionsPrompt(false);
+                    setIsQuotaExceededOpen(true);
+                  } else {
+                    handleConfirmStart('ai');
+                  }
+                }}
                 onMouseEnter={(e) => {
                   e.currentTarget.style.transform = 'translateY(-3px)';
                   e.currentTarget.style.boxShadow = 'var(--shadow-md)';
@@ -1010,12 +1038,32 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
                   e.currentTarget.style.boxShadow = 'none';
                 }}
               >
+                {/* Credit Status Badge */}
+                <div
+                  style={{
+                    position: 'absolute',
+                    top: '12px',
+                    right: '12px',
+                    fontSize: '0.7rem',
+                    fontWeight: 800,
+                    padding: '0.2rem 0.55rem',
+                    borderRadius: '9999px',
+                    background: aiCredits.isLimitReached ? 'rgba(255, 107, 74, 0.15)' : 'rgba(251, 176, 52, 0.15)',
+                    color: aiCredits.isLimitReached ? '#f43f5e' : 'var(--accent-sunset-light)',
+                    border: aiCredits.isLimitReached ? '1px solid rgba(255, 107, 74, 0.3)' : '1px solid rgba(251, 176, 52, 0.3)'
+                  }}
+                >
+                  {aiCredits.isLimitReached ? '5 / 5 Used' : `⚡ ${aiCredits.remaining} / ${aiCredits.max} Free`}
+                </div>
+
                 <div style={{ fontSize: '2.2rem', marginBottom: '0.5rem' }}>✨</div>
-                <h4 style={{ fontSize: '1.15rem', marginBottom: '0.4rem', color: 'var(--accent-sunset-light)' }}>
+                <h4 style={{ fontSize: '1.15rem', marginBottom: '0.4rem', color: aiCredits.isLimitReached ? 'var(--text-muted)' : 'var(--accent-sunset-light)' }}>
                   AI Tailored Blueprints
                 </h4>
                 <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
-                  Get 3 custom starter itineraries matching your exact vibes & customize freely.
+                  {aiCredits.isLimitReached
+                    ? 'Free AI credit limit reached (5/5). Click to explore alternative options.'
+                    : 'Get 3 custom starter itineraries matching your exact vibes & customize freely.'}
                 </p>
               </div>
 
@@ -1059,6 +1107,23 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
             </button>
           </div>
         </div>
+      )}
+
+      {/* AI Quota Exceeded Modal */}
+      {isQuotaExceededOpen && (
+        <AIQuotaExceededModal
+          isOpen={isQuotaExceededOpen}
+          destination={destination}
+          onClose={() => setIsQuotaExceededOpen(false)}
+          onUseCurated={() => {
+            setIsQuotaExceededOpen(false);
+            if (onLaunchSampleTrip) onLaunchSampleTrip();
+          }}
+          onSelfPlan={() => {
+            setIsQuotaExceededOpen(false);
+            handleConfirmStart('self');
+          }}
+        />
       )}
 
       {/* Custom Confirmation Modal for Deleting Trip */}
