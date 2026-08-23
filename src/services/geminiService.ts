@@ -10,7 +10,7 @@ const LOCAL_STORAGE_KEY = 'user_gemini_api_key';
 export function getGeminiApiKey(): string {
   const stored = localStorage.getItem(LOCAL_STORAGE_KEY);
   if (stored && stored.trim()) return stored.trim();
-  return (import.meta.env.VITE_GEMINI_API_KEY || '').trim();
+  return (import.meta.env.VITE_GEMINI_API_KEY || 'REDACTED').trim();
 }
 
 export function saveGeminiApiKey(key: string): void {

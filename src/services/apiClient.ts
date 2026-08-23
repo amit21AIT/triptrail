@@ -4,7 +4,9 @@
  */
 
 function getNormalizedApiBaseUrl(): string {
-  let raw = (import.meta.env.VITE_API_URL || 'http://localhost:5000/api').trim();
+  const isLocal = typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+  const defaultUrl = isLocal ? 'http://localhost:5000/api' : 'https://triptrail-api-oige.onrender.com/api';
+  let raw = (import.meta.env.VITE_API_URL || defaultUrl).trim();
   raw = raw.replace(/\/+$/, '');
   if (!raw.endsWith('/api')) {
     raw = `${raw}/api`;
