@@ -126,7 +126,42 @@ export const ReviewsSection: React.FC = () => {
             </p>
           </div>
 
-          <div className="reviews-header-actions">
+          <div className="reviews-header-actions" style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', flexWrap: 'wrap' }}>
+            <a
+              href="https://buymeacoffee.com/singhamit18"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn btn-sm"
+              title="Support TripTrail on Buy Me a Coffee ☕"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.45rem',
+                padding: '0.55rem 1rem',
+                borderRadius: 'var(--radius-md)',
+                background: 'linear-gradient(135deg, #ffdd00 0%, #fbb034 100%)',
+                color: '#111827',
+                fontWeight: 800,
+                fontSize: '0.85rem',
+                textDecoration: 'none',
+                boxShadow: '0 4px 14px rgba(251, 176, 52, 0.4)',
+                border: '1px solid rgba(255, 255, 255, 0.4)',
+                cursor: 'pointer',
+                transition: 'all 0.2s ease'
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.transform = 'translateY(-1px) scale(1.02)';
+                e.currentTarget.style.boxShadow = '0 6px 18px rgba(251, 176, 52, 0.55)';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.transform = 'none';
+                e.currentTarget.style.boxShadow = '0 4px 14px rgba(251, 176, 52, 0.4)';
+              }}
+            >
+              <span style={{ fontSize: '1rem', lineHeight: 1 }}>☕</span>
+              <span>Buy Me a Coffee</span>
+            </a>
+
             <button
               type="button"
               className="btn btn-primary"
