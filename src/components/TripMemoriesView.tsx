@@ -10,9 +10,7 @@ import {
   CheckCircle2,
   Image as ImageIcon,
   Link as LinkIcon,
-  Share2,
-  Globe,
-  Lock
+  Share2
 } from 'lucide-react';
 import type { Trip, DayMemory, MemoryPhoto } from '../types/trip';
 import { useToast } from './Toast';
@@ -20,11 +18,12 @@ import { useToast } from './Toast';
 interface TripMemoriesViewProps {
   trip: Trip;
   onUpdateTrip: (updatedTrip: Trip) => void;
-  onNavigatePlanner: () => void;
-  onNavigateLanding: () => void;
+  onNavigatePlanner?: () => void;
+  onNavigateLanding?: () => void;
   onToggleTripStatus?: (newStatus: 'draft' | 'completed') => void;
   onPrintMemories: () => void;
   onOpenShareModal?: () => void;
+  hideHeaderToolbar?: boolean;
 }
 
 const MAX_PHOTOS_PER_DAY = 10;
@@ -36,10 +35,10 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
   onNavigateLanding,
   onToggleTripStatus,
   onPrintMemories,
-  onOpenShareModal
+  onOpenShareModal,
+  hideHeaderToolbar = false
 }) => {
   const toast = useToast();
-  const isMemoriesPublic = Boolean(trip.isMemoriesPublic);
   const [activeUploadDayNum, setActiveUploadDayNum] = useState<number | null>(null);
   const [quickPhotoUrl, setQuickPhotoUrl] = useState('');
   const [quickCaption, setQuickCaption] = useState('');
@@ -100,34 +99,40 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
       validFiles.push(file);
     });
 
-    validFiles.forEach(file => {
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        const base64 = ev.target?.result as string;
-        if (base64) {
-          const newPhoto: MemoryPhoto = {
-            id: `photo-${Date.now()}-${Math.random().toString(36).substr(2, 5)}`,
-            url: base64,
-            caption: file.name.replace(/\.[^/.]+$/, '').replace(/[-_]/g, ' ')
-          };
+    if (validFiles.length === 0) return;
 
-          const current = memories.find(m => m.dayNumber === dayNum)?.photos || [];
-          if (current.length < MAX_PHOTOS_PER_DAY) {
-            handleUpdateDayMemory(dayNum, {
-              photos: [...current, newPhoto]
-            });
-          }
-        }
-      };
-      reader.readAsDataURL(file);
+    const readPromises = validFiles.map(file => {
+      return new Promise<MemoryPhoto>((resolve) => {
+        const reader = new FileReader();
+        reader.onload = (uploadEvent) => {
+          resolve({
+            id: `photo-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+            url: uploadEvent.target?.result as string,
+            caption: file.name.replace(/\.[^/.]+$/, '').replace(/[-_]/g, ' ')
+          });
+        };
+        reader.readAsDataURL(file);
+      });
     });
 
-    if (fileInputRef.current) fileInputRef.current.value = '';
-    setActiveUploadDayNum(null);
+    Promise.all(readPromises).then(newPhotos => {
+      handleUpdateDayMemory(dayNum, {
+        photos: [...existingPhotos, ...newPhotos]
+      });
+      toast.success(`Added ${newPhotos.length} photo${newPhotos.length > 1 ? 's' : ''} to Day ${dayNum}!`, 'Photos Added');
+    });
+
+    if (e.target) {
+      e.target.value = '';
+    }
   };
 
   const handleAddSinglePhotoUrl = (dayNum: number) => {
-    if (!quickPhotoUrl.trim()) return;
+    if (!quickPhotoUrl.trim()) {
+      toast.error('Please enter a valid image URL.', 'Missing URL');
+      return;
+    }
+
     const existingPhotos = memories.find(m => m.dayNumber === dayNum)?.photos || [];
     if (existingPhotos.length >= MAX_PHOTOS_PER_DAY) {
       toast.warning(`Maximum of ${MAX_PHOTOS_PER_DAY} photos per day reached.`, 'Limit Reached');
@@ -135,9 +140,9 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
     }
 
     const newPhoto: MemoryPhoto = {
-      id: `url-photo-${Date.now()}`,
+      id: `photo-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
       url: quickPhotoUrl.trim(),
-      caption: quickCaption.trim() || 'Candid moment'
+      caption: quickCaption.trim() || `Day ${dayNum} memory`
     };
 
     handleUpdateDayMemory(dayNum, {
@@ -147,6 +152,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
     setQuickPhotoUrl('');
     setQuickCaption('');
     setActiveUploadDayNum(null);
+    toast.success(`Photo added to Day ${dayNum}!`, 'Photo Added');
   };
 
   const handleUpdateCaption = (dayNum: number, photoId: string, newCaption: string) => {
@@ -163,97 +169,84 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
     handleUpdateDayMemory(dayNum, {
       photos: existingPhotos.filter(p => p.id !== photoId)
     });
+    toast.info('Photo removed from scrapbook.', 'Photo Removed');
   };
 
   return (
-    <div className="memories-studio-container">
-      {/* Top Sub-Bar: Consistent with Planner and Itinerary views */}
-      <div className="no-print status-toggle-banner" style={{ marginBottom: '2.5rem' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem', flexWrap: 'wrap' }}>
-          {/* All Trips button */}
-          <button
-            className="btn btn-sm btn-primary all-trips-btn"
-            onClick={onNavigateLanding}
-            title="Back to All Trips"
-            aria-label="Back to All Trips"
-          >
-            <ArrowLeft size={16} />
-            <span className="all-trips-btn-text">All Trips</span>
-          </button>
+    <div className="trip-memories-container" style={{ marginTop: hideHeaderToolbar ? '0' : undefined }}>
+      {/* Top Sub-Bar: Only visible in studio workspace (hidden on shared pages) */}
+      {!hideHeaderToolbar && (
+        <div className="no-print status-toggle-banner" style={{ marginBottom: '2.5rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem', flexWrap: 'wrap' }}>
+            {/* All Trips button */}
+            {onNavigateLanding && (
+              <button
+                className="btn btn-sm btn-primary all-trips-btn"
+                onClick={onNavigateLanding}
+                title="Back to All Trips"
+                aria-label="Back to All Trips"
+              >
+                <ArrowLeft size={16} />
+                <span className="all-trips-btn-text">All Trips</span>
+              </button>
+            )}
 
-          {/* Trip Status & Action Button */}
-          {onToggleTripStatus && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-              <span style={{ fontSize: '0.92rem', color: 'var(--text-secondary)' }}>
-                Trip status: <strong style={{ color: trip.status === 'completed' ? 'var(--accent-emerald)' : 'var(--text-primary)', textTransform: 'capitalize' }}>
-                  {trip.status}
-                </strong>
-              </span>
+            {/* Trip Status & Action Button */}
+            {onToggleTripStatus && (
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+                <span style={{ fontSize: '0.92rem', color: 'var(--text-secondary)' }}>
+                  Trip status: <strong style={{ color: trip.status === 'completed' ? 'var(--accent-emerald)' : 'var(--text-primary)', textTransform: 'capitalize' }}>
+                    {trip.status}
+                  </strong>
+                </span>
 
-              {trip.status === 'draft' && (
-                <button
-                  className="btn btn-sm btn-primary"
-                  onClick={() => onToggleTripStatus('completed')}
-                  title="Mark this trip as completed"
-                >
-                  <CheckCircle2 size={14} />
-                  <span>Mark as Complete 🎉</span>
-                </button>
-              )}
-            </div>
-          )}
+                {trip.status === 'draft' && (
+                  <button
+                    className="btn btn-sm btn-primary"
+                    onClick={() => onToggleTripStatus('completed')}
+                    title="Mark this trip as completed"
+                  >
+                    <CheckCircle2 size={14} />
+                    <span>Mark as Complete 🎉</span>
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+
+          <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', alignItems: 'center' }}>
+            {onNavigatePlanner && (
+              <button className="btn btn-secondary btn-sm" onClick={onNavigatePlanner}>
+                <Edit3 size={15} />
+                <span>Edit Planner</span>
+              </button>
+            )}
+
+            {/* Unified Share Button (Sharable Links, Privacy & PDF Export) */}
+            {onOpenShareModal ? (
+              <button
+                className="btn btn-primary btn-sm"
+                onClick={onOpenShareModal}
+                title="Share Memories & Export PDF"
+              >
+                <Share2 size={15} />
+                <span>Share</span>
+              </button>
+            ) : (
+              <button className="btn btn-primary btn-sm" onClick={onPrintMemories}>
+                <Share2 size={15} />
+                <span>Share</span>
+              </button>
+            )}
+          </div>
         </div>
-
-        <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', alignItems: 'center' }}>
-          <button className="btn btn-secondary btn-sm" onClick={onNavigatePlanner}>
-            <Edit3 size={15} />
-            <span>Edit Planner</span>
-          </button>
-
-          {/* Unified Share Button (Sharable Links, Privacy & PDF Export) */}
-          {onOpenShareModal ? (
-            <button
-              className="btn btn-primary btn-sm"
-              onClick={onOpenShareModal}
-              title="Share Memories & Export PDF"
-            >
-              <Share2 size={15} />
-              <span>Share</span>
-            </button>
-          ) : (
-            <button className="btn btn-primary btn-sm" onClick={onPrintMemories}>
-              <Share2 size={15} />
-              <span>Share</span>
-            </button>
-          )}
-        </div>
-      </div>
+      )}
 
       {/* Clean Scrapbook Header */}
       <div className="memories-clean-header" style={{ textAlign: 'center', marginBottom: '2.5rem', position: 'relative' }}>
         <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.6rem', marginBottom: '0.6rem', flexWrap: 'wrap', justifyContent: 'center' }}>
           <span className="badge badge-afternoon" style={{ fontSize: '0.85rem' }}>
             <Sparkles size={14} /> Polaroid Travel Scrapbook
-          </span>
-
-          <span
-            className="badge"
-            style={{
-              background: isMemoriesPublic ? 'rgba(236, 72, 153, 0.22)' : 'rgba(15, 23, 42, 0.45)',
-              color: isMemoriesPublic ? 'var(--accent-sunset-light)' : 'var(--text-secondary)',
-              border: `1px solid ${isMemoriesPublic ? 'rgba(236, 72, 153, 0.4)' : 'var(--border-medium)'}`,
-              fontSize: '0.8rem',
-              padding: '0.25rem 0.75rem',
-              cursor: onOpenShareModal ? 'pointer' : 'default',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '4px'
-            }}
-            onClick={onOpenShareModal}
-            title={isMemoriesPublic ? 'Publicly sharable scrapbook active' : 'Private scrapbook'}
-          >
-            {isMemoriesPublic ? <Globe size={12} /> : <Lock size={12} />}
-            <span>{isMemoriesPublic ? 'Public Memories' : 'Private Memories'}</span>
           </span>
         </div>
         <div style={{ fontFamily: 'serif', fontStyle: 'italic', fontSize: '1.4rem', color: 'var(--accent-sunset)', marginBottom: '-4px', fontWeight: 600 }}>

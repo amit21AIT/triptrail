@@ -7,9 +7,7 @@ import {
   Camera,
   ArrowLeft,
   Share2,
-  CheckCircle2,
-  Lock,
-  Globe
+  CheckCircle2
 } from 'lucide-react';
 import type { Trip } from '../../types/trip';
 import { useAuth } from '../../context/AuthContext';
@@ -72,7 +70,13 @@ export const ShareCreatorBanner: React.FC<ShareCreatorBannerProps> = ({
     }
   };
 
+  const isLoggedIn = Boolean(currentUser && currentUser.id !== 'guest');
+
   const handleAdoptTrip = () => {
+    if (!isLoggedIn) {
+      toast.info('Please sign in to clone this trip to your personal workspace.', 'Sign In Required');
+      return;
+    }
     setIsAdopting(true);
     try {
       cloneTripToWorkspace(trip, currentUser?.id);
@@ -87,8 +91,8 @@ export const ShareCreatorBanner: React.FC<ShareCreatorBannerProps> = ({
         // Safe fallback
       }
       toast.success(
-        `Adopted ${trip.title} into your personal Trip Studio! You can now customize and plan with it.`,
-        '✨ Trip Saved to My Workspace'
+        `Cloned "${trip.title}" into your personal Trip Studio! You can now customize and plan with it.`,
+        '✨ Trip Cloned to Workspace'
       );
     } catch (err: any) {
       toast.error('Failed to clone trip to your workspace.', 'Error');
@@ -204,16 +208,11 @@ export const ShareCreatorBanner: React.FC<ShareCreatorBannerProps> = ({
               <span className="share-meta-chip">
                 {trip.partyType === 'solo' ? '🧭 Solo' : trip.partyType === 'couple' ? '💑 Couple' : trip.partyType === 'family' ? '👨‍👩‍👧‍👦 Family' : '👥 Friends'}
               </span>
-              <span className="share-meta-chip share-privacy-chip">
-                {currentMode === 'itinerary'
-                  ? (isItineraryPublic ? <><Globe size={12} /> Public Magazine</> : <><Lock size={12} /> Private Magazine</>)
-                  : (isMemoriesPublic ? <><Globe size={12} /> Public Memories</> : <><Lock size={12} /> Private Memories</>)}
-              </span>
             </div>
           </div>
         </div>
 
-        {/* Right CTA Actions: Like Counter & Adopt Button */}
+        {/* Right CTA Actions: Like Counter & Clone Button */}
         <div className="share-creator-actions">
           {/* Like / React Button */}
           <button
@@ -226,26 +225,31 @@ export const ShareCreatorBanner: React.FC<ShareCreatorBannerProps> = ({
             <span style={{ fontWeight: 700 }}>{likesCount}</span>
           </button>
 
-          {/* Adopt Trip Button */}
+          {/* Clone Trip Button */}
           {!isOwner && (
-            <button
-              type="button"
-              className={`btn btn-primary btn-sm share-adopt-btn ${hasAdopted ? 'adopted' : ''}`}
-              onClick={handleAdoptTrip}
-              disabled={isAdopting || hasAdopted}
+            <div
+              title={!isLoggedIn ? 'Sign in to clone this trip to your workspace' : 'Clone this trip to your personal workspace'}
+              style={{ display: 'inline-block' }}
             >
-              {hasAdopted ? (
-                <>
-                  <CheckCircle2 size={15} color="#ffffff" />
-                  <span>Saved to My Trips!</span>
-                </>
-              ) : (
-                <>
-                  <Copy size={15} />
-                  <span>Adopt / Save to My Trips</span>
-                </>
-              )}
-            </button>
+              <button
+                type="button"
+                className={`btn btn-primary btn-sm share-adopt-btn ${hasAdopted ? 'adopted' : ''} ${!isLoggedIn ? 'disabled-clone-btn' : ''}`}
+                onClick={handleAdoptTrip}
+                disabled={isAdopting || hasAdopted || !isLoggedIn}
+              >
+                {hasAdopted ? (
+                  <>
+                    <CheckCircle2 size={15} color="#ffffff" />
+                    <span>Trip Cloned!</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy size={15} />
+                    <span>Clone this trip</span>
+                  </>
+                )}
+              </button>
+            </div>
           )}
         </div>
       </div>

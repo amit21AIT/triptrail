@@ -9042,14 +9042,14 @@ select.input-field option,
    Creator Flaunt Banner on Shared Pages
    ========================================================================== */
 .share-creator-banner {
-  margin-bottom: 2.25rem;
+  margin-bottom: 1.75rem;
 }
 
 .share-banner-topbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 1.25rem;
+  margin-bottom: 1rem;
   flex-wrap: wrap;
   gap: 0.85rem;
 }
@@ -9089,15 +9089,15 @@ select.input-field option,
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: linear-gradient(135deg, rgba(255, 107, 74, 0.09) 0%, rgba(15, 23, 42, 0.85) 60%, rgba(56, 189, 248, 0.06) 100%);
-  border: 1px solid rgba(255, 107, 74, 0.3);
-  border-radius: var(--radius-2xl);
-  padding: 1.5rem 1.85rem;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.25);
+  background: var(--bg-surface-elevated);
+  border: 1px solid var(--border-medium);
+  border-radius: var(--radius-xl);
+  padding: 1.25rem 1.6rem;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   flex-wrap: wrap;
-  gap: 1.5rem;
+  gap: 1.25rem;
 }
 
 .share-creator-profile {
@@ -9207,16 +9207,6 @@ select.input-field option,
   font-weight: 600;
 }
 
-.share-privacy-chip {
-  background: rgba(16, 185, 129, 0.15);
-  color: var(--accent-emerald);
-  border-color: rgba(16, 185, 129, 0.35);
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-weight: 700;
-}
-
 .share-creator-actions {
   display: flex;
   align-items: center;
@@ -9253,12 +9243,28 @@ select.input-field option,
 
 .share-adopt-btn {
   box-shadow: 0 4px 16px rgba(255, 107, 74, 0.35);
+  transition: all var(--transition-fast);
 }
 
 .share-adopt-btn.adopted {
   background: #10b981 !important;
   border-color: #10b981 !important;
   box-shadow: 0 4px 16px rgba(16, 185, 129, 0.35) !important;
+}
+
+.disabled-clone-btn {
+  opacity: 0.55 !important;
+  cursor: not-allowed !important;
+  background: var(--bg-surface-elevated) !important;
+  border: 1px solid var(--border-medium) !important;
+  color: var(--text-muted) !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+.disabled-clone-btn:hover {
+  transform: none !important;
+  box-shadow: none !important;
 }
 
 /* Private Lock Screen */

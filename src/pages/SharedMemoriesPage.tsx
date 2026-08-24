@@ -199,11 +199,9 @@ export const SharedMemoriesPage: React.FC = () => {
         {/* Full Polaroid Scrapbook Memories View */}
         <TripMemoriesView
           trip={activeTrip}
+          hideHeaderToolbar={true}
           onUpdateTrip={handleUpdateTrip}
-          onNavigatePlanner={() => {
-            if (isOwner) navigate(`/plan/${activeTrip.id}`);
-            else navigate('/');
-          }}
+          onNavigatePlanner={isOwner ? () => navigate(`/plan/${activeTrip.id}`) : undefined}
           onNavigateLanding={() => navigate('/')}
           onPrintMemories={handlePrint}
           onOpenShareModal={() => setIsShareModalOpen(true)}

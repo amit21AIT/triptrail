@@ -199,10 +199,8 @@ export const SharedItineraryPage: React.FC = () => {
         {/* Full Lookbook Magazine View */}
         <ItineraryView
           trip={activeTrip}
-          onEditTrip={() => {
-            if (isOwner) navigate(`/plan/${activeTrip.id}`);
-            else navigate('/');
-          }}
+          hideHeaderToolbar={true}
+          onEditTrip={isOwner ? () => navigate(`/plan/${activeTrip.id}`) : undefined}
           onViewMemories={() => navigate(`/share/memories/${activeTrip.memoriesShareSlug || activeTrip.shareSlug || activeTrip.id}`)}
           onNavigateLanding={() => navigate('/')}
           onPrint={handlePrint}

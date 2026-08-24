@@ -18,9 +18,7 @@ import {
   Camera,
   ArrowLeft,
   Receipt,
-  Share2,
-  Globe,
-  Lock
+  Share2
 } from 'lucide-react';
 import {
   type Trip,
@@ -39,12 +37,13 @@ import { getRandomPlacePhoto } from '../services/destinationsData';
 
 interface ItineraryViewProps {
   trip: Trip;
-  onEditTrip: () => void;
-  onViewMemories: () => void;
-  onNavigateLanding: () => void;
+  onEditTrip?: () => void;
+  onViewMemories?: () => void;
+  onNavigateLanding?: () => void;
   onToggleTripStatus?: (newStatus: 'draft' | 'completed') => void;
   onPrint: () => void;
   onOpenShareModal?: () => void;
+  hideHeaderToolbar?: boolean;
 }
 
 export const ItineraryView: React.FC<ItineraryViewProps> = ({
@@ -54,11 +53,12 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
   onNavigateLanding,
   onToggleTripStatus,
   onPrint,
-  onOpenShareModal
+  onOpenShareModal,
+  hideHeaderToolbar = false
 }) => {
   const { currentUser } = useAuth();
   const currency = currentUser?.preferredCurrency || 'INR';
-  const isItineraryPublic = Boolean(trip.isItineraryPublic);
+
   // Compute total trip statistics
   const totalActivities = trip.days.reduce((sum, d) => sum + d.activities.length, 0);
 
@@ -78,77 +78,83 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
   });
 
   return (
-    <div className="itinerary-view-container">
-      {/* Top Action Bar: All Trips on left in same line as Trip status */}
-      <div className="no-print status-toggle-banner" style={{ marginBottom: '2.5rem' }} data-tour="itinerary-banner">
-        <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem', flexWrap: 'wrap' }}>
-          {/* Highlighted Orange All Trips Button */}
-          <button
-            className="btn btn-sm btn-primary all-trips-btn"
-            onClick={onNavigateLanding}
-            title="Back to All Trips"
-            aria-label="Back to All Trips"
-          >
-            <ArrowLeft size={16} />
-            <span className="all-trips-btn-text">All Trips</span>
-          </button>
+    <div className="itinerary-view-container" style={{ marginTop: hideHeaderToolbar ? '0' : undefined }}>
+      {/* Top Action Bar: Only visible in studio workspace (hidden on shared pages) */}
+      {!hideHeaderToolbar && (
+        <div className="no-print status-toggle-banner" style={{ marginBottom: '2.5rem' }} data-tour="itinerary-banner">
+          <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem', flexWrap: 'wrap' }}>
+            {/* Highlighted Orange All Trips Button */}
+            {onNavigateLanding && (
+              <button
+                className="btn btn-sm btn-primary all-trips-btn"
+                onClick={onNavigateLanding}
+                title="Back to All Trips"
+                aria-label="Back to All Trips"
+              >
+                <ArrowLeft size={16} />
+                <span className="all-trips-btn-text">All Trips</span>
+              </button>
+            )}
 
-          {/* Trip Status & Action Button */}
-          {onToggleTripStatus && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-              <span style={{ fontSize: '0.92rem', color: 'var(--text-secondary)' }}>
-                Trip status: <strong style={{ color: trip.status === 'completed' ? 'var(--accent-emerald)' : 'var(--text-primary)', textTransform: 'capitalize' }}>
-                  {trip.status}
-                </strong>
-              </span>
+            {/* Trip Status & Action Button */}
+            {onToggleTripStatus && (
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+                <span style={{ fontSize: '0.92rem', color: 'var(--text-secondary)' }}>
+                  Trip status: <strong style={{ color: trip.status === 'completed' ? 'var(--accent-emerald)' : 'var(--text-primary)', textTransform: 'capitalize' }}>
+                    {trip.status}
+                  </strong>
+                </span>
 
-              {trip.status === 'draft' && (
-                <button
-                  className="btn btn-sm btn-primary"
-                  onClick={() => onToggleTripStatus('completed')}
-                  title="Mark this trip as completed"
-                >
-                  <CheckCircle2 size={14} />
-                  <span>Mark as Complete 🎉</span>
-                </button>
-              )}
-            </div>
-          )}
+                {trip.status === 'draft' && (
+                  <button
+                    className="btn btn-sm btn-primary"
+                    onClick={() => onToggleTripStatus('completed')}
+                    title="Mark this trip as completed"
+                  >
+                    <CheckCircle2 size={14} />
+                    <span>Mark as Complete 🎉</span>
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+
+          <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', alignItems: 'center' }}>
+            {onEditTrip && (
+              <button className="btn btn-secondary btn-sm" onClick={onEditTrip}>
+                <Edit3 size={15} />
+                <span>Edit Planner</span>
+              </button>
+            )}
+            {trip.status === 'completed' && onViewMemories && (
+              <button className="btn btn-memory btn-sm" onClick={onViewMemories}>
+                <Camera size={15} />
+                <span>Trip Memories</span>
+              </button>
+            )}
+
+            {/* Unified Share Button (Sharable Links, Privacy & PDF Export) */}
+            {onOpenShareModal ? (
+              <button
+                className="btn btn-primary btn-sm"
+                onClick={onOpenShareModal}
+                title="Share Itinerary & Export PDF"
+              >
+                <Share2 size={15} />
+                <span>Share</span>
+              </button>
+            ) : (
+              <button className="btn btn-primary btn-sm" onClick={onPrint}>
+                <Share2 size={15} />
+                <span>Share</span>
+              </button>
+            )}
+          </div>
         </div>
-
-        <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', alignItems: 'center' }}>
-          <button className="btn btn-secondary btn-sm" onClick={onEditTrip}>
-            <Edit3 size={15} />
-            <span>Edit Planner</span>
-          </button>
-          {trip.status === 'completed' && (
-            <button className="btn btn-memory btn-sm" onClick={onViewMemories}>
-              <Camera size={15} />
-              <span>Trip Memories</span>
-            </button>
-          )}
-
-          {/* Unified Share Button (Sharable Links, Privacy & PDF Export) */}
-          {onOpenShareModal ? (
-            <button
-              className="btn btn-primary btn-sm"
-              onClick={onOpenShareModal}
-              title="Share Itinerary & Export PDF"
-            >
-              <Share2 size={15} />
-              <span>Share</span>
-            </button>
-          ) : (
-            <button className="btn btn-primary btn-sm" onClick={onPrint}>
-              <Share2 size={15} />
-              <span>Share</span>
-            </button>
-          )}
-        </div>
-      </div>
+      )}
 
       {/* Hero Cover (Magazine Lookbook Style) */}
-      <div className="itinerary-hero">
+      <div className="itinerary-hero" style={{ marginTop: hideHeaderToolbar ? '0.5rem' : undefined }}>
         <img src={trip.coverImage} alt={trip.destination} />
         <div className="itinerary-hero-overlay">
           <div style={{ display: 'flex', gap: '0.6rem', marginBottom: '0.85rem', flexWrap: 'wrap', alignItems: 'center' }}>
@@ -157,25 +163,6 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
             </span>
             <span className="badge" style={{ background: 'rgba(255,255,255,0.22)', color: '#ffffff', fontSize: '0.85rem', padding: '0.35rem 0.85rem' }}>
               <Calendar size={13} /> {trip.daysCount} Days Guide
-            </span>
-            <span
-              className="badge"
-              style={{
-                background: isItineraryPublic ? 'rgba(16, 185, 129, 0.88)' : 'rgba(15, 23, 42, 0.75)',
-                color: '#ffffff',
-                border: '1px solid rgba(255,255,255,0.25)',
-                fontSize: '0.82rem',
-                padding: '0.35rem 0.85rem',
-                cursor: onOpenShareModal ? 'pointer' : 'default',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '4px'
-              }}
-              onClick={onOpenShareModal}
-              title={isItineraryPublic ? 'Publicly sharable link active' : 'Private itinerary'}
-            >
-              {isItineraryPublic ? <Globe size={12} /> : <Lock size={12} />}
-              <span>{isItineraryPublic ? 'Public Magazine' : 'Private'}</span>
             </span>
             {trip.vibes.map((v, i) => (
               <span key={i} className="badge badge-category" style={{ fontSize: '0.8rem' }}>
