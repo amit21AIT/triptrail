@@ -157,17 +157,55 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
       <div className="itinerary-hero" style={{ marginTop: hideHeaderToolbar ? '0.5rem' : undefined }}>
         <img src={trip.coverImage} alt={trip.destination} />
         <div className="itinerary-hero-overlay">
-          <div style={{ display: 'flex', gap: '0.6rem', marginBottom: '0.85rem', flexWrap: 'wrap', alignItems: 'center' }}>
-            <span className="badge badge-afternoon" style={{ textTransform: 'capitalize', fontSize: '0.85rem', padding: '0.35rem 0.85rem' }}>
+          <div style={{ display: 'flex', gap: '0.65rem', marginBottom: '0.85rem', flexWrap: 'wrap', alignItems: 'center' }}>
+            <span
+              className="badge"
+              style={{
+                background: 'rgba(255, 107, 74, 0.25)',
+                color: '#ffaa90',
+                border: '1px solid rgba(255, 107, 74, 0.55)',
+                backdropFilter: 'blur(8px)',
+                WebkitBackdropFilter: 'blur(8px)',
+                textTransform: 'capitalize',
+                fontSize: '0.85rem',
+                fontWeight: 700,
+                padding: '0.35rem 0.85rem'
+              }}
+            >
               <Users size={13} /> {trip.partyType} Adventure
             </span>
-            <span className="badge" style={{ background: 'rgba(255,255,255,0.22)', color: '#ffffff', fontSize: '0.85rem', padding: '0.35rem 0.85rem' }}>
+            <span
+              className="badge"
+              style={{
+                background: 'rgba(255, 255, 255, 0.18)',
+                color: '#ffffff',
+                border: '1px solid rgba(255, 255, 255, 0.4)',
+                backdropFilter: 'blur(8px)',
+                WebkitBackdropFilter: 'blur(8px)',
+                fontSize: '0.85rem',
+                fontWeight: 700,
+                padding: '0.35rem 0.85rem'
+              }}
+            >
               <Calendar size={13} /> {trip.daysCount} Days Guide
             </span>
             {trip.vibes.map((v, i) => {
               const displayVibe = v.toLowerCase() === 'relaxing & slow' ? 'Beach & Coastal' : v;
               return (
-                <span key={i} className="badge badge-category" style={{ fontSize: '0.8rem' }}>
+                <span
+                  key={i}
+                  className="badge"
+                  style={{
+                    background: 'rgba(15, 23, 42, 0.75)',
+                    color: '#f1f5f9',
+                    border: '1px solid rgba(255, 255, 255, 0.28)',
+                    backdropFilter: 'blur(8px)',
+                    WebkitBackdropFilter: 'blur(8px)',
+                    fontSize: '0.82rem',
+                    fontWeight: 600,
+                    padding: '0.35rem 0.85rem'
+                  }}
+                >
                   {displayVibe}
                 </span>
               );
