@@ -4,8 +4,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Sparkles,
-  Maximize2,
-  Minimize2,
   X,
   Compass,
   Share2,
@@ -215,7 +213,6 @@ export const ScrapbookView: React.FC<ScrapbookViewProps> = ({
 
   const [currentPage, setCurrentPage] = useState<number>(0);
   const [totalPages, setTotalPages] = useState<number>(0);
-  const [isEnlarged, setIsEnlarged] = useState<boolean>(false);
   const [selectedPhoto, setSelectedPhoto] = useState<MemoryPhoto | null>(null);
 
   // Normalize day memories
@@ -248,13 +245,13 @@ export const ScrapbookView: React.FC<ScrapbookViewProps> = ({
     const timer = setTimeout(() => {
       try {
         flipInstance = new PageFlip(container, {
-          width: 530,
-          height: 690,
+          width: 550,
+          height: 720,
           size: 'stretch',
-          minWidth: 320,
-          maxWidth: 640,
-          minHeight: 450,
-          maxHeight: 820,
+          minWidth: 340,
+          maxWidth: 680,
+          minHeight: 460,
+          maxHeight: 850,
           maxShadowOpacity: 0.6,
           showCover: true,
           mobileScrollSupport: false,
@@ -560,7 +557,7 @@ export const ScrapbookView: React.FC<ScrapbookViewProps> = ({
   };
 
   return (
-    <div className={`scrapbook-viewport-wrapper ${isEnlarged ? 'scrapbook-enlarged' : ''}`}>
+    <div className="scrapbook-viewport-wrapper">
       {/* Explorer's Wooden Desk Scene */}
       <div className="scrapbook-wooden-desk">
         {/* Ambient Desk Accessories */}
@@ -895,18 +892,6 @@ export const ScrapbookView: React.FC<ScrapbookViewProps> = ({
           aria-label="Next page"
         >
           <ChevronRight size={19} />
-        </button>
-
-        <div className="dock-divider-line" />
-        
-        <button
-          type="button"
-          className="dock-circle-btn"
-          onClick={() => setIsEnlarged(prev => !prev)}
-          title={isEnlarged ? 'Reduce Scrapbook Size' : 'Enlarge Scrapbook (Cinematic View)'}
-          aria-label="Toggle enlarge scrapbook"
-        >
-          {isEnlarged ? <Minimize2 size={17} /> : <Maximize2 size={17} />}
         </button>
       </nav>
 
