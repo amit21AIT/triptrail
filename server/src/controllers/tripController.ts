@@ -27,6 +27,7 @@ const daySchema = z.object({
 
 const saveTripSchema = z.object({
   id: z.string().max(150).optional(),
+  userId: z.string().optional().nullable(),
   title: z.string().max(500).default('Untitled Trip'),
   destination: z.string().max(500).default(''),
   country: z.string().max(200).optional().nullable(),
@@ -42,12 +43,21 @@ const saveTripSchema = z.object({
   centerCoordinates: z.any().optional().nullable(),
   isItineraryPublic: z.boolean().optional().default(false),
   isMemoriesPublic: z.boolean().optional().default(false),
+  publishToCommunity: z.boolean().optional().default(false),
+  shareCode: z.string().optional().nullable(),
   shareSlug: z.string().max(200).optional().nullable(),
   memoriesShareSlug: z.string().max(200).optional().nullable(),
+  creatorName: z.string().optional().nullable(),
+  creatorAvatar: z.string().optional().nullable(),
+  creatorBio: z.string().optional().nullable(),
+  creatorHomeCountry: z.string().optional().nullable(),
+  memoryTheme: z.string().optional().nullable(),
+  likesCount: z.number().optional().nullable(),
+  clonesCount: z.number().optional().nullable(),
   days: z.array(daySchema).optional().default([]),
   expenses: z.array(z.any()).optional().default([]),
   memories: z.array(z.any()).optional().default([])
-});
+}).passthrough();
 
 function generateResourceHash(prefix: 'tr' | 'mem'): string {
   const chars = '23456789abcdefghjkmnpqrstuvwxyz';
@@ -221,7 +231,7 @@ export async function getTripById(req: Request, res: Response): Promise<void> {
 }
 
 export async function saveTrip(req: Request, res: Response): Promise<void> {
-  const userId = req.user?.id;
+  const targetUserId = req.user?.id || (req.body as any).userId;
 
   // Validate and sanitize the entire body. Rejects oversized/malformed payloads.
   const tripData = saveTripSchema.parse(req.body);
@@ -231,7 +241,7 @@ export async function saveTrip(req: Request, res: Response): Promise<void> {
 
   if (rawId) {
     const existing = await prisma.trip.findUnique({ where: { id: rawId } });
-    if (existing && existing.userId && userId && existing.userId !== userId) {
+    if (existing && existing.userId && targetUserId && existing.userId !== targetUserId) {
       res.status(403).json({ success: false, error: 'Forbidden: You cannot modify another user\'s trip' });
       return;
     }
@@ -242,12 +252,34 @@ export async function saveTrip(req: Request, res: Response): Promise<void> {
   const effectiveShareSlug = tripData.shareSlug || generateResourceHash('tr');
   const effectiveMemoriesShareSlug = tripData.memoriesShareSlug || generateResourceHash('mem');
 
-  // Verify userId exists in DB before using to prevent foreign key errors
+  // Verify or auto-link userId in DB to prevent foreign key errors
   let effectiveUserId: string | null = null;
-  if (userId) {
-    const userExists = await prisma.user.findUnique({ where: { id: userId } });
+  if (targetUserId && targetUserId !== 'guest') {
+    let userExists = await prisma.user.findUnique({ where: { id: targetUserId } });
+    if (!userExists && !targetUserId.startsWith('usr_demo_')) {
+      try {
+        const creatorName = tripData.creatorName || 'Traveler';
+        const cleanEmail = `${targetUserId}@triptrail.local`;
+        const chars = '23456789abcdefghjkmnpqrstuvwxyz';
+        let atlasShareHash = 'at_';
+        for (let i = 0; i < 10; i++) atlasShareHash += chars.charAt(Math.floor(Math.random() * chars.length));
+        userExists = await prisma.user.create({
+          data: {
+            id: targetUserId,
+            name: creatorName,
+            email: cleanEmail,
+            username: creatorName.toLowerCase().replace(/[^a-z0-9]/g, '_').replace(/_+/g, '_').slice(0, 30),
+            atlasShareHash,
+            avatarUrl: tripData.creatorAvatar || null,
+            isProfileCompleted: true
+          }
+        });
+      } catch {
+        // User may exist or concurrent insert
+      }
+    }
     if (userExists) {
-      effectiveUserId = userId;
+      effectiveUserId = userExists.id;
     }
   }
 

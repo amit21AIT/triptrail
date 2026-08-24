@@ -18,19 +18,27 @@ app.use(helmet({
   crossOriginResourcePolicy: { policy: 'cross-origin' }
 }));
 
-// CORS Configuration
+// CORS Configuration - Supports local, preview, and production domains
 app.use(cors({
   origin: (origin, callback) => {
-    // Allow requests with no origin (e.g. mobile apps, curl)
+    // Allow requests with no origin (e.g. mobile apps, curl, server-to-server)
     if (!origin) return callback(null, true);
-    if (env.CORS_ORIGIN.includes(origin) || env.NODE_ENV === 'development') {
+    
+    const isAllowed =
+      env.NODE_ENV === 'development' ||
+      origin.includes('localhost') ||
+      origin.includes('127.0.0.1') ||
+      origin.endsWith('.vercel.app') ||
+      env.CORS_ORIGIN.some(allowed => allowed === '*' || allowed === origin || origin.startsWith(allowed));
+
+    if (isAllowed) {
       return callback(null, true);
     }
     return callback(new Error(`Origin ${origin} not allowed by CORS`));
   },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'x-gemini-api-key']
+  allowedHeaders: ['Content-Type', 'Authorization', 'x-gemini-api-key', 'x-device-fingerprint']
 }));
 
 // Body Parsing & Cookie Parsing
