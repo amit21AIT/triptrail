@@ -35,8 +35,8 @@ export const ShareAtlasModal: React.FC<ShareAtlasModalProps> = ({
   const toast = useToast();
 
   const effectiveUserId = userId || currentUser?.id || 'guest';
-  const username = generateUsername(currentUser);
-  const currentShareUrl = getAtlasShareUrl(username);
+  const username = currentUser?.username || generateUsername(currentUser);
+  const currentShareUrl = getAtlasShareUrl(currentUser || username);
 
   const [copiedLink, setCopiedLink] = useState(false);
   const [showQRCode, setShowQRCode] = useState(false);

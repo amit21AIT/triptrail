@@ -145,6 +145,8 @@ export interface Trip {
   isMemoriesPublic?: boolean;
   publishToCommunity?: boolean;
   shareCode?: string;
+  shareSlug?: string;
+  memoriesShareSlug?: string;
   creatorName?: string;
   creatorAvatar?: string;
   creatorBio?: string;

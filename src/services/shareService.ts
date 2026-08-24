@@ -72,23 +72,51 @@ function savePublicTrips(trips: Trip[]): void {
 /**
  * Find a trip by ID or share code from public pool or current user's workspace
  */
-export function findTripForSharing(tripIdOrShareCode: string, currentUserId?: string): Trip | null {
-  if (!tripIdOrShareCode) return null;
+export function generateTripShareHash(prefix: 'tr' | 'mem'): string {
+  const chars = '23456789abcdefghjkmnpqrstuvwxyz';
+  let hash = `${prefix}_`;
+  for (let i = 0; i < 10; i++) {
+    hash += chars.charAt(Math.floor(Math.random() * chars.length));
+  }
+  return hash;
+}
+
+/**
+ * Find a trip by ID, shareSlug, memoriesShareSlug, or share code from public pool or current user's workspace
+ */
+export function findTripForSharing(tripIdOrSlug: string, currentUserId?: string): Trip | null {
+  if (!tripIdOrSlug) return null;
+  const normalized = tripIdOrSlug.trim();
 
   // 1. Check in user's own saved trips first
   if (currentUserId) {
     const myTrips = getSavedTrips(currentUserId);
-    const foundMy = myTrips.find(t => t.id === tripIdOrShareCode || t.shareCode === tripIdOrShareCode);
+    const foundMy = myTrips.find(t =>
+      t.id === normalized ||
+      t.shareSlug === normalized ||
+      t.memoriesShareSlug === normalized ||
+      t.shareCode === normalized
+    );
     if (foundMy) return foundMy;
   }
 
   // 2. Check in global public trips registry
   const publicTrips = getPublicTrips();
-  const foundPublic = publicTrips.find(t => t.id === tripIdOrShareCode || t.shareCode === tripIdOrShareCode);
+  const foundPublic = publicTrips.find(t =>
+    t.id === normalized ||
+    t.shareSlug === normalized ||
+    t.memoriesShareSlug === normalized ||
+    t.shareCode === normalized
+  );
   if (foundPublic) return foundPublic;
 
   // 3. Fallback: Check demo trips
-  const foundDemo = DEMO_USER_TRIPS.find(t => t.id === tripIdOrShareCode || (t as any).shareCode === tripIdOrShareCode);
+  const foundDemo = (DEMO_USER_TRIPS as Trip[]).find(t =>
+    t.id === normalized ||
+    t.shareSlug === normalized ||
+    t.memoriesShareSlug === normalized ||
+    t.shareCode === normalized
+  );
   if (foundDemo) return foundDemo;
 
   return null;
@@ -97,16 +125,16 @@ export function findTripForSharing(tripIdOrShareCode: string, currentUserId?: st
 /**
  * Asynchronously retrieve a trip from local cache or backend API
  */
-export async function fetchTripForSharing(tripIdOrShareCode: string, currentUserId?: string): Promise<Trip | null> {
-  if (!tripIdOrShareCode) return null;
+export async function fetchTripForSharing(tripIdOrSlug: string, currentUserId?: string): Promise<Trip | null> {
+  if (!tripIdOrSlug) return null;
 
   // 1. Check local cache first
-  const local = findTripForSharing(tripIdOrShareCode, currentUserId);
+  const local = findTripForSharing(tripIdOrSlug, currentUserId);
   if (local) return local;
 
   // 2. Fetch from backend API public endpoint
   try {
-    const res = await api.getPublicTrip(tripIdOrShareCode);
+    const res = await api.getPublicTrip(tripIdOrSlug);
     if (res.success && res.data?.trip) {
       syncTripToPublicRegistry(res.data.trip);
       return res.data.trip;
@@ -117,7 +145,7 @@ export async function fetchTripForSharing(tripIdOrShareCode: string, currentUser
 
   // 3. Fallback to direct getTrip endpoint
   try {
-    const res2 = await api.getTrip(tripIdOrShareCode);
+    const res2 = await api.getTrip(tripIdOrSlug);
     if (res2.success && res2.data?.trip) {
       syncTripToPublicRegistry(res2.data.trip);
       return res2.data.trip;
@@ -130,7 +158,7 @@ export async function fetchTripForSharing(tripIdOrShareCode: string, currentUser
 }
 
 /**
- * Register or update a trip's public presence in the community registry
+ * Register or update a trip's public presence in the community registry and cloud DB
  */
 export function syncTripToPublicRegistry(trip: Trip, creator?: User | null): void {
   try {
@@ -148,10 +176,14 @@ export function syncTripToPublicRegistry(trip: Trip, creator?: User | null): voi
       return;
     }
 
+    const shareSlug = trip.shareSlug || generateTripShareHash('tr');
+    const memoriesShareSlug = trip.memoriesShareSlug || generateTripShareHash('mem');
     const shareCode = trip.shareCode || `sh_${trip.id.replace(/[^a-zA-Z0-9]/g, '').slice(-8)}_${Math.random().toString(36).slice(2, 6)}`;
 
     const syncedTrip: Trip = {
       ...trip,
+      shareSlug,
+      memoriesShareSlug,
       shareCode,
       creatorName: trip.creatorName || creator?.name || 'Fellow Traveler',
       creatorAvatar: trip.creatorAvatar || creator?.avatarUrl || '',
@@ -169,17 +201,28 @@ export function syncTripToPublicRegistry(trip: Trip, creator?: User | null): voi
     }
 
     savePublicTrips(publicTrips);
+
+    // Sync directly to backend database
+    api.saveTrip(syncedTrip).catch(() => {
+      // Safe offline
+    });
   } catch (err) {
     console.error('Failed to sync trip to public registry:', err);
   }
 }
 
 /**
- * Generate full share URL for Itinerary Magazine or Trip Memories
+ * Generate full share URL for Itinerary Magazine or Trip Memories using unique hashes
  */
-export function getTripShareUrl(tripId: string, type: 'itinerary' | 'memories' = 'itinerary'): string {
+export function getTripShareUrl(tripOrId: Trip | string, type: 'itinerary' | 'memories' = 'itinerary'): string {
   const origin = window.location.origin;
-  return `${origin}/share/${type}/${tripId}`;
+  if (typeof tripOrId === 'string') {
+    return `${origin}/share/${type}/${encodeURIComponent(tripOrId)}`;
+  }
+  const identifier = type === 'memories'
+    ? (tripOrId.memoriesShareSlug || tripOrId.shareSlug || tripOrId.id)
+    : (tripOrId.shareSlug || tripOrId.id);
+  return `${origin}/share/${type}/${encodeURIComponent(identifier)}`;
 }
 
 /**

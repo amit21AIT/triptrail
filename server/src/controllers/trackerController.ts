@@ -41,6 +41,36 @@ export async function syncTrackedCountries(req: Request, res: Response): Promise
   }
 
   const body = bulkSyncSchema.parse(req.body);
+  const userName = (req.body as any).userName || (req.body as any).name || 'Traveler';
+  const userEmail = (req.body as any).email || `${userId}@triptrail.local`;
+  const homeCountry = (req.body as any).homeCountry || 'IN';
+
+  // Ensure user exists in database to prevent foreign key errors
+  let dbUser = await prisma.user.findUnique({ where: { id: userId } });
+  if (!dbUser && !userId.startsWith('usr_demo_')) {
+    try {
+      const chars = '23456789abcdefghjkmnpqrstuvwxyz';
+      let atlasShareHash = 'at_';
+      for (let i = 0; i < 10; i++) {
+        atlasShareHash += chars.charAt(Math.floor(Math.random() * chars.length));
+      }
+      const username = userName.toLowerCase().trim().replace(/[^a-z0-9]/g, '_').replace(/_+/g, '_').replace(/^_|_$/g, '') || `traveler_${userId.slice(-6)}`;
+
+      dbUser = await prisma.user.create({
+        data: {
+          id: userId,
+          name: userName,
+          email: userEmail,
+          username,
+          atlasShareHash,
+          homeCountry,
+          isProfileCompleted: true
+        }
+      });
+    } catch {
+      // User may already exist with this email or concurrent insert
+    }
+  }
 
   if (body.countries.length > 0) {
     await prisma.$transaction(
@@ -52,26 +82,26 @@ export async function syncTrackedCountries(req: Request, res: Response): Promise
               countryCode: c.countryCode
             }
           },
-        create: {
-          userId,
-          countryCode: c.countryCode,
-          countryName: c.countryName,
-          status: c.status,
-          visitedYear: c.visitedYear || null,
-          notes: c.notes || null,
-          flagEmoji: c.flagEmoji || null
-        },
-        update: {
-          countryName: c.countryName,
-          status: c.status,
-          visitedYear: c.visitedYear || null,
-          notes: c.notes || null,
-          flagEmoji: c.flagEmoji || null,
-          updatedAt: new Date()
-        }
-      })
-    )
-  );
+          create: {
+            userId,
+            countryCode: c.countryCode,
+            countryName: c.countryName,
+            status: c.status,
+            visitedYear: c.visitedYear || null,
+            notes: c.notes || null,
+            flagEmoji: c.flagEmoji || null
+          },
+          update: {
+            countryName: c.countryName,
+            status: c.status,
+            visitedYear: c.visitedYear || null,
+            notes: c.notes || null,
+            flagEmoji: c.flagEmoji || null,
+            updatedAt: new Date()
+          }
+        })
+      )
+    );
   }
 
   const updated = await prisma.visitedCountry.findMany({
@@ -117,11 +147,23 @@ export async function getPublicAtlasProfile(req: Request, res: Response): Promis
   const clean = decodeURIComponent(identifier).toLowerCase().trim().replace(/^@/, '');
   const cleanAlphanumeric = clean.replace(/[^a-z0-9]/g, '');
 
-  // Find user by ID or email prefix or match
-  const users = await prisma.user.findMany({
+  // 1. Direct indexed query by atlasShareHash, username, or ID
+  let user = await prisma.user.findFirst({
+    where: {
+      OR: [
+        { atlasShareHash: clean },
+        { atlasShareHash: identifier },
+        { username: clean },
+        { username: cleanAlphanumeric },
+        { id: identifier },
+        { id: clean }
+      ]
+    },
     select: {
       id: true,
       name: true,
+      username: true,
+      atlasShareHash: true,
       email: true,
       avatarUrl: true,
       bio: true,
@@ -130,25 +172,45 @@ export async function getPublicAtlasProfile(req: Request, res: Response): Promis
     }
   });
 
-  const user = users.find(u => {
-    if (u.id.toLowerCase() === clean) return true;
-    const nameSlug = u.name.toLowerCase().replace(/[^a-z0-9]/g, '_').replace(/_+/g, '_').replace(/^_|_$/g, '');
-    if (nameSlug === clean) return true;
-    if (nameSlug.replace(/[^a-z0-9]/g, '') === cleanAlphanumeric) return true;
-    const emailPrefix = u.email.split('@')[0].toLowerCase().replace(/[^a-z0-9]/g, '_');
-    if (emailPrefix === clean) return true;
-    if (emailPrefix.replace(/[^a-z0-9]/g, '') === cleanAlphanumeric) return true;
-    return false;
-  });
-
+  // 2. Fallback fuzzy search by nameSlug or email prefix
   if (!user) {
-    // Check demo accounts
-    if (cleanAlphanumeric === 'elena' || cleanAlphanumeric === 'elenarostova' || clean === 'usr_demo_elena_rostova') {
+    const users = await prisma.user.findMany({
+      select: {
+        id: true,
+        name: true,
+        username: true,
+        atlasShareHash: true,
+        email: true,
+        avatarUrl: true,
+        bio: true,
+        homeCity: true,
+        homeCountry: true
+      }
+    });
+
+    user = users.find(u => {
+      if (u.id.toLowerCase() === clean) return true;
+      if (u.atlasShareHash && u.atlasShareHash.toLowerCase() === clean) return true;
+      if (u.username && u.username.toLowerCase() === clean) return true;
+      const nameSlug = u.name.toLowerCase().replace(/[^a-z0-9]/g, '_').replace(/_+/g, '_').replace(/^_|_$/g, '');
+      if (nameSlug === clean) return true;
+      if (nameSlug.replace(/[^a-z0-9]/g, '') === cleanAlphanumeric) return true;
+      const emailPrefix = u.email.split('@')[0].toLowerCase().replace(/[^a-z0-9]/g, '_');
+      if (emailPrefix === clean) return true;
+      if (emailPrefix.replace(/[^a-z0-9]/g, '') === cleanAlphanumeric) return true;
+      return false;
+    }) || null;
+  }
+
+  // 3. Demo user fallback
+  if (!user) {
+    if (cleanAlphanumeric === 'elena' || cleanAlphanumeric === 'elenarostova' || clean === 'usr_demo_elena_rostova' || clean === 'at_elena_voyage') {
       res.json({
         success: true,
         profile: {
           userId: 'usr_demo_elena_rostova',
           username: 'elena',
+          atlasShareHash: 'at_elena_voyage',
           name: 'Elena Rostova',
           avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80',
           bio: 'Landscape photographer & slow-travel enthusiast exploring alpine peaks, coastal paths & European historic alleys.',
@@ -181,18 +243,37 @@ export async function getPublicAtlasProfile(req: Request, res: Response): Promis
     return;
   }
 
+  // Ensure user has an atlasShareHash
+  let atlasShareHash = user.atlasShareHash;
+  if (!atlasShareHash) {
+    const chars = '23456789abcdefghjkmnpqrstuvwxyz';
+    atlasShareHash = 'at_';
+    for (let i = 0; i < 10; i++) {
+      atlasShareHash += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+    try {
+      await prisma.user.update({
+        where: { id: user.id },
+        data: { atlasShareHash }
+      });
+    } catch {
+      // Ignore
+    }
+  }
+
   const countries = await prisma.visitedCountry.findMany({
     where: { userId: user.id },
     orderBy: { updatedAt: 'desc' }
   });
 
-  const nameSlug = user.name.toLowerCase().replace(/[^a-z0-9]/g, '_').replace(/_+/g, '_').replace(/^_|_$/g, '') || user.id;
+  const nameSlug = user.username || user.name.toLowerCase().replace(/[^a-z0-9]/g, '_').replace(/_+/g, '_').replace(/^_|_$/g, '') || user.id;
 
   res.json({
     success: true,
     profile: {
       userId: user.id,
       username: nameSlug,
+      atlasShareHash,
       name: user.name,
       avatarUrl: user.avatarUrl || undefined,
       bio: user.bio || undefined,

@@ -41,6 +41,22 @@ const updateProfileSchema = z.object({
   isProfileCompleted: z.boolean().optional()
 });
 
+function generateAtlasShareHash(): string {
+  const chars = '23456789abcdefghjkmnpqrstuvwxyz';
+  let hash = 'at_';
+  for (let i = 0; i < 10; i++) {
+    hash += chars.charAt(Math.floor(Math.random() * chars.length));
+  }
+  return hash;
+}
+
+function generateCleanUsername(name: string, email?: string): string {
+  const base = name || (email ? email.split('@')[0] : 'traveler');
+  let clean = base.toLowerCase().trim().replace(/[^a-z0-9]/g, '_').replace(/_+/g, '_').replace(/^_|_$/g, '');
+  if (!clean || clean.length < 2) clean = 'traveler';
+  return clean;
+}
+
 function createToken(user: { id: string; email: string; name: string }): string {
   return jwt.sign(
     { id: user.id, email: user.email, name: user.name },
@@ -59,6 +75,8 @@ function sanitizeUser(user: any) {
   }
   return {
     ...safeUser,
+    atlasShareHash: safeUser.atlasShareHash || (safeUser.id ? `at_${safeUser.id.replace(/[^a-z0-9]/gi, '').slice(-8)}` : undefined),
+    username: safeUser.username || generateCleanUsername(safeUser.name, safeUser.email),
     favoriteVibes
   };
 }
@@ -81,11 +99,15 @@ export async function register(req: Request, res: Response): Promise<void> {
 
   const salt = await bcrypt.genSalt(12);
   const passwordHash = await bcrypt.hash(body.password, salt);
+  const username = generateCleanUsername(body.name, cleanEmail);
+  const atlasShareHash = generateAtlasShareHash();
 
   const newUser = await prisma.user.create({
     data: {
       email: cleanEmail,
       name: body.name.trim(),
+      username,
+      atlasShareHash,
       passwordHash,
       salt,
       homeCountry: body.homeCountry,
@@ -190,20 +212,30 @@ export async function googleLogin(req: Request, res: Response): Promise<void> {
   });
 
   if (!user) {
+    const rawName = (payload.name || cleanEmail.split('@')[0]).trim();
     user = await prisma.user.create({
       data: {
         email: cleanEmail,
-        name: (payload.name || cleanEmail.split('@')[0]).trim(),
+        name: rawName,
+        username: generateCleanUsername(rawName, cleanEmail),
+        atlasShareHash: generateAtlasShareHash(),
         avatarUrl: payload.picture || null,
         homeCountry: body.homeCountry || 'IN',
         isProfileCompleted: false
       }
     });
-  } else if (payload.picture && !user.avatarUrl) {
-    user = await prisma.user.update({
-      where: { id: user.id },
-      data: { avatarUrl: payload.picture }
-    });
+  } else {
+    const updates: any = {};
+    if (payload.picture && !user.avatarUrl) updates.avatarUrl = payload.picture;
+    if (!user.atlasShareHash) updates.atlasShareHash = generateAtlasShareHash();
+    if (!user.username) updates.username = generateCleanUsername(user.name, user.email);
+
+    if (Object.keys(updates).length > 0) {
+      user = await prisma.user.update({
+        where: { id: user.id },
+        data: updates
+      });
+    }
   }
 
   const token = createToken(user);
@@ -237,6 +269,8 @@ export async function demoLogin(_req: Request, res: Response): Promise<void> {
       data: {
         email: demoEmail,
         name: 'Elena Rostova',
+        username: 'elena',
+        atlasShareHash: 'at_elena_voyage',
         avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80',
         bio: 'Travel photographer & slow-travel enthusiast exploring offbeat alleys, mountain sunrises & local food.',
         homeCity: 'Zurich, Switzerland',

@@ -57,7 +57,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
     ? Boolean(trip.isItineraryPublic)
     : Boolean(trip.isMemoriesPublic);
 
-  const currentShareUrl = getTripShareUrl(trip.id, currentMode);
+  const currentShareUrl = getTripShareUrl(trip, currentMode);
 
   const handleTogglePrivacy = (newPublicState: boolean) => {
     const updated: Trip = {

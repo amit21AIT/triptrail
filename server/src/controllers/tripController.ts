@@ -43,10 +43,20 @@ const saveTripSchema = z.object({
   isItineraryPublic: z.boolean().optional().default(false),
   isMemoriesPublic: z.boolean().optional().default(false),
   shareSlug: z.string().max(200).optional().nullable(),
+  memoriesShareSlug: z.string().max(200).optional().nullable(),
   days: z.array(daySchema).optional().default([]),
   expenses: z.array(z.any()).optional().default([]),
   memories: z.array(z.any()).optional().default([])
 });
+
+function generateResourceHash(prefix: 'tr' | 'mem'): string {
+  const chars = '23456789abcdefghjkmnpqrstuvwxyz';
+  let hash = `${prefix}_`;
+  for (let i = 0; i < 10; i++) {
+    hash += chars.charAt(Math.floor(Math.random() * chars.length));
+  }
+  return hash;
+}
 
 // Used only for PUT /:id (updating existing trip by its DB id from the URL param)
 const updateTripSchema = saveTripSchema;
@@ -141,7 +151,8 @@ function formatTripOutput(trip: any) {
     centerCoordinates: (trip.centerLat != null && trip.centerLng != null) ? [trip.centerLat, trip.centerLng] : undefined,
     isItineraryPublic: trip.isItineraryPublic || false,
     isMemoriesPublic: trip.isMemoriesPublic || false,
-    shareSlug: trip.shareSlug || undefined,
+    shareSlug: trip.shareSlug || (trip.id ? `tr_${trip.id.replace(/[^a-z0-9]/gi, '').slice(-8)}` : undefined),
+    memoriesShareSlug: trip.memoriesShareSlug || (trip.id ? `mem_${trip.id.replace(/[^a-z0-9]/gi, '').slice(-8)}` : undefined),
     createdAt: trip.createdAt ? (typeof trip.createdAt === 'string' ? trip.createdAt : trip.createdAt.toISOString()) : new Date().toISOString(),
     updatedAt: trip.updatedAt ? (typeof trip.updatedAt === 'string' ? trip.updatedAt : trip.updatedAt.toISOString()) : new Date().toISOString(),
     days,
@@ -228,6 +239,17 @@ export async function saveTrip(req: Request, res: Response): Promise<void> {
 
   const centerLat = tripData.centerCoordinates ? tripData.centerCoordinates[0] : null;
   const centerLng = tripData.centerCoordinates ? tripData.centerCoordinates[1] : null;
+  const effectiveShareSlug = tripData.shareSlug || generateResourceHash('tr');
+  const effectiveMemoriesShareSlug = tripData.memoriesShareSlug || generateResourceHash('mem');
+
+  // Verify userId exists in DB before using to prevent foreign key errors
+  let effectiveUserId: string | null = null;
+  if (userId) {
+    const userExists = await prisma.user.findUnique({ where: { id: userId } });
+    if (userExists) {
+      effectiveUserId = userId;
+    }
+  }
 
   // Use interactive transaction to upsert trip, days, activities, and expenses
   const saved = await prisma.$transaction(async (tx) => {
@@ -246,7 +268,7 @@ export async function saveTrip(req: Request, res: Response): Promise<void> {
       where: { id: tripId },
       create: {
         id: tripId,
-        userId: userId || null,
+        userId: effectiveUserId,
         title: tripData.title,
         destination: tripData.destination,
         country: tripData.country || null,
@@ -263,7 +285,8 @@ export async function saveTrip(req: Request, res: Response): Promise<void> {
         centerLng,
         isItineraryPublic: tripData.isItineraryPublic,
         isMemoriesPublic: tripData.isMemoriesPublic,
-        shareSlug: tripData.shareSlug || null
+        shareSlug: existing?.shareSlug || effectiveShareSlug,
+        memoriesShareSlug: existing?.memoriesShareSlug || effectiveMemoriesShareSlug
       },
       update: {
         title: tripData.title,
@@ -282,7 +305,8 @@ export async function saveTrip(req: Request, res: Response): Promise<void> {
         centerLng,
         isItineraryPublic: tripData.isItineraryPublic,
         isMemoriesPublic: tripData.isMemoriesPublic,
-        shareSlug: tripData.shareSlug || null,
+        shareSlug: existing?.shareSlug || effectiveShareSlug,
+        memoriesShareSlug: existing?.memoriesShareSlug || effectiveMemoriesShareSlug,
         updatedAt: new Date()
       }
     });
@@ -413,6 +437,7 @@ export async function getPublicTrip(req: Request, res: Response): Promise<void> 
     where: {
       OR: [
         { shareSlug },
+        { memoriesShareSlug: shareSlug },
         { id: shareSlug }
       ]
     },

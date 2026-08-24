@@ -13,6 +13,8 @@ model User {
   passwordHash       String?
   salt               String?
   name               String
+  username           String?          @unique
+  atlasShareHash     String?          @unique
   avatarUrl          String?
   phone              String?
   bio                String?
@@ -51,6 +53,7 @@ model Trip {
   isItineraryPublic   Boolean      @default(false)
   isMemoriesPublic    Boolean      @default(false)
   shareSlug           String?      @unique
+  memoriesShareSlug   String?      @unique
   createdAt           DateTime     @default(now())
   updatedAt           DateTime     @updatedAt
 

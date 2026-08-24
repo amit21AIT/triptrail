@@ -2,6 +2,23 @@ import type { User, UserSession, AuthCredentials, SignUpData, UserProfileUpdates
 import type { Trip } from '../types/trip';
 import { DEMO_USER_TRIPS } from './destinationsData';
 import { detectCountryFromTimezone, getDefaultAvatarUrl } from './timezoneUtils';
+import { api } from './apiClient';
+
+export function generateAtlasShareHash(): string {
+  const chars = '23456789abcdefghjkmnpqrstuvwxyz';
+  let hash = 'at_';
+  for (let i = 0; i < 10; i++) {
+    hash += chars.charAt(Math.floor(Math.random() * chars.length));
+  }
+  return hash;
+}
+
+export function generateUsername(name: string, email?: string): string {
+  const base = name || (email ? email.split('@')[0] : 'traveler');
+  let clean = base.toLowerCase().trim().replace(/[^a-z0-9]/g, '_').replace(/_+/g, '_').replace(/^_|_$/g, '');
+  if (!clean || clean.length < 2) clean = 'traveler';
+  return clean;
+}
 
 const USERS_STORAGE_KEY = 'roamcanvas_users_db';
 const SESSION_STORAGE_KEY = 'roamcanvas_active_session';
@@ -115,11 +132,15 @@ export async function registerUser(data: SignUpData): Promise<{ user: User; sess
 
   const salt = generateRandomSalt();
   const passwordHash = await hashPasswordWithSalt(data.password, salt);
+  const username = generateUsername(cleanName, cleanEmail);
+  const atlasShareHash = generateAtlasShareHash();
 
   const newUser: User = {
     id: `usr_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`,
     email: cleanEmail,
     name: cleanName,
+    username,
+    atlasShareHash,
     avatarUrl: data.avatarUrl || getDefaultAvatarUrl(cleanName),
     phone: data.phone?.trim() || undefined,
     homeCountry: data.homeCountry,
@@ -135,6 +156,19 @@ export async function registerUser(data: SignUpData): Promise<{ user: User; sess
     salt
   });
   saveAllStoredAccounts(accounts);
+
+  // Background sync with backend database
+  api.register({
+    name: cleanName,
+    email: cleanEmail,
+    password: data.password,
+    homeCountry: data.homeCountry,
+    phone: data.phone,
+    avatarUrl: newUser.avatarUrl,
+    bio: newUser.bio
+  }).catch(() => {
+    // Offline safe fallback
+  });
 
   // Create session
   const session: UserSession = {
@@ -168,6 +202,28 @@ export async function authenticateUser(credentials: AuthCredentials): Promise<{ 
   if (testHash !== account.passwordHash) {
     throw new Error('Incorrect password. Please try again.');
   }
+
+  // Ensure user has atlasShareHash and username
+  let needsSave = false;
+  if (!account.user.atlasShareHash) {
+    account.user.atlasShareHash = generateAtlasShareHash();
+    needsSave = true;
+  }
+  if (!account.user.username) {
+    account.user.username = generateUsername(account.user.name, account.user.email);
+    needsSave = true;
+  }
+  if (needsSave) {
+    saveAllStoredAccounts(accounts);
+  }
+
+  // Background sync with backend
+  api.login({
+    email: cleanEmail,
+    password: credentials.password
+  }).catch(() => {
+    // Offline safe fallback
+  });
 
   const session: UserSession = {
     token: `tok_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
@@ -248,6 +304,8 @@ export async function getOrCreateDemoAccount(): Promise<{ user: User; session: U
       id: 'usr_demo_elena_rostova',
       email: demoEmail,
       name: 'Elena Rostova',
+      username: 'elena',
+      atlasShareHash: 'at_elena_voyage',
       avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80',
       bio: 'Travel photographer & slow-travel enthusiast exploring offbeat alleys, mountain sunrises & local food.',
       homeCity: 'Zurich, Switzerland',
@@ -264,7 +322,22 @@ export async function getOrCreateDemoAccount(): Promise<{ user: User; session: U
     account = { user: demoUser, passwordHash, salt };
     accounts.push(account);
     saveAllStoredAccounts(accounts);
+  } else {
+    let updated = false;
+    if (!account.user.atlasShareHash) {
+      account.user.atlasShareHash = 'at_elena_voyage';
+      updated = true;
+    }
+    if (!account.user.username) {
+      account.user.username = 'elena';
+      updated = true;
+    }
+    if (updated) saveAllStoredAccounts(accounts);
   }
+
+  api.demoLogin().catch(() => {
+    // Safe offline
+  });
 
   // Seed demo trips ONLY on first-ever access (when no trip data exists at all).
   // Never overwrite existing trips — the user may have created new ones.
