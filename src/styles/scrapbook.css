@@ -21,11 +21,17 @@
   width: 100%;
   max-width: 1180px;
   margin: 0 auto;
-  padding: 1.5rem 0.5rem 7rem;
+  padding: 1rem 0.5rem 4rem;
   display: flex;
   flex-direction: column;
   align-items: center;
   user-select: none;
+  transition: max-width 0.35s ease, width 0.35s ease;
+}
+
+.scrapbook-enlarged {
+  max-width: 1480px !important;
+  width: 96vw !important;
 }
 
 .scrapbook-stage-wrapper {
@@ -35,6 +41,11 @@
   justify-content: center;
   align-items: center;
   min-height: 690px;
+  transition: min-height 0.35s ease;
+}
+
+.scrapbook-enlarged .scrapbook-stage-wrapper {
+  min-height: 820px !important;
 }
 
 .scrapbook-desk-glow {

@@ -214,7 +214,6 @@ export const SharedMemoriesPage: React.FC = () => {
             trip={activeTrip}
             onOpenShareModal={() => setIsShareModalOpen(true)}
             onCloneTrip={handleCloneTrip}
-            onPrint={handlePrint}
           />
         </div>
       </main>

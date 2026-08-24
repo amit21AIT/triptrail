@@ -4,11 +4,8 @@ import {
   ChevronLeft,
   ChevronRight,
   Sparkles,
-  Volume2,
-  VolumeX,
   Maximize2,
   Minimize2,
-  Printer,
   X,
   Compass,
   Share2,
@@ -16,33 +13,26 @@ import {
   Image as ImageIcon
 } from 'lucide-react';
 import type { Trip, DayMemory, MemoryPhoto } from '../types/trip';
-import { playPageTurnSound } from '../services/soundEffects';
 import { getRandomPlacePhoto } from '../services/destinationsData';
 
 interface ScrapbookViewProps {
   trip: Trip;
   onOpenShareModal?: () => void;
   onCloneTrip?: () => void;
-  onPrint?: () => void;
 }
 
 export const ScrapbookView: React.FC<ScrapbookViewProps> = ({
   trip,
   onOpenShareModal,
-  onCloneTrip,
-  onPrint
+  onCloneTrip
 }) => {
   const bookContainerRef = useRef<HTMLDivElement>(null);
   const pageFlipRef = useRef<PageFlip | null>(null);
 
   const [currentPage, setCurrentPage] = useState<number>(0);
   const [totalPages, setTotalPages] = useState<number>(0);
-  const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
-  const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
+  const [isEnlarged, setIsEnlarged] = useState<boolean>(false);
   const [selectedPhoto, setSelectedPhoto] = useState<MemoryPhoto | null>(null);
-
-  const soundEnabledRef = useRef(soundEnabled);
-  soundEnabledRef.current = soundEnabled;
 
   // Normalize day memories
   const dayMemories: { dayNumber: number; title: string; theme?: string; memory: DayMemory }[] = trip.days.map(d => {
@@ -74,20 +64,20 @@ export const ScrapbookView: React.FC<ScrapbookViewProps> = ({
     const timer = setTimeout(() => {
       try {
         flipInstance = new PageFlip(container, {
-          width: 520,
-          height: 680,
+          width: isEnlarged ? 640 : 520,
+          height: isEnlarged ? 800 : 680,
           size: 'stretch',
           minWidth: 320,
-          maxWidth: 620,
+          maxWidth: isEnlarged ? 780 : 620,
           minHeight: 450,
-          maxHeight: 800,
+          maxHeight: isEnlarged ? 940 : 800,
           maxShadowOpacity: 0.6,
           showCover: true,
           mobileScrollSupport: false,
           drawShadow: true,
           flippingTime: 1000,
           usePortrait: true,
-          startPage: 0,
+          startPage: currentPage,
           autoSize: true,
           useMouseEvents: true,
           swipeDistance: 30
@@ -101,9 +91,6 @@ export const ScrapbookView: React.FC<ScrapbookViewProps> = ({
 
           flipInstance.on('flip', (e: { data: number }) => {
             setCurrentPage(e.data);
-            if (soundEnabledRef.current) {
-              playPageTurnSound(0.35);
-            }
           });
         }
       } catch (err) {
@@ -121,7 +108,7 @@ export const ScrapbookView: React.FC<ScrapbookViewProps> = ({
         }
       }
     };
-  }, [trip]);
+  }, [trip, isEnlarged]);
 
   const handleNext = useCallback(() => {
     pageFlipRef.current?.flipNext();
@@ -155,19 +142,8 @@ export const ScrapbookView: React.FC<ScrapbookViewProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [handleNext, handlePrev, selectedPhoto]);
 
-  // Fullscreen Toggle
-  const toggleFullscreen = () => {
-    if (!document.fullscreenElement) {
-      document.documentElement.requestFullscreen().catch(() => {});
-      setIsFullscreen(true);
-    } else {
-      document.exitFullscreen().catch(() => {});
-      setIsFullscreen(false);
-    }
-  };
-
   return (
-    <div className={`scrapbook-viewport-wrapper ${isFullscreen ? 'scrapbook-fullscreen' : ''}`}>
+    <div className={`scrapbook-viewport-wrapper ${isEnlarged ? 'scrapbook-enlarged' : ''}`}>
       {/* 3D Realistic PageFlip Stage */}
       <div className="scrapbook-stage-wrapper">
         <div className="scrapbook-desk-glow" />
@@ -608,38 +584,16 @@ export const ScrapbookView: React.FC<ScrapbookViewProps> = ({
         </button>
 
         <div className="dock-divider-line" />
-
+        
         <button
           type="button"
           className="dock-circle-btn"
-          onClick={() => setSoundEnabled(!soundEnabled)}
-          title={soundEnabled ? 'Mute Page Turn Sound' : 'Enable Page Turn Sound'}
-          aria-label="Toggle page turn audio"
+          onClick={() => setIsEnlarged(prev => !prev)}
+          title={isEnlarged ? 'Reduce Scrapbook Size' : 'Enlarge Scrapbook (Cinematic View)'}
+          aria-label="Toggle enlarge scrapbook"
         >
-          {soundEnabled ? <Volume2 size={17} /> : <VolumeX size={17} />}
+          {isEnlarged ? <Minimize2 size={17} /> : <Maximize2 size={17} />}
         </button>
-
-        <button
-          type="button"
-          className="dock-circle-btn"
-          onClick={toggleFullscreen}
-          title={isFullscreen ? 'Exit Fullscreen' : 'View Fullscreen'}
-          aria-label="Toggle fullscreen"
-        >
-          {isFullscreen ? <Minimize2 size={17} /> : <Maximize2 size={17} />}
-        </button>
-
-        {onPrint && (
-          <button
-            type="button"
-            className="dock-circle-btn"
-            onClick={onPrint}
-            title="Print or Export Scrapbook PDF"
-            aria-label="Print scrapbook"
-          >
-            <Printer size={17} />
-          </button>
-        )}
       </nav>
 
       {/* Lightbox for Full-Size Polaroids */}
