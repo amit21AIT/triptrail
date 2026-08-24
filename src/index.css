@@ -9196,7 +9196,7 @@ select.input-field option,
 .share-creator-name {
   font-size: 1.45rem;
   font-weight: 800;
-  margin: 0;
+  margin: 0 0 0.65rem 0;
   color: var(--text-primary);
   line-height: 1.2;
 }
@@ -9205,7 +9205,7 @@ select.input-field option,
   font-size: 0.85rem;
   color: var(--text-secondary);
   font-style: italic;
-  margin: 0.3rem 0 0.6rem;
+  margin: 0 0 0.75rem;
   max-width: 550px;
   line-height: 1.4;
 }
@@ -9213,8 +9213,9 @@ select.input-field option,
 .share-trip-meta-chips {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.6rem;
   flex-wrap: wrap;
+  margin-top: 0.2rem;
 }
 
 .share-meta-chip {

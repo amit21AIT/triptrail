@@ -164,11 +164,14 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
             <span className="badge" style={{ background: 'rgba(255,255,255,0.22)', color: '#ffffff', fontSize: '0.85rem', padding: '0.35rem 0.85rem' }}>
               <Calendar size={13} /> {trip.daysCount} Days Guide
             </span>
-            {trip.vibes.map((v, i) => (
-              <span key={i} className="badge badge-category" style={{ fontSize: '0.8rem' }}>
-                {v}
-              </span>
-            ))}
+            {trip.vibes.map((v, i) => {
+              const displayVibe = v.toLowerCase() === 'relaxing & slow' ? 'Beach & Coastal' : v;
+              return (
+                <span key={i} className="badge badge-category" style={{ fontSize: '0.8rem' }}>
+                  {displayVibe}
+                </span>
+              );
+            })}
           </div>
 
           <h1 style={{ fontSize: 'clamp(2rem, 5vw, 3.4rem)', color: '#ffffff', marginBottom: '0.4rem', textShadow: '0 2px 14px rgba(0,0,0,0.7)', lineHeight: '1.15' }}>

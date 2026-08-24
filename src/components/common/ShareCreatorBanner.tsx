@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import {
   Heart,
   Copy,
-  Sparkles,
   BookOpen,
   Camera,
   ArrowLeft,
@@ -177,17 +176,6 @@ export const ShareCreatorBanner: React.FC<ShareCreatorBannerProps> = ({
           </div>
 
           <div className="share-creator-details">
-            <div className="share-creator-name-row">
-              <span className="share-curated-badge">
-                <Sparkles size={12} color="var(--accent-sunset)" /> Curated Community Trip
-              </span>
-              {isOwner && (
-                <span className="badge badge-afternoon" style={{ fontSize: '0.72rem' }}>
-                  👤 You are the Creator
-                </span>
-              )}
-            </div>
-
             <h2 className="share-creator-name">
               {trip.creatorName || 'TripTrail Traveler'}
             </h2>
