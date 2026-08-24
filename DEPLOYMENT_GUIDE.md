@@ -34,7 +34,7 @@ This guide details everything you need to deploy **TripTrail** (Frontend + Backe
 3. Configure the service settings:
    - **Root Directory**: `server`
    - **Environment**: `Node`
-   - **Build Command**: `npm install && npx prisma db push && npm run build`
+   - **Build Command**: `npm install && npx prisma db push --accept-data-loss && npm run build`
    - **Start Command**: `npm start`
 4. Add the following **Environment Variables**:
    ```ini
