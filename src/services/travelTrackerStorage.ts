@@ -326,7 +326,10 @@ export async function syncTrackedCountriesToBackend(userId?: string): Promise<vo
   if (!userId || userId === 'guest') return;
   try {
     const countries = getTrackedCountries(userId);
+    const { getCurrentUser } = await import('./auth');
+    const user = getCurrentUser();
     const { api } = await import('./apiClient');
+
     await api.syncTrackedCountries(
       countries.map(c => ({
         countryCode: c.countryCode,
@@ -336,7 +339,16 @@ export async function syncTrackedCountriesToBackend(userId?: string): Promise<vo
         notes: c.notes || null,
         flagEmoji: c.flag || null
       })),
-      userId
+      userId,
+      {
+        userName: user?.name,
+        email: user?.email,
+        username: user?.username,
+        atlasShareHash: user?.atlasShareHash || `at_${userId.replace(/[^a-z0-9]/gi, '').slice(-8)}`,
+        homeCountry: user?.homeCountry,
+        avatarUrl: user?.avatarUrl,
+        bio: user?.bio
+      }
     );
   } catch (err) {
     console.warn('[Tracker] Backend country sync failed:', err);

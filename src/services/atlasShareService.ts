@@ -403,7 +403,28 @@ export function getPublicAtlasProfile(usernameOrUserId: string, currentUser?: Us
     return found;
   }
 
-  // 3. Check demo user profiles
+  // 3. Scan local user accounts in storage
+  try {
+    const rawAccounts = localStorage.getItem('roamcanvas_users_db');
+    if (rawAccounts) {
+      const accounts = JSON.parse(rawAccounts);
+      if (Array.isArray(accounts)) {
+        const matched = accounts.find((a: any) =>
+          (a.user?.atlasShareHash && a.user.atlasShareHash.toLowerCase() === normalized) ||
+          (a.user?.username && a.user.username.toLowerCase() === normalized) ||
+          (a.user?.id && a.user.id.toLowerCase() === normalized) ||
+          (a.user?.name && a.user.name.toLowerCase().replace(/[^a-z0-9]/g, '_') === normalized)
+        );
+        if (matched?.user) {
+          return syncAtlasToPublicRegistry(matched.user.id, matched.user);
+        }
+      }
+    }
+  } catch {
+    // Ignore
+  }
+
+  // 4. Check demo user profiles
   const demoFound = INITIAL_DEMO_PROFILES.find(p =>
     (p.atlasShareHash && p.atlasShareHash.toLowerCase() === normalized) ||
     p.username.toLowerCase() === normalized ||

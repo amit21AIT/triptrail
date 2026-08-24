@@ -44,17 +44,21 @@ export async function syncTrackedCountries(req: Request, res: Response): Promise
   const userName = (req.body as any).userName || (req.body as any).name || 'Traveler';
   const userEmail = (req.body as any).email || `${userId}@triptrail.local`;
   const homeCountry = (req.body as any).homeCountry || 'IN';
+  const clientAtlasShareHash = (req.body as any).atlasShareHash;
+  const clientUsername = (req.body as any).username;
 
   // Ensure user exists in database to prevent foreign key errors
   let dbUser = await prisma.user.findUnique({ where: { id: userId } });
   if (!dbUser && !userId.startsWith('usr_demo_')) {
     try {
       const chars = '23456789abcdefghjkmnpqrstuvwxyz';
-      let atlasShareHash = 'at_';
-      for (let i = 0; i < 10; i++) {
-        atlasShareHash += chars.charAt(Math.floor(Math.random() * chars.length));
+      let atlasShareHash = clientAtlasShareHash || 'at_';
+      if (!clientAtlasShareHash) {
+        for (let i = 0; i < 10; i++) {
+          atlasShareHash += chars.charAt(Math.floor(Math.random() * chars.length));
+        }
       }
-      const username = userName.toLowerCase().trim().replace(/[^a-z0-9]/g, '_').replace(/_+/g, '_').replace(/^_|_$/g, '') || `traveler_${userId.slice(-6)}`;
+      const username = clientUsername || userName.toLowerCase().trim().replace(/[^a-z0-9]/g, '_').replace(/_+/g, '_').replace(/^_|_$/g, '') || `traveler_${userId.slice(-6)}`;
 
       dbUser = await prisma.user.create({
         data: {
@@ -64,11 +68,25 @@ export async function syncTrackedCountries(req: Request, res: Response): Promise
           username,
           atlasShareHash,
           homeCountry,
+          avatarUrl: (req.body as any).avatarUrl || null,
+          bio: (req.body as any).bio || null,
           isProfileCompleted: true
         }
       });
     } catch {
       // User may already exist with this email or concurrent insert
+    }
+  } else if (dbUser && clientAtlasShareHash && dbUser.atlasShareHash !== clientAtlasShareHash) {
+    try {
+      await prisma.user.update({
+        where: { id: userId },
+        data: {
+          atlasShareHash: clientAtlasShareHash,
+          username: clientUsername || undefined
+        }
+      });
+    } catch {
+      // Ignore
     }
   }
 
