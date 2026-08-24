@@ -1,316 +1,415 @@
 /* ==========================================================================
-   AUTHENTIC 3D ANIMATED PHYSICAL TRAVEL SCRAPBOOK
-   Rich Colorful Aesthetic & True 3D Two-Sided Page Turn Physics
+   AUTHENTIC 3D CURVING PAGE-TURN SCRAPBOOK
+   Powered by StPageFlip Physics & Rich Travel Aesthetics
    ========================================================================== */
 
 :root {
-  --scrapbook-paper-bg: #fffdf8;
-  --scrapbook-paper-subtle: #fdf6e6;
-  --scrapbook-cover-bg: #141c2b;
-  --scrapbook-cover-leather: #0d1420;
-  --scrapbook-cover-gold: #f6c86e;
+  --scrapbook-paper-bg: #fffdf7;
+  --scrapbook-paper-dark: #fbf4e2;
+  --scrapbook-cover-bg: #131d2e;
+  --scrapbook-cover-leather: #0d1522;
+  --scrapbook-gold-primary: #f6c86e;
+  --scrapbook-gold-dark: #d97706;
   --scrapbook-font-hand: 'Caveat', 'Patrick Hand', 'Comic Sans MS', cursive, sans-serif;
 }
 
 /* --------------------------------------------------------------------------
-   3D Viewport & Desk Scene
+   Viewport & Desk Ambient Staging
    -------------------------------------------------------------------------- */
 .scrapbook-viewport-wrapper {
   position: relative;
   width: 100%;
-  max-width: 1160px;
+  max-width: 1180px;
   margin: 0 auto;
-  padding: 1.5rem 1rem 6.5rem;
+  padding: 1.5rem 0.5rem 7rem;
   display: flex;
   flex-direction: column;
   align-items: center;
   user-select: none;
 }
 
-.scrapbook-3d-stage {
+.scrapbook-stage-wrapper {
   position: relative;
   width: 100%;
-  perspective: 3200px;
-  perspective-origin: 50% 50%;
   display: flex;
   justify-content: center;
   align-items: center;
-  min-height: 660px;
+  min-height: 690px;
+}
+
+.scrapbook-desk-glow {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 80%;
+  height: 80%;
+  background: radial-gradient(circle, rgba(245, 158, 11, 0.12) 0%, rgba(14, 165, 233, 0.05) 50%, transparent 70%);
+  pointer-events: none;
+  z-index: 0;
 }
 
 /* --------------------------------------------------------------------------
-   Hardcover Book Shell
+   PageFlip Main Container & Page Items
    -------------------------------------------------------------------------- */
-.scrapbook-book-shell {
+.scrapbook-flip-container {
   position: relative;
-  width: 100%;
-  max-width: 1080px;
-  min-height: 640px;
-  background: linear-gradient(145deg, #1b263b 0%, #0d1522 100%);
-  border-radius: 16px;
-  padding: 16px;
+  z-index: 2;
   box-shadow: 
-    0 35px 80px -15px rgba(0, 0, 0, 0.75),
-    0 15px 35px -5px rgba(0, 0, 0, 0.5),
-    0 0 0 1px rgba(255, 255, 255, 0.1),
-    inset 0 0 25px rgba(0, 0, 0, 0.6);
-  display: flex;
-  transform-style: preserve-3d;
-  transition: transform 0.4s ease;
+    0 35px 85px -15px rgba(0, 0, 0, 0.75),
+    0 15px 35px -5px rgba(0, 0, 0, 0.45);
+  border-radius: 12px;
 }
 
-/* Outer Book Edge Thickness (Real Page Stacking Illusion) */
-.scrapbook-book-shell::before {
-  content: '';
-  position: absolute;
-  top: 20px;
-  bottom: 20px;
-  left: -10px;
-  width: 10px;
-  background: repeating-linear-gradient(
-    to bottom,
-    #f2ebd9,
-    #f2ebd9 2px,
-    #ded5bf 2px,
-    #ded5bf 4px
-  );
-  border-radius: 5px 0 0 5px;
-  box-shadow: -4px 0 8px rgba(0, 0, 0, 0.4);
-  pointer-events: none;
-}
-
-.scrapbook-book-shell::after {
-  content: '';
-  position: absolute;
-  top: 20px;
-  bottom: 20px;
-  right: -10px;
-  width: 10px;
-  background: repeating-linear-gradient(
-    to bottom,
-    #f2ebd9,
-    #f2ebd9 2px,
-    #ded5bf 2px,
-    #ded5bf 4px
-  );
-  border-radius: 0 5px 5px 0;
-  box-shadow: 4px 0 8px rgba(0, 0, 0, 0.4);
-  pointer-events: none;
-}
-
-/* --------------------------------------------------------------------------
-   Two-Page Open Book Spread Container
-   -------------------------------------------------------------------------- */
-.scrapbook-spread-container {
-  position: relative;
-  width: 100%;
-  min-height: 610px;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  background: var(--scrapbook-paper-bg);
-  border-radius: 10px;
-  overflow: hidden;
-  box-shadow: inset 0 0 45px rgba(120, 90, 40, 0.08);
-  transform-style: preserve-3d;
-}
-
-/* Center Spine Gutter Crease & Shadow */
-.scrapbook-center-spine {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 50%;
-  width: 44px;
-  transform: translateX(-50%);
-  background: linear-gradient(
-    to right,
-    rgba(0, 0, 0, 0.32) 0%,
-    rgba(0, 0, 0, 0.12) 32%,
-    rgba(0, 0, 0, 0.02) 50%,
-    rgba(0, 0, 0, 0.12) 68%,
-    rgba(0, 0, 0, 0.32) 100%
-  );
-  z-index: 25;
-  pointer-events: none;
-}
-
-/* Brass Rings / Stitched Spine Rivets */
-.scrapbook-spine-rings {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  flex-direction: column;
-  justify-content: space-evenly;
-  z-index: 28;
-  pointer-events: none;
-}
-
-.scrapbook-spine-ring {
-  width: 18px;
-  height: 9px;
-  background: linear-gradient(135deg, #fcd34d 0%, #b45309 100%);
-  border-radius: 4px;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5), inset 0 1px 1px rgba(255, 255, 255, 0.8);
-}
-
-/* --------------------------------------------------------------------------
-   Individual Page Styling (Paper textures, colorful stamps & grids)
-   -------------------------------------------------------------------------- */
-.scrapbook-page {
+.scrapbook-page-item {
   position: relative;
   width: 100%;
   height: 100%;
-  min-height: 610px;
-  padding: 2.2rem 2.2rem 2.6rem;
-  background-color: var(--scrapbook-paper-bg);
-  background-image: 
-    radial-gradient(rgba(245, 158, 11, 0.08) 1.2px, transparent 0),
-    radial-gradient(rgba(14, 165, 233, 0.04) 1.2px, transparent 0);
-  background-size: 24px 24px, 32px 32px;
-  background-position: 0 0, 12px 12px;
-  display: flex;
-  flex-direction: column;
   overflow: hidden;
-  color: #1e293b;
   box-sizing: border-box;
-}
-
-.scrapbook-page-left {
-  border-right: 1px solid rgba(0, 0, 0, 0.06);
-  padding-right: 2.6rem;
-}
-
-.scrapbook-page-right {
-  border-left: 1px solid rgba(0, 0, 0, 0.06);
-  padding-left: 2.6rem;
-}
-
-/* Page Footers */
-.scrapbook-page-footer {
-  margin-top: auto;
-  padding-top: 1rem;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  border-top: 1.5px dashed rgba(245, 158, 11, 0.35);
-  font-size: 0.85rem;
-  color: #8c7b64;
-  font-family: var(--scrapbook-font-hand);
-}
-
-.scrapbook-page-num {
-  font-weight: 800;
-  font-size: 0.95rem;
-  color: #d97706;
+  background-color: var(--scrapbook-paper-bg);
 }
 
 /* --------------------------------------------------------------------------
-   Vibrant Cover Design
+   HARDCOVER PAGES (Cover & Back Cover)
    -------------------------------------------------------------------------- */
-.scrapbook-cover-face {
-  grid-column: 1 / -1;
-  min-height: 610px;
-  background: 
-    radial-gradient(circle at 50% 20%, rgba(245, 158, 11, 0.15) 0%, transparent 60%),
-    linear-gradient(145deg, #1b263b 0%, #0f172a 100%);
+.page-hardcover {
+  background: linear-gradient(145deg, #1b263b 0%, #0d1522 100%);
   color: #f8fafc;
+  display: flex;
+  flex-direction: column;
+  box-shadow: inset 0 0 45px rgba(0, 0, 0, 0.65);
+}
+
+.cover-leather-overlay {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgba(246, 200, 110, 0.08) 1.5px, transparent 0);
+  background-size: 20px 20px;
+  pointer-events: none;
+}
+
+/* Brass Corner Protectors */
+.cover-brass-corners {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.brass-corner {
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  border: 3px solid #f6c86e;
+  border-radius: 4px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+}
+
+.brass-tl { top: 10px; left: 10px; border-right: none; border-bottom: none; }
+.brass-tr { top: 10px; right: 10px; border-left: none; border-bottom: none; }
+.brass-bl { bottom: 10px; left: 10px; border-right: none; border-top: none; }
+.brass-br { bottom: 10px; right: 10px; border-left: none; border-top: none; }
+
+.cover-gold-border {
+  position: absolute;
+  inset: 18px;
+  border: 2px solid rgba(246, 200, 110, 0.45);
+  border-radius: 8px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  text-align: center;
-  padding: 3.5rem 2rem;
-  position: relative;
-  overflow: hidden;
-  border: 2px solid rgba(245, 158, 11, 0.4);
-  border-radius: 8px;
-  box-shadow: inset 0 0 60px rgba(0, 0, 0, 0.6);
+  padding: 2rem 1.5rem;
+  box-sizing: border-box;
 }
 
-.cover-gold-frame {
+.cover-gold-border::after {
+  content: '';
   position: absolute;
-  inset: 16px;
-  border: 2px solid rgba(246, 200, 110, 0.5);
+  inset: 6px;
+  border: 1px dashed rgba(246, 200, 110, 0.3);
   border-radius: 6px;
   pointer-events: none;
 }
 
-.cover-gold-frame::after {
-  content: '';
-  position: absolute;
-  inset: 6px;
-  border: 1px dashed rgba(246, 200, 110, 0.35);
+.cover-content-box {
+  position: relative;
+  z-index: 2;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
 }
 
-.cover-title-main {
-  font-size: clamp(2.6rem, 6vw, 4.4rem);
+.cover-destination-title {
+  font-size: clamp(2.4rem, 5.5vw, 3.8rem);
   font-weight: 900;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   color: #ffffff;
-  margin: 0.8rem 0 0.2rem;
-  text-shadow: 0 4px 20px rgba(0, 0, 0, 0.7), 0 0 35px rgba(245, 158, 11, 0.35);
-  background: linear-gradient(135deg, #ffffff 20%, #fde68a 60%, #f59e0b 100%);
+  margin: 0.6rem 0 0.2rem;
+  text-shadow: 0 4px 18px rgba(0, 0, 0, 0.7), 0 0 35px rgba(245, 158, 11, 0.4);
+  background: linear-gradient(135deg, #ffffff 15%, #fde68a 55%, #f59e0b 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
+  line-height: 1.1;
 }
 
-.cover-subtitle {
+.cover-country-subtitle {
   font-family: var(--scrapbook-font-hand);
-  font-size: 1.8rem;
+  font-size: 1.7rem;
   color: #fcd34d;
-  margin-bottom: 1.2rem;
+  margin-bottom: 0.8rem;
+}
+
+.cover-creator-seal {
+  margin: 1.25rem 0;
+  padding: 0.75rem 1.4rem;
+  background: rgba(0, 0, 0, 0.45);
+  border: 1.5px dashed rgba(246, 200, 110, 0.6);
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.85rem;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+}
+
+.open-scrapbook-cta-btn {
+  margin-top: 1.4rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  background: linear-gradient(135deg, #f6c86e 0%, #d97706 100%);
+  color: #0f172a;
+  font-weight: 900;
+  font-size: 1.05rem;
+  padding: 0.9rem 2.2rem;
+  border-radius: 9999px;
+  border: none;
+  cursor: pointer;
+  box-shadow: 0 10px 25px rgba(217, 119, 6, 0.4);
+  transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+  animation: pulseOpenBtn 2.8s ease-in-out infinite;
+}
+
+.open-scrapbook-cta-btn:hover {
+  transform: scale(1.06) translateY(-2px);
+  box-shadow: 0 16px 35px rgba(217, 119, 6, 0.55);
+}
+
+@keyframes pulseOpenBtn {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.03); }
 }
 
 /* --------------------------------------------------------------------------
-   Vibrant Travel Badges, Stamps & Stickers
+   INSIDE PAPER PAGES (Left & Right Spreads)
    -------------------------------------------------------------------------- */
+.page-paper {
+  background-color: var(--scrapbook-paper-bg);
+  background-image: 
+    radial-gradient(rgba(245, 158, 11, 0.09) 1.2px, transparent 0),
+    radial-gradient(rgba(14, 165, 233, 0.05) 1.2px, transparent 0);
+  background-size: 24px 24px, 32px 32px;
+  background-position: 0 0, 12px 12px;
+  padding: 2.2rem 2.2rem 2.5rem;
+  display: flex;
+  flex-direction: column;
+  color: #1e293b;
+  box-shadow: inset 0 0 35px rgba(180, 140, 60, 0.06);
+}
+
+.page-paper-left {
+  padding-right: 2.6rem;
+}
+
+.page-paper-right {
+  padding-left: 2.6rem;
+}
+
+/* Spine Crease Shadows */
+.page-spine-shadow-left {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  width: 28px;
+  background: linear-gradient(to left, rgba(0, 0, 0, 0.18) 0%, rgba(0, 0, 0, 0.04) 70%, transparent 100%);
+  pointer-events: none;
+  z-index: 10;
+}
+
+.page-spine-shadow-right {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 28px;
+  background: linear-gradient(to right, rgba(0, 0, 0, 0.18) 0%, rgba(0, 0, 0, 0.04) 70%, transparent 100%);
+  pointer-events: none;
+  z-index: 10;
+}
+
+/* Page Header & Typography */
+.page-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.75rem;
+}
+
+.page-destination-tag {
+  font-size: 0.85rem;
+  color: #b45309;
+  font-weight: 800;
+  font-family: var(--scrapbook-font-hand);
+}
+
+.page-day-title {
+  font-size: 1.45rem;
+  font-weight: 900;
+  color: #0f172a;
+  margin: 0 0 0.15rem;
+  line-height: 1.25;
+}
+
+.page-day-theme {
+  font-size: 0.88rem;
+  color: #059669;
+  font-weight: 700;
+  margin: 0 0 0.9rem;
+}
+
+/* --------------------------------------------------------------------------
+   Vibrant Boarding Pass / Ticket Card
+   -------------------------------------------------------------------------- */
+.scrapbook-ticket-card {
+  position: relative;
+  background: #ffffff;
+  padding: 1.2rem 1.4rem;
+  border-radius: 8px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08), 0 1px 3px rgba(0, 0, 0, 0.04);
+  margin-bottom: 1.25rem;
+  border: 1px solid rgba(245, 158, 11, 0.3);
+  transform: rotate(-1deg);
+  background-image: linear-gradient(135deg, rgba(254, 243, 199, 0.35) 0%, rgba(255, 255, 255, 1) 60%);
+}
+
+.ticket-notch-left, .ticket-notch-right {
+  position: absolute;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  background: var(--scrapbook-paper-bg);
+  border-radius: 50%;
+  transform: translateY(-50%);
+  box-shadow: inset 0 0 2px rgba(0, 0, 0, 0.15);
+}
+
+.ticket-notch-left { left: -7px; }
+.ticket-notch-right { right: -7px; }
+
+.washi-tape-strip {
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  transform: translateX(-50%) rotate(1.5deg);
+  width: 100px;
+  height: 24px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+  border-left: 2px dashed rgba(255, 255, 255, 0.7);
+  border-right: 2px dashed rgba(255, 255, 255, 0.7);
+  backdrop-filter: blur(2px);
+  z-index: 10;
+}
+
+.tape-sunset { background: rgba(249, 115, 22, 0.8); }
+.tape-mint { background: rgba(16, 185, 129, 0.8); }
+.tape-azure { background: rgba(14, 165, 233, 0.8); }
+.tape-berry { background: rgba(236, 72, 153, 0.8); }
+.tape-gold { background: rgba(245, 158, 11, 0.8); }
+
+.note-story-text {
+  font-family: var(--scrapbook-font-hand);
+  font-size: 1.45rem;
+  color: #1e293b;
+  margin: 0;
+  line-height: 1.35;
+}
+
+/* --------------------------------------------------------------------------
+   Vibrant Polaroid Cards
+   -------------------------------------------------------------------------- */
+.scrapbook-polaroid {
+  position: relative;
+  background: #ffffff;
+  padding: 9px 9px 24px 9px;
+  border-radius: 4px;
+  box-shadow: 
+    0 10px 25px -4px rgba(0, 0, 0, 0.18),
+    0 3px 8px rgba(0, 0, 0, 0.08);
+  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease;
+  cursor: pointer;
+  width: 100%;
+}
+
+.scrapbook-polaroid:hover {
+  transform: scale(1.06) rotate(0deg) !important;
+  box-shadow: 0 22px 45px -5px rgba(0, 0, 0, 0.32);
+  z-index: 35 !important;
+}
+
+.polaroid-img-wrapper {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  background: #0f172a;
+  overflow: hidden;
+  border-radius: 2px;
+}
+
+.polaroid-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.polaroid-caption {
+  font-family: var(--scrapbook-font-hand);
+  font-size: 1.25rem;
+  color: #0f172a;
+  text-align: center;
+  margin-top: 8px;
+  line-height: 1.1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 0 4px;
+}
+
+/* Travel Stamps */
 .stamp-badge {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  padding: 4px 12px;
+  padding: 4px 10px;
   border: 2px solid currentColor;
   border-radius: 4px;
   text-transform: uppercase;
   font-weight: 900;
-  letter-spacing: 0.1em;
-  font-size: 0.75rem;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+  letter-spacing: 0.08em;
+  font-size: 0.72rem;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
 }
 
-.stamp-badge-gold {
-  color: #f59e0b;
-  border-color: #f59e0b;
-  background: rgba(245, 158, 11, 0.1);
-  transform: rotate(-3deg);
-}
+.stamp-badge-gold { color: #f59e0b; border-color: #f59e0b; background: rgba(245, 158, 11, 0.1); transform: rotate(-2.5deg); }
+.stamp-badge-teal { color: #0d9488; border-color: #0d9488; background: rgba(13, 148, 136, 0.1); transform: rotate(3deg); }
+.stamp-badge-rose { color: #e11d48; border-color: #e11d48; background: rgba(225, 29, 72, 0.1); transform: rotate(-2deg); }
 
-.stamp-badge-teal {
-  color: #0d9488;
-  border-color: #0d9488;
-  background: rgba(13, 148, 136, 0.1);
-  transform: rotate(3.5deg);
-}
-
-.stamp-badge-rose {
-  color: #e11d48;
-  border-color: #e11d48;
-  background: rgba(225, 29, 72, 0.1);
-  transform: rotate(-2deg);
-}
-
-.stamp-badge-purple {
-  color: #7c3aed;
-  border-color: #7c3aed;
-  background: rgba(124, 58, 237, 0.1);
-  transform: rotate(2.5deg);
-}
-
-/* Travel Passport Circular Seal */
 .passport-circular-seal {
   width: 72px;
   height: 72px;
@@ -327,296 +426,270 @@
   transform: rotate(-8deg);
   opacity: 0.85;
   background: rgba(2, 132, 199, 0.05);
+  margin: 0 auto;
 }
 
-/* --------------------------------------------------------------------------
-   Boarding Pass / Ticket Stub Story Card
-   -------------------------------------------------------------------------- */
-.scrapbook-ticket-card {
-  position: relative;
-  background: #ffffff;
-  padding: 1.25rem 1.4rem;
-  border-radius: 8px;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08), 0 1px 3px rgba(0, 0, 0, 0.05);
-  margin-bottom: 1.4rem;
-  border: 1px solid rgba(245, 158, 11, 0.25);
-  transform: rotate(-1deg);
-  background-image: linear-gradient(135deg, rgba(254, 243, 199, 0.3) 0%, rgba(255, 255, 255, 1) 50%);
+.page-empty-seal-box {
+  margin: auto 0;
+  text-align: center;
+  padding: 2rem 1rem;
 }
 
-.ticket-notch-left, .ticket-notch-right {
-  position: absolute;
-  top: 50%;
-  width: 14px;
-  height: 14px;
-  background: var(--scrapbook-paper-bg);
-  border-radius: 50%;
-  transform: translateY(-50%);
-  box-shadow: inset 0 0 2px rgba(0, 0, 0, 0.1);
-}
-
-.ticket-notch-left { left: -7px; }
-.ticket-notch-right { right: -7px; }
-
-/* Colorful Washi Tape Strips */
-.washi-tape-strip {
-  position: absolute;
-  top: -10px;
-  left: 50%;
-  transform: translateX(-50%) rotate(1.5deg);
-  width: 100px;
-  height: 24px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
-  border-left: 2px dashed rgba(255, 255, 255, 0.7);
-  border-right: 2px dashed rgba(255, 255, 255, 0.7);
-  backdrop-filter: blur(2px);
-  z-index: 10;
-}
-
-.tape-sunset { background: rgba(249, 115, 22, 0.75); }
-.tape-mint { background: rgba(16, 185, 129, 0.75); }
-.tape-azure { background: rgba(14, 165, 233, 0.75); }
-.tape-berry { background: rgba(236, 72, 153, 0.75); }
-.tape-gold { background: rgba(245, 158, 11, 0.75); }
-
-.note-story-text {
+.page-empty-seal-text {
+  font-style: italic;
+  font-size: 0.95rem;
+  color: #b45309;
+  margin: 0.75rem 0 0;
   font-family: var(--scrapbook-font-hand);
-  font-size: 1.45rem;
-  color: #1e293b;
-  margin: 0;
-  line-height: 1.35;
+}
+
+.single-hero-badge {
+  display: inline-block;
+  padding: 1.8rem 2.2rem;
+  border: 2.5px dashed #f59e0b;
+  borderRadius: 12px;
+  background: rgba(254, 243, 199, 0.45);
+  transform: rotate(2deg);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.06);
+}
+
+.left-photos-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 1.2rem;
+  align-items: center;
+  margin: auto 0;
+}
+
+.right-photos-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  align-items: center;
+  justify-content: center;
+  margin: auto 0;
+}
+
+.right-photos-grid.grid-multi {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+.page-footer-row {
+  margin-top: auto;
+  padding-top: 0.85rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1.5px dashed rgba(245, 158, 11, 0.35);
+  font-size: 0.85rem;
+  color: #8c7b64;
+  font-family: var(--scrapbook-font-hand);
+}
+
+.page-num-pill {
+  font-weight: 800;
+  font-size: 0.95rem;
+  color: #d97706;
 }
 
 /* --------------------------------------------------------------------------
-   Vibrant Polaroid Photo Components
+   BACK COVER BUTTONS
    -------------------------------------------------------------------------- */
-.scrapbook-polaroid {
+.back-cover-action-btn {
+  padding: 0.85rem 1.6rem;
+  border-radius: 8px;
+  font-weight: 900;
+  font-size: 0.95rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+  border: none;
+  transition: transform 0.2s ease;
+}
+
+.btn-clone-action {
+  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+  color: #0f172a;
+}
+
+.btn-share-action {
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+}
+
+.return-to-cover-btn {
+  background: transparent;
+  border: 1.5px solid rgba(246, 200, 110, 0.5);
+  color: #f6c86e;
+  padding: 7px 20px;
+  border-radius: 9999px;
+  font-size: 0.9rem;
+  cursor: pointer;
+  font-weight: 800;
+  transition: all 0.2s ease;
+}
+
+.return-to-cover-btn:hover {
+  background: rgba(246, 200, 110, 0.15);
+  transform: scale(1.05);
+}
+
+/* --------------------------------------------------------------------------
+   BOTTOM FLOATING NAVIGATION DOCK (Strict Scoped High-Specificity)
+   -------------------------------------------------------------------------- */
+.scrapbook-dock-bar {
+  position: fixed !important;
+  bottom: 28px !important;
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+  background: rgba(15, 23, 42, 0.92) !important;
+  border: 1px solid rgba(255, 255, 255, 0.18) !important;
+  border-radius: 9999px !important;
+  padding: 8px 18px !important;
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 14px !important;
+  box-shadow: 0 20px 45px rgba(0, 0, 0, 0.6) !important;
+  backdrop-filter: blur(16px) !important;
+  -webkit-backdrop-filter: blur(16px) !important;
+  z-index: 9999 !important;
+}
+
+.dock-circle-btn {
+  background: rgba(255, 255, 255, 0.1) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.2) !important;
+  width: 40px !important;
+  height: 40px !important;
+  border-radius: 50% !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  cursor: pointer !important;
+  transition: all 0.2s ease !important;
+  padding: 0 !important;
+}
+
+.dock-circle-btn:hover:not(:disabled) {
+  background: #f59e0b !important;
+  border-color: #f59e0b !important;
+  color: #0f172a !important;
+  transform: scale(1.1) !important;
+}
+
+.dock-circle-btn:disabled {
+  opacity: 0.3 !important;
+  cursor: not-allowed !important;
+}
+
+.dock-page-meta {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 10px !important;
+}
+
+.dock-page-text {
+  font-size: 0.9rem !important;
+  font-weight: 800 !important;
+  color: #ffffff !important;
+  white-space: nowrap !important;
+}
+
+.dock-select-dropdown {
+  background: rgba(255, 255, 255, 0.12) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.25) !important;
+  border-radius: 8px !important;
+  padding: 5px 10px !important;
+  font-size: 0.85rem !important;
+  font-weight: 700 !important;
+  outline: none !important;
+  cursor: pointer !important;
+}
+
+.dock-select-dropdown option {
+  background: #0f172a !important;
+  color: #ffffff !important;
+}
+
+.dock-divider-line {
+  width: 1px !important;
+  height: 22px !important;
+  background: rgba(255, 255, 255, 0.2) !important;
+}
+
+/* --------------------------------------------------------------------------
+   PHOTO LIGHTBOX
+   -------------------------------------------------------------------------- */
+.scrapbook-lightbox-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(10, 15, 26, 0.9);
+  backdrop-filter: blur(12px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100000;
+  padding: 1.5rem;
+}
+
+.scrapbook-lightbox-card {
   position: relative;
   background: #ffffff;
-  padding: 9px 9px 26px 9px;
-  border-radius: 4px;
-  box-shadow: 
-    0 10px 25px -4px rgba(0, 0, 0, 0.18),
-    0 3px 8px rgba(0, 0, 0, 0.08);
-  transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.35s ease;
-  cursor: pointer;
-}
-
-.scrapbook-polaroid:hover {
-  transform: scale(1.06) rotate(0deg) !important;
-  box-shadow: 0 22px 45px -5px rgba(0, 0, 0, 0.32);
-  z-index: 30 !important;
-}
-
-.scrapbook-polaroid-img-wrapper {
-  position: relative;
+  padding: 16px 16px 40px 16px;
+  border-radius: 8px;
+  max-width: 580px;
   width: 100%;
-  aspect-ratio: 1 / 1;
-  background: #0f172a;
-  overflow: hidden;
-  border-radius: 2px;
+  box-shadow: 0 30px 70px rgba(0, 0, 0, 0.6);
 }
 
-.scrapbook-polaroid-img {
+.lightbox-img-box {
+  width: 100%;
+  max-height: 520px;
+  background: #0f172a;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.lightbox-img-box img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   display: block;
 }
 
-.scrapbook-polaroid-caption {
+.lightbox-caption-text {
   font-family: var(--scrapbook-font-hand);
-  font-size: 1.25rem;
+  font-size: 1.8rem;
   color: #0f172a;
   text-align: center;
-  margin-top: 8px;
-  line-height: 1.1;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  padding: 0 4px;
+  margin-top: 16px;
+  line-height: 1.2;
 }
 
-/* --------------------------------------------------------------------------
-   TRUE 3D TWO-SIDED PAGE TURN ENGINE
-   -------------------------------------------------------------------------- */
-.scrapbook-flipping-sheet {
+.lightbox-close-btn {
   position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 50%;
-  height: 100%;
-  transform-style: preserve-3d;
-  z-index: 100;
-  pointer-events: none;
-}
-
-/* Forward Flip (Turning from Right to Left) */
-.flip-forward {
-  right: 0;
-  transform-origin: left center;
-  animation: turnPageForward 0.95s cubic-bezier(0.42, 0.0, 0.2, 1.0) forwards;
-}
-
-/* Backward Flip (Turning from Left to Right) */
-.flip-backward {
-  left: 0;
-  transform-origin: right center;
-  animation: turnPageBackward 0.95s cubic-bezier(0.42, 0.0, 0.2, 1.0) forwards;
-}
-
-@keyframes turnPageForward {
-  0% {
-    transform: rotateY(0deg) translateZ(0px);
-    box-shadow: 0 0 0 rgba(0,0,0,0);
-  }
-  40% {
-    transform: rotateY(-80deg) translateZ(45px);
-    box-shadow: -20px 25px 50px rgba(0,0,0,0.35);
-  }
-  100% {
-    transform: rotateY(-180deg) translateZ(0px);
-    box-shadow: 0 0 0 rgba(0,0,0,0);
-  }
-}
-
-@keyframes turnPageBackward {
-  0% {
-    transform: rotateY(0deg) translateZ(0px);
-    box-shadow: 0 0 0 rgba(0,0,0,0);
-  }
-  40% {
-    transform: rotateY(80deg) translateZ(45px);
-    box-shadow: 20px 25px 50px rgba(0,0,0,0.35);
-  }
-  100% {
-    transform: rotateY(180deg) translateZ(0px);
-    box-shadow: 0 0 0 rgba(0,0,0,0);
-  }
-}
-
-/* Leaf Front & Back Faces */
-.sheet-face {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
-  overflow: hidden;
-  background-color: var(--scrapbook-paper-bg);
-}
-
-.sheet-face-front {
-  transform: rotateY(0deg);
-  z-index: 2;
-}
-
-.sheet-face-back {
-  transform: rotateY(180deg);
-  z-index: 1;
-}
-
-/* Moving Lighting & Shadow Overlays */
-.sheet-lighting-front {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(to right, rgba(0,0,0,0.3) 0%, rgba(0,0,0,0.05) 50%, rgba(255,255,255,0.2) 100%);
-  pointer-events: none;
-  animation: frontShadow 0.95s ease-in-out forwards;
-}
-
-.sheet-lighting-back {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(to left, rgba(0,0,0,0.3) 0%, rgba(0,0,0,0.05) 50%, rgba(255,255,255,0.2) 100%);
-  pointer-events: none;
-  animation: backShadow 0.95s ease-in-out forwards;
-}
-
-@keyframes frontShadow {
-  0% { opacity: 0; }
-  50% { opacity: 0.65; }
-  100% { opacity: 0; }
-}
-
-@keyframes backShadow {
-  0% { opacity: 0; }
-  50% { opacity: 0.65; }
-  100% { opacity: 0; }
-}
-
-/* --------------------------------------------------------------------------
-   Interactive Corner Peel Tabs
-   -------------------------------------------------------------------------- */
-.page-peel-trigger {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 70px;
+  top: -16px;
+  right: -16px;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: #ffffff;
+  color: #0f172a;
+  border: none;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
   cursor: pointer;
-  z-index: 30;
-  display: flex;
-  align-items: center;
-  opacity: 0.15;
-  transition: opacity 0.25s ease, background 0.25s ease;
+  transition: transform 0.2s ease;
 }
 
-.page-peel-trigger:hover {
-  opacity: 1;
-}
-
-.peel-left {
-  left: 0;
-  justify-content: flex-start;
-  padding-left: 12px;
-  background: linear-gradient(to right, rgba(245, 158, 11, 0.15) 0%, transparent 100%);
-}
-
-.peel-right {
-  right: 0;
-  justify-content: flex-end;
-  padding-right: 12px;
-  background: linear-gradient(to left, rgba(245, 158, 11, 0.15) 0%, transparent 100%);
-}
-
-.peel-indicator-tab {
-  background: rgba(15, 23, 42, 0.85);
-  color: #fde68a;
-  border: 1px solid rgba(245, 158, 11, 0.4);
-  padding: 8px 14px;
-  border-radius: 20px;
-  font-size: 0.82rem;
-  font-weight: 800;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
-  backdrop-filter: blur(8px);
-  display: flex;
-  align-items: center;
-  gap: 5px;
-}
-
-/* --------------------------------------------------------------------------
-   Mobile Responsiveness (< 860px)
-   -------------------------------------------------------------------------- */
-@media (max-width: 860px) {
-  .scrapbook-spread-container {
-    grid-template-columns: 1fr;
-    min-height: auto;
-  }
-
-  .scrapbook-center-spine,
-  .scrapbook-spine-rings,
-  .scrapbook-flipping-sheet {
-    display: none;
-  }
-
-  .scrapbook-page-left,
-  .scrapbook-page-right {
-    border: none;
-    padding: 1.5rem 1.25rem;
-  }
-
-  .scrapbook-book-shell {
-    padding: 10px;
-  }
+.lightbox-close-btn:hover {
+  transform: scale(1.15);
 }
