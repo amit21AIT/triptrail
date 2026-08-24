@@ -110,7 +110,41 @@ export function findTripForSharing(tripIdOrSlug: string, currentUserId?: string)
   );
   if (foundPublic) return foundPublic;
 
-  // 3. Fallback: Check demo trips
+  // 3. Check guest trips
+  const guestTrips = getSavedTrips('guest');
+  const foundGuest = guestTrips.find(t =>
+    t.id === normalized ||
+    t.shareSlug === normalized ||
+    t.memoriesShareSlug === normalized ||
+    t.shareCode === normalized
+  );
+  if (foundGuest) return foundGuest;
+
+  // 4. Scan all local storage trip buckets on this machine
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (key && (key.startsWith('roamcanvas_user_trips_') || key === 'roamcanvas_guest_trips')) {
+        const data = localStorage.getItem(key);
+        if (data) {
+          const list: Trip[] = JSON.parse(data);
+          if (Array.isArray(list)) {
+            const match = list.find(t =>
+              t.id === normalized ||
+              t.shareSlug === normalized ||
+              t.memoriesShareSlug === normalized ||
+              t.shareCode === normalized
+            );
+            if (match) return match;
+          }
+        }
+      }
+    }
+  } catch {
+    // Ignore
+  }
+
+  // 5. Fallback: Check demo trips
   const foundDemo = (DEMO_USER_TRIPS as Trip[]).find(t =>
     t.id === normalized ||
     t.shareSlug === normalized ||
@@ -233,8 +267,8 @@ export function canViewItinerary(trip: Trip, viewerUserId?: string): boolean {
   if (viewerUserId && trip.userId && viewerUserId === trip.userId) {
     return true;
   }
-  // Publicly accessible if marked isItineraryPublic
-  return Boolean(trip.isItineraryPublic);
+  // Publicly accessible if marked isItineraryPublic or has shareSlug
+  return Boolean(trip.isItineraryPublic || trip.publishToCommunity || trip.shareSlug);
 }
 
 /**
@@ -245,8 +279,8 @@ export function canViewMemories(trip: Trip, viewerUserId?: string): boolean {
   if (viewerUserId && trip.userId && viewerUserId === trip.userId) {
     return true;
   }
-  // Publicly accessible if marked isMemoriesPublic
-  return Boolean(trip.isMemoriesPublic);
+  // Publicly accessible if marked isMemoriesPublic or has memoriesShareSlug
+  return Boolean(trip.isMemoriesPublic || trip.publishToCommunity || trip.memoriesShareSlug);
 }
 
 /**
