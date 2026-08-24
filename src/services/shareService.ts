@@ -3,6 +3,7 @@ import type { User } from '../types/auth';
 import { getSavedTrips, saveTrip } from './storage';
 import { DEMO_USER_TRIPS } from './destinationsData';
 import { api } from './apiClient';
+import { getCurrentUser } from './auth';
 
 const PUBLIC_TRIPS_STORAGE_KEY = 'roamcanvas_shared_community_trips';
 const USER_LIKES_PREFIX = 'roamcanvas_user_likes_';
@@ -338,30 +339,56 @@ export function toggleTripLike(tripId: string, userId: string = 'guest'): { isLi
 }
 
 /**
- * "Adopt / Copy Trip to My Workspace"
- * Clones a shared trip into the active user's workspace as a new editable draft.
+ * "Clone trip to Workspace"
+ * Clones a shared trip into the active user's workspace as a completely new, distinct draft trip.
  */
 export function cloneTripToWorkspace(trip: Trip, targetUserId?: string): Trip {
-  const clonedId = `trip_adopted_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`;
-  
+  const clonedId = `trip_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+  const currentUser = getCurrentUser();
+  const effectiveUserId = targetUserId || currentUser?.id || 'guest';
+
+  // Deep clone days and regenerate unique IDs for every activity
+  const clonedDays = trip.days.map((day, dIdx) => ({
+    ...day,
+    activities: (day.activities || []).map((act, aIdx) => ({
+      ...act,
+      id: `act_${Date.now()}_${dIdx}_${aIdx}_${Math.random().toString(36).slice(2, 6)}`
+    }))
+  }));
+
+  // Deep clone expenses if any and regenerate unique IDs
+  const clonedExpenses = (trip.expenses || []).map((exp, eIdx) => ({
+    ...exp,
+    id: `exp_${Date.now()}_${eIdx}_${Math.random().toString(36).slice(2, 6)}`
+  }));
+
   const clonedTrip: Trip = {
     ...trip,
     id: clonedId,
-    userId: targetUserId,
-    title: `${trip.destination} (${trip.creatorName ? `via ${trip.creatorName.split(' ')[0]}` : 'Adopted'})`,
-    status: 'draft',
+    userId: effectiveUserId,
+    title: trip.title || `${trip.destination} Itinerary`,
+    status: 'draft', // Always created as a new draft trip
     isItineraryPublic: false,
     isMemoriesPublic: false,
     publishToCommunity: false,
+    shareSlug: undefined,
+    memoriesShareSlug: undefined,
     shareCode: undefined,
     likesCount: 0,
     clonesCount: 0,
+    creatorName: currentUser?.name || currentUser?.username || undefined,
+    creatorAvatar: currentUser?.avatarUrl || undefined,
+    creatorBio: currentUser?.bio || undefined,
+    creatorHomeCountry: currentUser?.homeCountry || undefined,
+    days: clonedDays,
+    expenses: clonedExpenses,
+    memories: [], // Clean slate for new user's personal memories & photos
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString()
   };
 
-  // Save to target user's storage
-  saveTrip(clonedTrip, targetUserId);
+  // Save to target user's storage and sync to backend API
+  saveTrip(clonedTrip, effectiveUserId);
 
   // Increment clonesCount on original in public registry
   const publicTrips = getPublicTrips();
