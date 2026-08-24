@@ -182,30 +182,32 @@ export const SharedMemoriesPage: React.FC = () => {
         onOpenProfile={() => setIsProfileModalOpen(true)}
       />
 
-      <main className="main-content">
-        {/* Creator Showcase Banner */}
-        <ShareCreatorBanner
-          trip={activeTrip}
-          currentMode="memories"
-          onSwitchMode={(mode) => {
-            if (mode === 'itinerary') {
-              navigate(`/share/itinerary/${activeTrip.shareSlug || activeTrip.id}`);
-            }
-          }}
-          onNavigateHome={() => navigate('/')}
-          onOpenShareModal={() => setIsShareModalOpen(true)}
-        />
+      <main className="main-content shared-public-page">
+        <div className="shared-public-container">
+          {/* Creator Showcase Banner */}
+          <ShareCreatorBanner
+            trip={activeTrip}
+            currentMode="memories"
+            onSwitchMode={(mode) => {
+              if (mode === 'itinerary') {
+                navigate(`/share/itinerary/${activeTrip.shareSlug || activeTrip.id}`);
+              }
+            }}
+            onNavigateHome={() => navigate('/')}
+            onOpenShareModal={() => setIsShareModalOpen(true)}
+          />
 
-        {/* Full Polaroid Scrapbook Memories View */}
-        <TripMemoriesView
-          trip={activeTrip}
-          hideHeaderToolbar={true}
-          onUpdateTrip={handleUpdateTrip}
-          onNavigatePlanner={isOwner ? () => navigate(`/plan/${activeTrip.id}`) : undefined}
-          onNavigateLanding={() => navigate('/')}
-          onPrintMemories={handlePrint}
-          onOpenShareModal={() => setIsShareModalOpen(true)}
-        />
+          {/* Full Polaroid Scrapbook Memories View */}
+          <TripMemoriesView
+            trip={activeTrip}
+            hideHeaderToolbar={true}
+            onUpdateTrip={handleUpdateTrip}
+            onNavigatePlanner={isOwner ? () => navigate(`/plan/${activeTrip.id}`) : undefined}
+            onNavigateLanding={() => navigate('/')}
+            onPrintMemories={handlePrint}
+            onOpenShareModal={() => setIsShareModalOpen(true)}
+          />
+        </div>
       </main>
 
       {/* Share & Privacy Studio Modal */}

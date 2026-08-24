@@ -9039,10 +9039,30 @@ select.input-field option,
 }
 
 /* ==========================================================================
-   Creator Flaunt Banner on Shared Pages
+   Shared Public Experience Container (Itinerary & Memories)
    ========================================================================== */
-.share-creator-banner {
-  margin-bottom: 1.75rem;
+.shared-public-page {
+  padding: 0 !important;
+  width: 100%;
+}
+
+.shared-public-container {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 2rem 1.5rem 6rem;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.shared-public-container .itinerary-view-container,
+.shared-public-container .trip-memories-container {
+  max-width: 100% !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+
+.shared-public-container .share-creator-banner {
+  margin-bottom: 2rem;
 }
 
 .share-banner-topbar {

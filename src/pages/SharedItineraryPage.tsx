@@ -182,30 +182,32 @@ export const SharedItineraryPage: React.FC = () => {
         onOpenProfile={() => setIsProfileModalOpen(true)}
       />
 
-      <main className="main-content">
-        {/* Creator Flaunt Showcase Top Banner */}
-        <ShareCreatorBanner
-          trip={activeTrip}
-          currentMode="itinerary"
-          onSwitchMode={(mode) => {
-            if (mode === 'memories') {
-              navigate(`/share/memories/${activeTrip.memoriesShareSlug || activeTrip.shareSlug || activeTrip.id}`);
-            }
-          }}
-          onNavigateHome={() => navigate('/')}
-          onOpenShareModal={() => setIsShareModalOpen(true)}
-        />
+      <main className="main-content shared-public-page">
+        <div className="shared-public-container">
+          {/* Creator Flaunt Showcase Top Banner */}
+          <ShareCreatorBanner
+            trip={activeTrip}
+            currentMode="itinerary"
+            onSwitchMode={(mode) => {
+              if (mode === 'memories') {
+                navigate(`/share/memories/${activeTrip.memoriesShareSlug || activeTrip.shareSlug || activeTrip.id}`);
+              }
+            }}
+            onNavigateHome={() => navigate('/')}
+            onOpenShareModal={() => setIsShareModalOpen(true)}
+          />
 
-        {/* Full Lookbook Magazine View */}
-        <ItineraryView
-          trip={activeTrip}
-          hideHeaderToolbar={true}
-          onEditTrip={isOwner ? () => navigate(`/plan/${activeTrip.id}`) : undefined}
-          onViewMemories={() => navigate(`/share/memories/${activeTrip.memoriesShareSlug || activeTrip.shareSlug || activeTrip.id}`)}
-          onNavigateLanding={() => navigate('/')}
-          onPrint={handlePrint}
-          onOpenShareModal={() => setIsShareModalOpen(true)}
-        />
+          {/* Full Lookbook Magazine View */}
+          <ItineraryView
+            trip={activeTrip}
+            hideHeaderToolbar={true}
+            onEditTrip={isOwner ? () => navigate(`/plan/${activeTrip.id}`) : undefined}
+            onViewMemories={() => navigate(`/share/memories/${activeTrip.memoriesShareSlug || activeTrip.shareSlug || activeTrip.id}`)}
+            onNavigateLanding={() => navigate('/')}
+            onPrint={handlePrint}
+            onOpenShareModal={() => setIsShareModalOpen(true)}
+          />
+        </div>
       </main>
 
       {/* Share & Privacy Studio Modal */}
