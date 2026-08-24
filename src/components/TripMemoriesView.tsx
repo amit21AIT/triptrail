@@ -44,18 +44,20 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
   const [quickCaption, setQuickCaption] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Initialize day memories
-  const memories: DayMemory[] = trip.memories || trip.days.map(d => ({
-    dayNumber: d.dayNumber,
-    photos: d.activities.filter(a => !!a.photoUrl).slice(0, 4).map((a, i) => ({
-      id: `p-${d.dayNumber}-${i}`,
-      url: a.photoUrl || '',
-      caption: a.name
-    })),
-    highlightStory: `Magical day exploring ${d.title}`,
-    favoriteMoment: d.activities[0]?.name || 'Sunset walk',
-    moodEmoji: '✨'
-  }));
+  // Initialize day memories strictly with photos explicitly added by the user (no prefetching)
+  const memories: DayMemory[] = trip.days.map(d => {
+    const existing = trip.memories?.find(m => m.dayNumber === d.dayNumber);
+    if (existing) {
+      return existing;
+    }
+    return {
+      dayNumber: d.dayNumber,
+      photos: [], // Only photos explicitly uploaded or added by the user
+      highlightStory: '',
+      favoriteMoment: '',
+      moodEmoji: '✨'
+    };
+  });
 
   const handleUpdateDayMemory = (dayNum: number, updates: Partial<DayMemory>) => {
     const updatedMemories = memories.map(m => {
