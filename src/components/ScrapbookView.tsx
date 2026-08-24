@@ -310,7 +310,7 @@ export const ScrapbookView: React.FC<ScrapbookViewProps> = ({
                   ) : leftPhotos.length === 1 ? (
                     <div
                       className="scrapbook-polaroid"
-                      style={{ transform: 'rotate(-2deg)', maxWidth: '240px' }}
+                      style={{ transform: 'rotate(-2deg)', maxWidth: '180px' }}
                       onClick={() => setSelectedPhoto(leftPhotos[0])}
                       title="Click to zoom in"
                     >
@@ -337,7 +337,7 @@ export const ScrapbookView: React.FC<ScrapbookViewProps> = ({
                           <div
                             key={photo.id}
                             className="scrapbook-polaroid polaroid-compact"
-                            style={{ transform: `rotate(${rot})`, maxWidth: '100%' }}
+                            style={{ transform: `rotate(${rot})` }}
                             onClick={() => setSelectedPhoto(photo)}
                             title="Click to zoom in"
                           >
@@ -406,7 +406,7 @@ export const ScrapbookView: React.FC<ScrapbookViewProps> = ({
                   ) : rightPhotos.length === 1 ? (
                     <div
                       className="scrapbook-polaroid"
-                      style={{ transform: 'rotate(2deg)', maxWidth: '240px' }}
+                      style={{ transform: 'rotate(2deg)', maxWidth: '180px' }}
                       onClick={() => setSelectedPhoto(rightPhotos[0])}
                       title="Click to zoom in"
                     >
@@ -433,7 +433,7 @@ export const ScrapbookView: React.FC<ScrapbookViewProps> = ({
                           <div
                             key={photo.id}
                             className="scrapbook-polaroid polaroid-compact"
-                            style={{ transform: `rotate(${rot})`, maxWidth: '100%' }}
+                            style={{ transform: `rotate(${rot})` }}
                             onClick={() => setSelectedPhoto(photo)}
                             title="Click to zoom in"
                           >
@@ -464,7 +464,7 @@ export const ScrapbookView: React.FC<ScrapbookViewProps> = ({
                           <div
                             key={photo.id}
                             className="scrapbook-polaroid polaroid-compact"
-                            style={{ transform: `rotate(${rot})`, maxWidth: '100%' }}
+                            style={{ transform: `rotate(${rot})` }}
                             onClick={() => setSelectedPhoto(photo)}
                             title="Click to zoom in"
                           >

@@ -92,34 +92,62 @@ export const MemoriesPage: React.FC = () => {
         onOpenProfile={() => setIsProfileModalOpen(true)}
       />
 
-      <main className="main-content">
+      <main className="main-content" style={{ paddingTop: '2rem' }}>
         {/* Scrapbook Mode Switcher (Studio Editor vs 3D Animated Physical Preview) */}
-        <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '1.5rem' }}>
+        <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '2.25rem' }}>
           <div style={{
             display: 'inline-flex',
-            background: 'var(--bg-surface-elevated)',
-            padding: '4px',
+            background: 'rgba(15, 23, 42, 0.85)',
+            padding: '5px',
             borderRadius: '9999px',
-            border: '1px solid var(--border-subtle)',
-            gap: '4px',
-            boxShadow: '0 4px 14px rgba(0, 0, 0, 0.25)'
+            border: '1px solid rgba(255, 255, 255, 0.14)',
+            gap: '6px',
+            boxShadow: '0 10px 28px rgba(0, 0, 0, 0.45)',
+            backdropFilter: 'blur(16px)',
+            WebkitBackdropFilter: 'blur(16px)'
           }}>
             <button
               type="button"
-              className={`btn btn-sm ${!scrapbookPreview ? 'btn-primary' : 'btn-ghost'}`}
               onClick={() => setScrapbookPreview(false)}
-              style={{ borderRadius: '9999px', padding: '6px 16px' }}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '8px',
+                borderRadius: '9999px',
+                padding: '8px 20px',
+                fontSize: '0.88rem',
+                fontWeight: !scrapbookPreview ? 800 : 600,
+                border: 'none',
+                cursor: 'pointer',
+                transition: 'all 0.25s ease',
+                background: !scrapbookPreview ? 'linear-gradient(135deg, #ff4b4b 0%, #ff7643 100%)' : 'transparent',
+                color: !scrapbookPreview ? '#ffffff' : '#94a3b8',
+                boxShadow: !scrapbookPreview ? '0 4px 14px rgba(255, 75, 75, 0.35)' : 'none'
+              }}
             >
-              <Edit3 size={14} />
+              <Edit3 size={15} />
               <span>Scrapbook Studio (Upload & Edit)</span>
             </button>
             <button
               type="button"
-              className={`btn btn-sm ${scrapbookPreview ? 'btn-primary' : 'btn-ghost'}`}
               onClick={() => setScrapbookPreview(true)}
-              style={{ borderRadius: '9999px', padding: '6px 16px' }}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '8px',
+                borderRadius: '9999px',
+                padding: '8px 20px',
+                fontSize: '0.88rem',
+                fontWeight: scrapbookPreview ? 800 : 600,
+                border: 'none',
+                cursor: 'pointer',
+                transition: 'all 0.25s ease',
+                background: scrapbookPreview ? 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)' : 'transparent',
+                color: scrapbookPreview ? '#0f172a' : '#94a3b8',
+                boxShadow: scrapbookPreview ? '0 4px 14px rgba(245, 158, 11, 0.35)' : 'none'
+              }}
             >
-              <BookOpen size={14} />
+              <BookOpen size={15} />
               <span>3D Animated Scrapbook Preview ✨</span>
             </button>
           </div>
