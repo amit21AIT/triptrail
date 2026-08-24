@@ -11,9 +11,16 @@ import {
   ShieldCheck,
   AlertCircle
 } from 'lucide-react';
-import { registerUser, authenticateUser, validatePasswordStrength, getOrCreateDemoAccount } from '../services/auth';
+import {
+  registerUser,
+  authenticateUser,
+  sendRegistrationOtp,
+  validatePasswordStrength,
+  getOrCreateDemoAccount
+} from '../services/auth';
 import type { User } from '../types/auth';
 import { useToast } from './Toast';
+import { EmailOtpVerification } from './auth/EmailOtpVerification';
 
 interface AuthModalProps {
   isOpen: boolean;
@@ -29,6 +36,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   onClose
 }) => {
   const [mode, setMode] = useState<'signin' | 'signup'>(initialMode);
+  const [signupStep, setSignupStep] = useState<'form' | 'otp'>('form');
+  const [devOtpHint, setDevOtpHint] = useState<string | null>(null);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -46,30 +55,84 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError(null);
-    setIsLoading(true);
 
-    try {
-      if (mode === 'signup') {
-        const { user } = await registerUser({
-          name,
-          email,
-          password,
-          confirmPassword
-        });
-        toast.success(`Welcome to TripTrail, ${user.name}! Your account is ready.`, 'Account Created');
-        onSuccess(user);
-      } else {
+    if (mode === 'signup') {
+      if (!name.trim()) {
+        setFormError('Please enter your full name');
+        return;
+      }
+      if (!email.trim()) {
+        setFormError('Please enter your email address');
+        return;
+      }
+      if (!passwordValidation.isValid) {
+        setFormError(passwordValidation.errors[0]);
+        return;
+      }
+      if (password !== confirmPassword) {
+        setFormError('Passwords do not match');
+        return;
+      }
+
+      setIsLoading(true);
+      try {
+        const res = await sendRegistrationOtp(email, name);
+        setDevOtpHint(res.devOtp || null);
+        setSignupStep('otp');
+        toast.info(`Verification code sent to ${email}`, 'Verify Your Email');
+      } catch (err: any) {
+        setFormError(err.message || 'Failed to send verification code. Please check your email.');
+      } finally {
+        setIsLoading(false);
+      }
+    } else {
+      setIsLoading(true);
+      try {
         const { user } = await authenticateUser({
           email,
           password
         });
         toast.success(`Welcome back, ${user.name}!`, 'Signed In');
         onSuccess(user);
+      } catch (err: any) {
+        setFormError(err.message || 'Authentication failed. Please check your credentials.');
+      } finally {
+        setIsLoading(false);
       }
+    }
+  };
+
+  const handleVerifyAndRegister = async (otpCode: string) => {
+    setFormError(null);
+    setIsLoading(true);
+
+    try {
+      const { user } = await registerUser({
+        name,
+        email,
+        password,
+        confirmPassword,
+        otp: otpCode,
+        homeCountry: 'IN'
+      });
+      toast.success(`Welcome to TripTrail, ${user.name}! Your account is ready.`, 'Account Created');
+      onSuccess(user);
     } catch (err: any) {
-      setFormError(err.message || 'Authentication failed. Please check your credentials.');
+      setFormError(err.message || 'Verification failed. Please check the code and try again.');
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const handleResendOtp = async () => {
+    setFormError(null);
+    try {
+      const res = await sendRegistrationOtp(email, name);
+      setDevOtpHint(res.devOtp || null);
+      toast.success(`A fresh 6-digit code was sent to ${email}`, 'Code Resent');
+    } catch (err: any) {
+      setFormError(err.message || 'Failed to resend code.');
+      throw err;
     }
   };
 
@@ -119,193 +182,214 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               : 'Save trips securely, upload daywise memories, and access from anywhere.'}
           </p>
 
-          {/* Mode Switcher Tabs */}
-          <div style={{
-            display: 'flex',
-            gap: '0.35rem',
-            background: 'var(--bg-surface-elevated)',
-            padding: '0.25rem',
-            borderRadius: 'var(--radius-full)',
-            marginTop: '1.25rem',
-            border: '1px solid var(--border-subtle)'
-          }}>
-            <button
-              type="button"
-              className={`btn btn-sm ${mode === 'signin' ? 'btn-primary' : 'btn-secondary'}`}
-              style={{ flex: 1, borderRadius: 'var(--radius-full)' }}
-              onClick={() => { setMode('signin'); setFormError(null); }}
-            >
-              Sign In
-            </button>
-            <button
-              type="button"
-              className={`btn btn-sm ${mode === 'signup' ? 'btn-primary' : 'btn-secondary'}`}
-              style={{ flex: 1, borderRadius: 'var(--radius-full)' }}
-              onClick={() => { setMode('signup'); setFormError(null); }}
-            >
-              Create Account
-            </button>
-          </div>
-        </div>
-
-        {/* Form Body */}
-        <form onSubmit={handleSubmit} style={{ padding: '1.75rem 2rem' }}>
-          {formError && (
+          {/* Mode Switcher Tabs (Only shown when not in OTP step) */}
+          {signupStep !== 'otp' && (
             <div style={{
               display: 'flex',
-              alignItems: 'center',
-              gap: '0.6rem',
-              background: 'rgba(244, 63, 94, 0.12)',
-              border: '1px solid rgba(244, 63, 94, 0.35)',
-              borderRadius: 'var(--radius-md)',
-              padding: '0.75rem 1rem',
-              marginBottom: '1.25rem',
-              color: '#f43f5e',
-              fontSize: '0.85rem'
+              gap: '0.35rem',
+              background: 'var(--bg-surface-elevated)',
+              padding: '0.25rem',
+              borderRadius: 'var(--radius-full)',
+              marginTop: '1.25rem',
+              border: '1px solid var(--border-subtle)'
             }}>
-              <AlertCircle size={16} style={{ flexShrink: 0 }} />
-              <span>{formError}</span>
+              <button
+                type="button"
+                className={`btn btn-sm ${mode === 'signin' ? 'btn-primary' : 'btn-secondary'}`}
+                style={{ flex: 1, borderRadius: 'var(--radius-full)' }}
+                onClick={() => { setMode('signin'); setSignupStep('form'); setFormError(null); }}
+              >
+                Sign In
+              </button>
+              <button
+                type="button"
+                className={`btn btn-sm ${mode === 'signup' ? 'btn-primary' : 'btn-secondary'}`}
+                style={{ flex: 1, borderRadius: 'var(--radius-full)' }}
+                onClick={() => { setMode('signup'); setSignupStep('form'); setFormError(null); }}
+              >
+                Create Account
+              </button>
             </div>
           )}
+        </div>
 
-          {/* Full Name (Sign Up only) */}
-          {mode === 'signup' && (
+        {/* Modal Body: OTP Verification */}
+        {mode === 'signup' && signupStep === 'otp' ? (
+          <div style={{ padding: '1.75rem 2rem' }}>
+            <EmailOtpVerification
+              email={email}
+              name={name}
+              devOtp={devOtpHint}
+              isLoading={isLoading}
+              errorMessage={formError}
+              onVerify={handleVerifyAndRegister}
+              onResend={handleResendOtp}
+              onChangeEmail={() => {
+                setSignupStep('form');
+                setFormError(null);
+              }}
+            />
+          </div>
+        ) : (
+          /* Modal Body: Standard Form */
+          <form onSubmit={handleSubmit} style={{ padding: '1.75rem 2rem' }}>
+            {formError && (
+              <div style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.6rem',
+                background: 'rgba(244, 63, 94, 0.12)',
+                border: '1px solid rgba(244, 63, 94, 0.35)',
+                borderRadius: 'var(--radius-md)',
+                padding: '0.75rem 1rem',
+                marginBottom: '1.25rem',
+                color: '#f43f5e',
+                fontSize: '0.85rem'
+              }}>
+                <AlertCircle size={16} style={{ flexShrink: 0 }} />
+                <span>{formError}</span>
+              </div>
+            )}
+
+            {/* Full Name (Sign Up only) */}
+            {mode === 'signup' && (
+              <div className="form-group" style={{ marginBottom: '1.2rem' }}>
+                <label className="form-label">Full Name</label>
+                <div className="input-wrapper">
+                  <UserIcon className="input-icon" size={18} />
+                  <input
+                    type="text"
+                    className="input-field"
+                    placeholder="e.g. Alex Morgan"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    required
+                  />
+                </div>
+              </div>
+            )}
+
+            {/* Email */}
             <div className="form-group" style={{ marginBottom: '1.2rem' }}>
-              <label className="form-label">Full Name</label>
+              <label className="form-label">Email Address</label>
               <div className="input-wrapper">
-                <UserIcon className="input-icon" size={18} />
+                <Mail className="input-icon" size={18} />
                 <input
-                  type="text"
+                  type="email"
                   className="input-field"
-                  placeholder="e.g. Alex Morgan"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
+                  placeholder="name@example.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
                   required
                 />
               </div>
             </div>
-          )}
 
-          {/* Email */}
-          <div className="form-group" style={{ marginBottom: '1.2rem' }}>
-            <label className="form-label">Email Address</label>
-            <div className="input-wrapper">
-              <Mail className="input-icon" size={18} />
-              <input
-                type="email"
-                className="input-field"
-                placeholder="name@example.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-              />
-            </div>
-          </div>
-
-          {/* Password */}
-          <div className="form-group" style={{ marginBottom: '1.2rem' }}>
-            <label className="form-label">Password</label>
-            <div className="input-wrapper" style={{ position: 'relative' }}>
-              <Lock className="input-icon" size={18} />
-              <input
-                type={showPassword ? 'text' : 'password'}
-                className="input-field"
-                placeholder={mode === 'signup' ? 'Min 8 chars, 1 uppercase, 1 number' : 'Enter your password'}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-              />
-              <button
-                type="button"
-                style={{
-                  position: 'absolute',
-                  right: '1rem',
-                  background: 'transparent',
-                  border: 'none',
-                  color: 'var(--text-muted)',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center'
-                }}
-                onClick={() => setShowPassword(!showPassword)}
-                title={showPassword ? 'Hide password' : 'Show password'}
-              >
-                {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-              </button>
-            </div>
-
-            {/* Password Strength Meter (Sign Up only) */}
-            {mode === 'signup' && password.length > 0 && (
-              <div style={{ marginTop: '0.45rem' }}>
-                <div style={{ display: 'flex', gap: '4px', height: '4px', marginBottom: '0.35rem' }}>
-                  {[1, 2, 3, 4].map(step => (
-                    <div
-                      key={step}
-                      style={{
-                        flex: 1,
-                        borderRadius: '2px',
-                        background: passwordValidation.score >= step
-                          ? (step <= 1 ? '#f43f5e' : step <= 2 ? '#f59e0b' : step <= 3 ? '#38bdf8' : '#10b981')
-                          : 'var(--border-subtle)'
-                      }}
-                    />
-                  ))}
-                </div>
-                <div style={{ fontSize: '0.75rem', color: passwordValidation.isValid ? 'var(--accent-emerald)' : 'var(--text-muted)' }}>
-                  {passwordValidation.isValid ? '✓ Strong Password' : passwordValidation.errors[0]}
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Confirm Password (Sign Up only) */}
-          {mode === 'signup' && (
-            <div className="form-group" style={{ marginBottom: '1.5rem' }}>
-              <label className="form-label">Confirm Password</label>
-              <div className="input-wrapper">
+            {/* Password */}
+            <div className="form-group" style={{ marginBottom: '1.2rem' }}>
+              <label className="form-label">Password</label>
+              <div className="input-wrapper" style={{ position: 'relative' }}>
                 <Lock className="input-icon" size={18} />
                 <input
                   type={showPassword ? 'text' : 'password'}
                   className="input-field"
-                  placeholder="Repeat password"
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  placeholder={mode === 'signup' ? 'Min 8 chars, 1 uppercase, 1 number' : 'Enter your password'}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
                   required
                 />
+                <button
+                  type="button"
+                  style={{
+                    position: 'absolute',
+                    right: '1rem',
+                    background: 'transparent',
+                    border: 'none',
+                    color: 'var(--text-muted)',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center'
+                  }}
+                  onClick={() => setShowPassword(!showPassword)}
+                  title={showPassword ? 'Hide password' : 'Show password'}
+                >
+                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
               </div>
-              {confirmPassword.length > 0 && password !== confirmPassword && (
-                <span style={{ fontSize: '0.75rem', color: '#f43f5e', marginTop: '0.25rem' }}>
-                  Passwords do not match
-                </span>
+
+              {/* Password Strength Meter (Sign Up only) */}
+              {mode === 'signup' && password.length > 0 && (
+                <div style={{ marginTop: '0.45rem' }}>
+                  <div style={{ display: 'flex', gap: '4px', height: '4px', marginBottom: '0.35rem' }}>
+                    {[1, 2, 3, 4].map(step => (
+                      <div
+                        key={step}
+                        style={{
+                          flex: 1,
+                          borderRadius: '2px',
+                          background: passwordValidation.score >= step
+                            ? (step <= 1 ? '#f43f5e' : step <= 2 ? '#f59e0b' : step <= 3 ? '#38bdf8' : '#10b981')
+                            : 'var(--border-subtle)'
+                        }}
+                      />
+                    ))}
+                  </div>
+                  <div style={{ fontSize: '0.75rem', color: passwordValidation.isValid ? 'var(--accent-emerald)' : 'var(--text-muted)' }}>
+                    {passwordValidation.isValid ? '✓ Strong Password' : passwordValidation.errors[0]}
+                  </div>
+                </div>
               )}
             </div>
-          )}
 
-          {/* Submit Button */}
-          <button
-            type="submit"
-            className="btn btn-primary btn-lg"
-            style={{ width: '100%', marginBottom: '1.25rem' }}
-            disabled={isLoading}
-          >
-            <span>{isLoading ? 'Processing...' : mode === 'signin' ? 'Sign In' : 'Create Account'}</span>
-            <ArrowRight size={18} />
-          </button>
+            {/* Confirm Password (Sign Up only) */}
+            {mode === 'signup' && (
+              <div className="form-group" style={{ marginBottom: '1.5rem' }}>
+                <label className="form-label">Confirm Password</label>
+                <div className="input-wrapper">
+                  <Lock className="input-icon" size={18} />
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    className="input-field"
+                    placeholder="Repeat password"
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    required
+                  />
+                </div>
+                {confirmPassword.length > 0 && password !== confirmPassword && (
+                  <span style={{ fontSize: '0.75rem', color: '#f43f5e', marginTop: '0.25rem' }}>
+                    Passwords do not match
+                  </span>
+                )}
+              </div>
+            )}
 
-          {/* Quick 1-Click Demo Login Option */}
-          <div style={{ textAlign: 'center', borderTop: '1px solid var(--border-subtle)', paddingTop: '1.25rem' }}>
+            {/* Submit Button */}
             <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              style={{ width: '100%', fontSize: '0.85rem' }}
-              onClick={handleQuickDemoLogin}
+              type="submit"
+              className="btn btn-primary btn-lg"
+              style={{ width: '100%', marginBottom: '1.25rem' }}
               disabled={isLoading}
             >
-              <Sparkles size={14} color="#ff8b70" />
-              <span>1-Click Explore with Demo Profile</span>
+              <span>{isLoading ? 'Processing...' : mode === 'signin' ? 'Sign In' : 'Verify Email & Continue'}</span>
+              <ArrowRight size={18} />
             </button>
-          </div>
-        </form>
+
+            {/* Quick 1-Click Demo Login Option */}
+            <div style={{ textAlign: 'center', borderTop: '1px solid var(--border-subtle)', paddingTop: '1.25rem' }}>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                style={{ width: '100%', fontSize: '0.85rem' }}
+                onClick={handleQuickDemoLogin}
+                disabled={isLoading}
+              >
+                <Sparkles size={14} color="#ff8b70" />
+                <span>1-Click Explore with Demo Profile</span>
+              </button>
+            </div>
+          </form>
+        )}
       </div>
     </div>
   );

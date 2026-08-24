@@ -8,6 +8,7 @@ import { validatePasswordStrength } from '../services/auth';
 import { fetchGoogleUserInfo, getActiveGoogleClientId } from '../services/googleAuth';
 import { detectCountryFromTimezone } from '../services/timezoneUtils';
 import { NewUserProfileModal } from '../components/auth/NewUserProfileModal';
+import { EmailOtpVerification } from '../components/auth/EmailOtpVerification';
 import type { User } from '../types/auth';
 import { useToast } from '../components/Toast';
 import { TravelGraffitiBackground } from '../components/common/TravelGraffitiBackground';
@@ -35,11 +36,13 @@ import {
 export const AuthPage: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { isAuthenticated, currentUser, signIn, signUp, signInWithGoogle, signInWithDemo, updateProfile } = useAuth();
+  const { isAuthenticated, currentUser, signIn, signUp, sendOtp, signInWithGoogle, signInWithDemo, updateProfile } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const toast = useToast();
 
   const [authMode, setAuthMode] = useState<'signin' | 'signup'>('signin');
+  const [signupStep, setSignupStep] = useState<'form' | 'otp'>('form');
+  const [devOtpHint, setDevOtpHint] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -176,8 +179,23 @@ export const AuthPage: React.FC = () => {
     e.preventDefault();
     setErrorMessage(null);
 
+    if (!name.trim()) {
+      setErrorMessage('Please enter your full name');
+      return;
+    }
+
+    if (!email.trim()) {
+      setErrorMessage('Please enter your email address');
+      return;
+    }
+
     if (password !== confirmPassword) {
       setErrorMessage('Passwords do not match');
+      return;
+    }
+
+    if (!passValidation.isValid) {
+      setErrorMessage(passValidation.errors[0]);
       return;
     }
 
@@ -189,13 +207,31 @@ export const AuthPage: React.FC = () => {
     setIsSubmitting(true);
 
     try {
+      // Step 1: Send OTP to verify email (checks duplicates on backend and local storage)
+      const res = await sendOtp(email, name);
+      setDevOtpHint(res.devOtp || null);
+      setSignupStep('otp');
+      toast.info(`Verification code sent to ${email}`, 'Verify Your Email');
+    } catch (err: any) {
+      setErrorMessage(err?.message || 'Failed to send verification code. Please check your email.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleVerifyAndRegister = async (otpCode: string) => {
+    setErrorMessage(null);
+    setIsSubmitting(true);
+
+    try {
       const user = await signUp({
         name,
         email,
         phone,
         password,
         confirmPassword,
-        homeCountry
+        homeCountry,
+        otp: otpCode
       });
 
       // Prompt new user to confirm profile and upload photo
@@ -205,9 +241,21 @@ export const AuthPage: React.FC = () => {
         handleSuccessRedirect(user.name);
       }
     } catch (err: any) {
-      setErrorMessage(err?.message || 'Failed to create account.');
+      setErrorMessage(err?.message || 'Verification failed. Please check the code and try again.');
     } finally {
       setIsSubmitting(false);
+    }
+  };
+
+  const handleResendOtp = async () => {
+    setErrorMessage(null);
+    try {
+      const res = await sendOtp(email, name);
+      setDevOtpHint(res.devOtp || null);
+      toast.success(`A fresh 6-digit code was sent to ${email}`, 'Code Resent');
+    } catch (err: any) {
+      setErrorMessage(err?.message || 'Failed to resend code.');
+      throw err;
     }
   };
 
@@ -356,108 +404,136 @@ export const AuthPage: React.FC = () => {
               </div>
             )}
 
-            {/* Mode Switcher Tabs */}
-            <div className="auth-tabs">
-              <button
-                type="button"
-                className={`auth-tab-btn ${authMode === 'signin' ? 'active' : ''}`}
-                onClick={() => {
-                  setAuthMode('signin');
-                  setErrorMessage(null);
-                }}
-              >
-                Sign In
-              </button>
-              <button
-                type="button"
-                className={`auth-tab-btn ${authMode === 'signup' ? 'active' : ''}`}
-                onClick={() => {
-                  setAuthMode('signup');
-                  setErrorMessage(null);
-                }}
-              >
-                Create Account
-              </button>
-            </div>
-
-            <div className="auth-form-header">
-              <h2 className="auth-form-title">
-                {authMode === 'signin' ? 'Welcome Back!' : 'Start Your Adventure'}
-              </h2>
-              <p className="auth-form-desc">
-                {authMode === 'signin'
-                  ? 'Access your trips, personalized itineraries & scratch map.'
-                  : 'Join TripTrail and craft unforgettable DIY travel experiences.'}
-              </p>
-            </div>
-
-            {/* Error Alert */}
-            {errorMessage && (
-              <div className="auth-error-banner">
-                <AlertCircle size={16} />
-                <span>{errorMessage}</span>
+            {/* Mode Switcher Tabs (Only visible when not in OTP step) */}
+            {signupStep !== 'otp' && (
+              <div className="auth-tabs">
+                <button
+                  type="button"
+                  className={`auth-tab-btn ${authMode === 'signin' ? 'active' : ''}`}
+                  onClick={() => {
+                    setAuthMode('signin');
+                    setSignupStep('form');
+                    setErrorMessage(null);
+                  }}
+                >
+                  Sign In
+                </button>
+                <button
+                  type="button"
+                  className={`auth-tab-btn ${authMode === 'signup' ? 'active' : ''}`}
+                  onClick={() => {
+                    setAuthMode('signup');
+                    setSignupStep('form');
+                    setErrorMessage(null);
+                  }}
+                >
+                  Create Account
+                </button>
               </div>
             )}
 
-            {/* Google One-Click Button */}
-            <button
-              type="button"
-              className="google-sso-btn"
-              onClick={handleGoogleSignIn}
-              disabled={isSubmitting}
-            >
-              <svg width="18" height="18" viewBox="0 0 24 24">
-                <path
-                  fill="#4285F4"
-                  d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
-                />
-                <path
-                  fill="#34A853"
-                  d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-                />
-                <path
-                  fill="#FBBC05"
-                  d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"
-                />
-                <path
-                  fill="#EA4335"
-                  d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
-                />
-              </svg>
-              <span>Continue with Google</span>
-            </button>
-
-            {/* 1-Click Demo Access Button */}
-            <button
-              type="button"
-              className="demo-sso-btn"
-              onClick={handleDemoSignIn}
-              disabled={isSubmitting}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-                <img
-                  src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=100&q=80"
-                  alt="Elena Rostova"
-                  className="demo-btn-avatar"
-                />
-                <div style={{ textAlign: 'left' }}>
-                  <div style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-primary)' }}>
-                    ✨ Explore Demo as Elena Rostova
-                  </div>
-                  <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
-                    Instant access with 6 curated showcase trips & My Atlas
-                  </div>
-                </div>
+            {/* Header when not in OTP step */}
+            {signupStep !== 'otp' && (
+              <div className="auth-form-header">
+                <h2 className="auth-form-title">
+                  {authMode === 'signin' ? 'Welcome Back!' : 'Start Your Adventure'}
+                </h2>
+                <p className="auth-form-desc">
+                  {authMode === 'signin'
+                    ? 'Access your trips, personalized itineraries & scratch map.'
+                    : 'Join TripTrail and craft unforgettable DIY travel experiences.'}
+                </p>
               </div>
-              <ArrowRight size={15} color="var(--accent-sunset)" />
-            </button>
+            )}
 
-            <div className="auth-divider">
-              <span>or continue with email</span>
-            </div>
+            {/* Error Alert (when not in OTP view) */}
+            {errorMessage && signupStep !== 'otp' && (
+              <div className="auth-error-banner" style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem', alignItems: 'flex-start' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                  <AlertCircle size={16} style={{ flexShrink: 0 }} />
+                  <span>{errorMessage}</span>
+                </div>
+                {errorMessage.toLowerCase().includes('already exists') && (
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    style={{ marginTop: '0.35rem', alignSelf: 'flex-start', fontSize: '0.8rem', padding: '0.35rem 0.75rem' }}
+                    onClick={() => {
+                      setAuthMode('signin');
+                      setSignupStep('form');
+                      setErrorMessage(null);
+                    }}
+                  >
+                    Sign In to Existing Account →
+                  </button>
+                )}
+              </div>
+            )}
+
+            {/* SSO and Demo buttons only in 'form' view */}
+            {signupStep === 'form' && (
+              <>
+                {/* Google One-Click Button */}
+                <button
+                  type="button"
+                  className="google-sso-btn"
+                  onClick={handleGoogleSignIn}
+                  disabled={isSubmitting}
+                >
+                  <svg width="18" height="18" viewBox="0 0 24 24">
+                    <path
+                      fill="#4285F4"
+                      d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+                    />
+                    <path
+                      fill="#34A853"
+                      d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+                    />
+                    <path
+                      fill="#FBBC05"
+                      d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"
+                    />
+                    <path
+                      fill="#EA4335"
+                      d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
+                    />
+                  </svg>
+                  <span>Continue with Google</span>
+                </button>
+
+                {/* 1-Click Demo Access Button */}
+                <button
+                  type="button"
+                  className="demo-sso-btn"
+                  onClick={handleDemoSignIn}
+                  disabled={isSubmitting}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+                    <img
+                      src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=100&q=80"
+                      alt="Elena Rostova"
+                      className="demo-btn-avatar"
+                    />
+                    <div style={{ textAlign: 'left' }}>
+                      <div style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-primary)' }}>
+                        ✨ Explore Demo as Elena Rostova
+                      </div>
+                      <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>
+                        Instant access with 6 curated showcase trips & My Atlas
+                      </div>
+                    </div>
+                  </div>
+                  <ArrowRight size={15} color="var(--accent-sunset)" />
+                </button>
+
+                <div className="auth-divider">
+                  <span>or continue with email</span>
+                </div>
+              </>
+            )}
 
             {/* Sign In Form */}
-            {authMode === 'signin' && (
+            {authMode === 'signin' && signupStep === 'form' && (
               <form onSubmit={handleSignInSubmit} className="auth-form-fields">
                 <div className="form-group">
                   <label className="form-label">Email Address</label>
@@ -508,8 +584,8 @@ export const AuthPage: React.FC = () => {
               </form>
             )}
 
-            {/* Sign Up Form */}
-            {authMode === 'signup' && (
+            {/* Sign Up Form - Step 1 (Registration Details) */}
+            {authMode === 'signup' && signupStep === 'form' && (
               <form onSubmit={handleSignUpSubmit} className="auth-form-fields">
                 <div className="form-group">
                   <label className="form-label">Full Name</label>
@@ -662,10 +738,27 @@ export const AuthPage: React.FC = () => {
                   className="btn btn-primary auth-submit-btn"
                   disabled={isSubmitting}
                 >
-                  <span>Create Free Traveler Account</span>
+                  <span>{isSubmitting ? 'Sending Verification Code...' : 'Verify Email & Continue'}</span>
                   <ArrowRight size={16} />
                 </button>
               </form>
+            )}
+
+            {/* Sign Up Form - Step 2 (6-Digit Email OTP Verification) */}
+            {authMode === 'signup' && signupStep === 'otp' && (
+              <EmailOtpVerification
+                email={email}
+                name={name}
+                devOtp={devOtpHint}
+                isLoading={isSubmitting}
+                errorMessage={errorMessage}
+                onVerify={handleVerifyAndRegister}
+                onResend={handleResendOtp}
+                onChangeEmail={() => {
+                  setSignupStep('form');
+                  setErrorMessage(null);
+                }}
+              />
             )}
 
             <div className="auth-footer-notice">

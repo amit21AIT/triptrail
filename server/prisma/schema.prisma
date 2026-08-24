@@ -23,6 +23,8 @@ model User {
   preferredCurrency  String?          @default("INR (₹)")
   favoriteVibes      String?          @default("[]") // JSON string of vibes
   isProfileCompleted Boolean          @default(false)
+  isEmailVerified    Boolean          @default(false)
+  emailVerifiedAt    DateTime?
   createdAt          DateTime         @default(now())
   updatedAt          DateTime         @updatedAt
 
@@ -30,6 +32,16 @@ model User {
   visitedCountries   VisitedCountry[]
   feedbacks          Feedback[]
   aiLogs             AILog[]
+}
+
+model EmailOtp {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  otpHash   String
+  attempts  Int      @default(0)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 model Trip {

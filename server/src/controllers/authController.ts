@@ -6,12 +6,25 @@ import { z } from 'zod';
 import { prisma } from '../db.js';
 import { env } from '../config/env.js';
 
+import { sendOtpVerificationEmail } from '../services/emailService.js';
+
 const googleOAuthClient = new OAuth2Client();
+
+const sendOtpSchema = z.object({
+  email: z.string().email('Invalid email address'),
+  name: z.string().optional()
+});
+
+const verifyOtpSchema = z.object({
+  email: z.string().email('Invalid email address'),
+  otp: z.string().length(6, 'OTP must be exactly 6 digits')
+});
 
 const registerSchema = z.object({
   name: z.string().min(1, 'Name is required').max(100),
   email: z.string().email('Invalid email address'),
   password: z.string().min(8, 'Password must be at least 8 characters long'),
+  otp: z.string().min(6, '6-digit OTP code is required'),
   homeCountry: z.string().optional().default('IN'),
   phone: z.string().optional(),
   avatarUrl: z.string().optional(),
@@ -81,10 +94,117 @@ function sanitizeUser(user: any) {
   };
 }
 
+/**
+ * Send OTP endpoint
+ * 1. Checks if email is already registered (rejects duplicates).
+ * 2. Generates 6-digit OTP code with 10-minute expiry.
+ * 3. Sends OTP via transactional email service.
+ */
+export async function sendOtp(req: Request, res: Response): Promise<void> {
+  const body = sendOtpSchema.parse(req.body);
+  const cleanEmail = body.email.trim().toLowerCase();
+
+  // Prevent duplicate accounts
+  const existingUser = await prisma.user.findUnique({
+    where: { email: cleanEmail }
+  });
+
+  if (existingUser) {
+    res.status(400).json({
+      success: false,
+      error: 'An account with this email address already exists. Please sign in instead.'
+    });
+    return;
+  }
+
+  // Generate 6-digit OTP
+  const otpCode = Math.floor(100000 + Math.random() * 900000).toString();
+  const salt = await bcrypt.genSalt(10);
+  const otpHash = await bcrypt.hash(otpCode, salt);
+  const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
+
+  await prisma.emailOtp.upsert({
+    where: { email: cleanEmail },
+    update: {
+      otpHash,
+      attempts: 0,
+      expiresAt
+    },
+    create: {
+      email: cleanEmail,
+      otpHash,
+      attempts: 0,
+      expiresAt
+    }
+  });
+
+  const emailResult = await sendOtpVerificationEmail({
+    toEmail: cleanEmail,
+    otpCode,
+    recipientName: body.name
+  });
+
+  res.status(200).json({
+    success: true,
+    message: `Verification code sent to ${cleanEmail}`,
+    devOtp: emailResult.devMode ? otpCode : undefined
+  });
+}
+
+/**
+ * Verify OTP endpoint (standalone verification)
+ */
+export async function verifyOtp(req: Request, res: Response): Promise<void> {
+  const body = verifyOtpSchema.parse(req.body);
+  const cleanEmail = body.email.trim().toLowerCase();
+
+  const record = await prisma.emailOtp.findUnique({
+    where: { email: cleanEmail }
+  });
+
+  if (!record || record.expiresAt < new Date()) {
+    res.status(400).json({
+      success: false,
+      error: 'Verification code has expired or is invalid. Please request a new one.'
+    });
+    return;
+  }
+
+  if (record.attempts >= 5) {
+    res.status(400).json({
+      success: false,
+      error: 'Too many incorrect attempts. Please request a new verification code.'
+    });
+    return;
+  }
+
+  const isMatch = await bcrypt.compare(body.otp.trim(), record.otpHash);
+  if (!isMatch) {
+    await prisma.emailOtp.update({
+      where: { email: cleanEmail },
+      data: { attempts: { increment: 1 } }
+    });
+    res.status(400).json({
+      success: false,
+      error: 'Incorrect verification code. Please check your email and try again.'
+    });
+    return;
+  }
+
+  res.status(200).json({
+    success: true,
+    message: 'Email address successfully verified.'
+  });
+}
+
+/**
+ * Complete Registration with Verified OTP
+ */
 export async function register(req: Request, res: Response): Promise<void> {
   const body = registerSchema.parse(req.body);
   const cleanEmail = body.email.trim().toLowerCase();
 
+  // 1. Check duplicate user
   const existing = await prisma.user.findUnique({
     where: { email: cleanEmail }
   });
@@ -92,11 +212,46 @@ export async function register(req: Request, res: Response): Promise<void> {
   if (existing) {
     res.status(400).json({
       success: false,
-      error: 'An account with this email already exists'
+      error: 'An account with this email address already exists. Please sign in instead.'
     });
     return;
   }
 
+  // 2. Verify OTP
+  const otpRecord = await prisma.emailOtp.findUnique({
+    where: { email: cleanEmail }
+  });
+
+  if (!otpRecord || otpRecord.expiresAt < new Date()) {
+    res.status(400).json({
+      success: false,
+      error: 'Verification code has expired or was not found. Please request a new code.'
+    });
+    return;
+  }
+
+  if (otpRecord.attempts >= 5) {
+    res.status(400).json({
+      success: false,
+      error: 'Too many failed attempts. Please request a new verification code.'
+    });
+    return;
+  }
+
+  const isOtpValid = await bcrypt.compare(body.otp.trim(), otpRecord.otpHash);
+  if (!isOtpValid) {
+    await prisma.emailOtp.update({
+      where: { email: cleanEmail },
+      data: { attempts: { increment: 1 } }
+    });
+    res.status(400).json({
+      success: false,
+      error: 'Incorrect verification code. Please check your email and try again.'
+    });
+    return;
+  }
+
+  // 3. Create User Account
   const salt = await bcrypt.genSalt(12);
   const passwordHash = await bcrypt.hash(body.password, salt);
   const username = generateCleanUsername(body.name, cleanEmail);
@@ -114,9 +269,16 @@ export async function register(req: Request, res: Response): Promise<void> {
       phone: body.phone,
       avatarUrl: body.avatarUrl,
       bio: body.bio,
-      isProfileCompleted: false
+      isProfileCompleted: false,
+      isEmailVerified: true,
+      emailVerifiedAt: new Date()
     }
   });
+
+  // 4. Clean up used OTP
+  await prisma.emailOtp.delete({
+    where: { email: cleanEmail }
+  }).catch(() => {});
 
   const token = createToken(newUser);
 

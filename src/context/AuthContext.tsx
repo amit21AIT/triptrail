@@ -5,6 +5,8 @@ import {
   getActiveSession,
   authenticateUser,
   registerUser,
+  sendRegistrationOtp,
+  verifyRegistrationOtp,
   authenticateWithGoogle,
   getOrCreateDemoAccount,
   signOutUser,
@@ -18,6 +20,8 @@ interface AuthContextType {
   isLoading: boolean;
   signIn: (credentials: AuthCredentials) => Promise<User>;
   signUp: (data: SignUpData) => Promise<User>;
+  sendOtp: (email: string, name?: string) => Promise<{ success: boolean; devOtp?: string; message: string }>;
+  verifyOtp: (email: string, otp: string) => Promise<boolean>;
   signInWithGoogle: (googleUserData?: { email?: string; name?: string; avatarUrl?: string; homeCountry?: string }) => Promise<User>;
   signInWithDemo: () => Promise<User>;
   signOut: () => void;
@@ -65,6 +69,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } finally {
       setIsLoading(false);
     }
+  }, []);
+
+  const sendOtp = useCallback(async (email: string, name?: string) => {
+    return sendRegistrationOtp(email, name);
+  }, []);
+
+  const verifyOtp = useCallback(async (email: string, otp: string) => {
+    return verifyRegistrationOtp(email, otp);
   }, []);
 
   const signInWithGoogle = useCallback(async (googleUserData?: {
@@ -118,6 +130,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isLoading,
         signIn,
         signUp,
+        sendOtp,
+        verifyOtp,
         signInWithGoogle,
         signInWithDemo,
         signOut,

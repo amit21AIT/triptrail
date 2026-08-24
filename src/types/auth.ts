@@ -12,6 +12,8 @@ export interface User {
   preferredCurrency?: string;
   favoriteVibes?: string[];
   isProfileCompleted?: boolean;
+  isEmailVerified?: boolean;
+  emailVerifiedAt?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -32,6 +34,7 @@ export interface SignUpData {
   email: string;
   password: string;
   confirmPassword: string;
+  otp?: string;
   homeCountry?: string; // Optional in interface, defaulted via timezone
   phone?: string;       // Optional
   avatarUrl?: string;
