@@ -127,9 +127,9 @@ export const MemoriesPage: React.FC = () => {
           </div>
 
           <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', alignItems: 'center' }}>
-            {/* 3D Animated Preview / Memories Studio Toggle - Outline Form */}
+            {/* 3D Animated Preview / Memories Studio Toggle - Orange Outline Form */}
             <button
-              className="btn btn-secondary btn-sm"
+              className="btn btn-sm btn-orange-outline"
               onClick={() => setScrapbookPreview(!scrapbookPreview)}
               style={{
                 display: 'inline-flex',
