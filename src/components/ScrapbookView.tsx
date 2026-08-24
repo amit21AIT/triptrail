@@ -21,6 +21,190 @@ interface ScrapbookViewProps {
   onCloneTrip?: () => void;
 }
 
+/* ==========================================================================
+   DESK ACCESSORIES (Photorealistic SVG & Layered Accents)
+   ========================================================================== */
+
+// 1. Vintage Brass Magnifying Glass (Top-Right)
+const DeskMagnifyingGlass: React.FC = () => (
+  <div className="desk-accessory desk-magnifying-glass" title="Explorer's Magnifying Glass">
+    <svg width="150" height="150" viewBox="0 0 160 160" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <filter id="glassShadow" x="-20%" y="-20%" width="140%" height="140%">
+          <feDropShadow dx="8" dy="12" stdDeviation="10" floodColor="#000000" floodOpacity="0.65" />
+        </filter>
+        <radialGradient id="lensShine" cx="35%" cy="35%" r="65%">
+          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.45" />
+          <stop offset="40%" stopColor="#bae6fd" stopOpacity="0.15" />
+          <stop offset="100%" stopColor="#0284c7" stopOpacity="0.05" />
+        </radialGradient>
+        <linearGradient id="brassRim" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#fef08a" />
+          <stop offset="35%" stopColor="#d97706" />
+          <stop offset="70%" stopColor="#fde047" />
+          <stop offset="100%" stopColor="#92400e" />
+        </linearGradient>
+        <linearGradient id="woodHandle" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#78350f" />
+          <stop offset="50%" stopColor="#451a03" />
+          <stop offset="100%" stopColor="#290e02" />
+        </linearGradient>
+      </defs>
+      <g filter="url(#glassShadow)">
+        {/* Handle */}
+        <path d="M102 102 L146 146 C149 149 149 154 146 157 C143 160 138 160 135 157 L91 113 Z" fill="url(#woodHandle)" stroke="#b45309" strokeWidth="1.5" />
+        <rect x="94" y="94" width="12" height="18" transform="rotate(-45 94 94)" fill="url(#brassRim)" rx="2" />
+        {/* Brass Bezel Frame */}
+        <circle cx="58" cy="58" r="44" stroke="url(#brassRim)" strokeWidth="6" fill="none" />
+        {/* Glass Lens with Light Reflection */}
+        <circle cx="58" cy="58" r="41" fill="url(#lensShine)" />
+        {/* Curved Glint Highlight */}
+        <path d="M30 45 A 32 32 0 0 1 65 24" stroke="#ffffff" strokeWidth="3.5" strokeLinecap="round" strokeOpacity="0.7" />
+      </g>
+    </svg>
+  </div>
+);
+
+// 2. Ceramic Coffee Mug with Latte Art (Top-Left)
+const DeskCoffeeCup: React.FC = () => (
+  <div className="desk-accessory desk-coffee-cup" title="Traveler's Fresh Coffee">
+    <svg width="135" height="135" viewBox="0 0 140 140" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <filter id="cupShadow" x="-25%" y="-25%" width="150%" height="150%">
+          <feDropShadow dx="6" dy="10" stdDeviation="8" floodColor="#000000" floodOpacity="0.6" />
+        </filter>
+        <radialGradient id="coffeeGradient" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="#92400e" />
+          <stop offset="65%" stopColor="#451a03" />
+          <stop offset="100%" stopColor="#290e02" />
+        </radialGradient>
+      </defs>
+      <g filter="url(#cupShadow)">
+        {/* Saucer */}
+        <circle cx="70" cy="70" r="58" fill="#f8fafc" stroke="#e2e8f0" strokeWidth="2" />
+        <circle cx="70" cy="70" r="46" fill="#f1f5f9" stroke="#cbd5e1" strokeWidth="1" />
+        {/* Cup Rim & Liquid */}
+        <circle cx="68" cy="68" r="38" fill="#ffffff" stroke="#e2e8f0" strokeWidth="4" />
+        <circle cx="68" cy="68" r="34" fill="url(#coffeeGradient)" />
+        {/* Latte Art Fern / Heart */}
+        <path d="M68 50 C68 58 60 62 68 76 C76 62 68 58 68 50 Z" fill="#fef3c7" fillOpacity="0.85" />
+        <circle cx="68" cy="78" r="2.5" fill="#fef3c7" fillOpacity="0.85" />
+        {/* Cup Handle */}
+        <path d="M104 56 C116 60 116 76 104 80" stroke="#ffffff" strokeWidth="5" strokeLinecap="round" />
+      </g>
+    </svg>
+  </div>
+);
+
+// 3. Vintage Brass Pocket Compass (Bottom-Left)
+const DeskVintageCompass: React.FC = () => (
+  <div className="desk-accessory desk-compass" title="Expedition Compass">
+    <svg width="125" height="125" viewBox="0 0 130 130" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <filter id="compassShadow" x="-25%" y="-25%" width="150%" height="150%">
+          <feDropShadow dx="6" dy="8" stdDeviation="7" floodColor="#000000" floodOpacity="0.6" />
+        </filter>
+        <linearGradient id="brassOuter" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#fef08a" />
+          <stop offset="40%" stopColor="#b45309" />
+          <stop offset="75%" stopColor="#fde047" />
+          <stop offset="100%" stopColor="#78350f" />
+        </linearGradient>
+        <radialGradient id="dialBg" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="#fef9c3" />
+          <stop offset="85%" stopColor="#fef08a" />
+          <stop offset="100%" stopColor="#eab308" />
+        </radialGradient>
+      </defs>
+      <g filter="url(#compassShadow)">
+        {/* Top Ring / Loop */}
+        <circle cx="65" cy="14" r="10" stroke="url(#brassOuter)" strokeWidth="3.5" fill="none" />
+        {/* Outer Casing */}
+        <circle cx="65" cy="72" r="48" fill="url(#brassOuter)" />
+        <circle cx="65" cy="72" r="42" fill="url(#dialBg)" stroke="#b45309" strokeWidth="2" />
+        {/* Dial Ticks & Cross */}
+        <circle cx="65" cy="72" r="34" stroke="#d97706" strokeWidth="1" strokeDasharray="2 4" fill="none" />
+        <line x1="65" y1="36" x2="65" y2="108" stroke="#b45309" strokeWidth="1" />
+        <line x1="29" y1="72" x2="101" y2="72" stroke="#b45309" strokeWidth="1" />
+        {/* Cardinal Letters */}
+        <text x="65" y="46" textAnchor="middle" fill="#dc2626" fontSize="10" fontWeight="900" fontFamily="sans-serif">N</text>
+        <text x="65" y="104" textAnchor="middle" fill="#1e293b" fontSize="9" fontWeight="900" fontFamily="sans-serif">S</text>
+        <text x="96" y="75" textAnchor="middle" fill="#1e293b" fontSize="9" fontWeight="900" fontFamily="sans-serif">E</text>
+        <text x="34" y="75" textAnchor="middle" fill="#1e293b" fontSize="9" fontWeight="900" fontFamily="sans-serif">W</text>
+        {/* Needle */}
+        <polygon points="65,42 70,72 65,68 60,72" fill="#dc2626" />
+        <polygon points="65,102 70,72 65,76 60,72" fill="#0284c7" />
+        <circle cx="65" cy="72" r="3.5" fill="#fef08a" stroke="#78350f" strokeWidth="1" />
+      </g>
+    </svg>
+  </div>
+);
+
+// 4. Vintage Fountain Pen (Bottom-Right)
+const DeskFountainPen: React.FC = () => (
+  <div className="desk-accessory desk-fountain-pen" title="Traveler's Fountain Pen">
+    <svg width="150" height="50" viewBox="0 0 170 50" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <filter id="penShadow" x="-20%" y="-20%" width="140%" height="140%">
+          <feDropShadow dx="4" dy="6" stdDeviation="5" floodColor="#000000" floodOpacity="0.5" />
+        </filter>
+        <linearGradient id="penBody" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#334155" />
+          <stop offset="40%" stopColor="#0f172a" />
+          <stop offset="100%" stopColor="#020617" />
+        </linearGradient>
+        <linearGradient id="goldAccents" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#fde047" />
+          <stop offset="50%" stopColor="#ca8a04" />
+          <stop offset="100%" stopColor="#854d0e" />
+        </linearGradient>
+      </defs>
+      <g filter="url(#penShadow)" transform="rotate(-15 85 25)">
+        {/* Body Barrel */}
+        <rect x="40" y="20" width="105" height="10" rx="4" fill="url(#penBody)" />
+        {/* Gold Trim Bands */}
+        <rect x="40" y="19" width="4" height="12" fill="url(#goldAccents)" />
+        <rect x="135" y="19" width="4" height="12" fill="url(#goldAccents)" />
+        {/* Nib Section & Gold Nib */}
+        <polygon points="40,21 28,23 28,27 40,29" fill="#0f172a" />
+        <polygon points="28,22 10,25 28,28" fill="url(#goldAccents)" />
+        <line x1="10" y1="25" x2="22" y2="25" stroke="#713f12" strokeWidth="1" />
+        <circle cx="23" cy="25" r="1" fill="#713f12" />
+        {/* Pocket Clip */}
+        <rect x="100" y="17" width="30" height="3" rx="1.5" fill="url(#goldAccents)" />
+      </g>
+    </svg>
+  </div>
+);
+
+// 5. Folded Explorer Map Corner (Top-Left under book)
+const DeskFoldedMap: React.FC = () => (
+  <div className="desk-accessory desk-folded-map" aria-hidden="true">
+    <div className="map-paper-layer">
+      <div className="map-grid-lines" />
+      <span className="map-contour-label">ELEV. 1420m • LAT 13°45'N</span>
+    </div>
+  </div>
+);
+
+// 6. Air Mail Postage Stamps & Polaroids (Bottom-Right Desk)
+const DeskAirmailStamps: React.FC = () => (
+  <div className="desk-accessory desk-stamps-cluster" aria-hidden="true">
+    <div className="vintage-postage-stamp stamp-blue">
+      <span className="stamp-text">AIR MAIL</span>
+      <span className="stamp-val">25¢</span>
+    </div>
+    <div className="vintage-postage-stamp stamp-gold">
+      <span className="stamp-text">EXPLORE</span>
+      <span className="stamp-val">★</span>
+    </div>
+  </div>
+);
+
+/* ==========================================================================
+   MAIN SCRAPBOOK COMPONENT
+   ========================================================================== */
+
 export const ScrapbookView: React.FC<ScrapbookViewProps> = ({
   trip,
   onOpenShareModal,
@@ -54,7 +238,7 @@ export const ScrapbookView: React.FC<ScrapbookViewProps> = ({
   // Color washi tape palette
   const washiTapes = ['tape-sunset', 'tape-mint', 'tape-azure', 'tape-berry', 'tape-gold'];
 
-  // Initialize PageFlip instance
+  // Initialize PageFlip instance once on mount/trip change
   useEffect(() => {
     let flipInstance: PageFlip | null = null;
     const container = bookContainerRef.current;
@@ -64,20 +248,20 @@ export const ScrapbookView: React.FC<ScrapbookViewProps> = ({
     const timer = setTimeout(() => {
       try {
         flipInstance = new PageFlip(container, {
-          width: isEnlarged ? 640 : 520,
-          height: isEnlarged ? 800 : 680,
+          width: 530,
+          height: 690,
           size: 'stretch',
           minWidth: 320,
-          maxWidth: isEnlarged ? 780 : 620,
+          maxWidth: 640,
           minHeight: 450,
-          maxHeight: isEnlarged ? 940 : 800,
+          maxHeight: 820,
           maxShadowOpacity: 0.6,
           showCover: true,
           mobileScrollSupport: false,
           drawShadow: true,
           flippingTime: 1000,
           usePortrait: true,
-          startPage: currentPage,
+          startPage: 0,
           autoSize: true,
           useMouseEvents: true,
           swipeDistance: 30
@@ -96,7 +280,7 @@ export const ScrapbookView: React.FC<ScrapbookViewProps> = ({
       } catch (err) {
         console.error('Failed to initialize PageFlip:', err);
       }
-    }, 100);
+    }, 120);
 
     return () => {
       clearTimeout(timer);
@@ -108,7 +292,7 @@ export const ScrapbookView: React.FC<ScrapbookViewProps> = ({
         }
       }
     };
-  }, [trip, isEnlarged]);
+  }, [trip]);
 
   const handleNext = useCallback(() => {
     pageFlipRef.current?.flipNext();
@@ -377,279 +561,290 @@ export const ScrapbookView: React.FC<ScrapbookViewProps> = ({
 
   return (
     <div className={`scrapbook-viewport-wrapper ${isEnlarged ? 'scrapbook-enlarged' : ''}`}>
-      {/* 3D Realistic PageFlip Stage */}
-      <div className="scrapbook-stage-wrapper">
-        <div className="scrapbook-desk-glow" />
+      {/* Explorer's Wooden Desk Scene */}
+      <div className="scrapbook-wooden-desk">
+        {/* Ambient Desk Accessories */}
+        <DeskFoldedMap />
+        <DeskCoffeeCup />
+        <DeskMagnifyingGlass />
+        <DeskVintageCompass />
+        <DeskFountainPen />
+        <DeskAirmailStamps />
 
-        {/* PageFlip Container */}
-        <div ref={bookContainerRef} className="scrapbook-flip-container">
-          
-          {/* ================================================================
-              PAGE 0: FRONT HARDCOVER (data-density="hard")
-              ================================================================ */}
-          <div className="scrapbook-page-item page-hardcover page-front-cover" data-density="hard">
-            <div className="cover-leather-overlay" />
-            <div className="cover-brass-corners">
-              <div className="brass-corner brass-tl" />
-              <div className="brass-corner brass-tr" />
-              <div className="brass-corner brass-bl" />
-              <div className="brass-corner brass-br" />
-            </div>
+        {/* 3D Realistic PageFlip Stage */}
+        <div className="scrapbook-stage-wrapper">
+          <div className="scrapbook-desk-glow" />
 
-            <div className="cover-gold-border">
-              <div className="cover-content-box">
-                {/* Vintage Top Badges */}
-                <div style={{ display: 'flex', gap: '0.65rem', flexWrap: 'wrap', justifyContent: 'center', marginBottom: '1.25rem' }}>
-                  <span className="stamp-badge stamp-badge-gold">
-                    ★ OFFICIAL TRAVEL SCRAPBOOK ★
-                  </span>
-                  <span className="stamp-badge stamp-badge-teal">
-                    AIR MAIL • EXPEDITION
-                  </span>
-                </div>
+          {/* PageFlip Container */}
+          <div ref={bookContainerRef} className="scrapbook-flip-container">
+            
+            {/* ================================================================
+                PAGE 0: FRONT HARDCOVER (data-density="hard")
+                ================================================================ */}
+            <div className="scrapbook-page-item page-hardcover page-front-cover" data-density="hard">
+              <div className="cover-leather-overlay" />
+              <div className="cover-brass-corners">
+                <div className="brass-corner brass-tl" />
+                <div className="brass-corner brass-tr" />
+                <div className="brass-corner brass-bl" />
+                <div className="brass-corner brass-br" />
+              </div>
 
-                {/* Subtitle & Destination */}
-                <div style={{ margin: '0.75rem 0' }}>
-                  <span style={{ fontSize: '0.85rem', letterSpacing: '0.24em', textTransform: 'uppercase', color: '#fde68a', fontWeight: 800 }}>
-                    {trip.daysCount} DAYS OF CANDID MOMENTS
-                  </span>
-                  <h1 className="cover-destination-title">
-                    {trip.destination}
-                  </h1>
-                  {trip.country && (
-                    <div className="cover-country-subtitle">
-                      ~ {trip.country} ~
+              <div className="cover-gold-border">
+                <div className="cover-content-box">
+                  {/* Vintage Top Badges */}
+                  <div style={{ display: 'flex', gap: '0.65rem', flexWrap: 'wrap', justifyContent: 'center', marginBottom: '1.25rem' }}>
+                    <span className="stamp-badge stamp-badge-gold">
+                      ★ OFFICIAL TRAVEL SCRAPBOOK ★
+                    </span>
+                    <span className="stamp-badge stamp-badge-teal">
+                      AIR MAIL • EXPEDITION
+                    </span>
+                  </div>
+
+                  {/* Subtitle & Destination */}
+                  <div style={{ margin: '0.75rem 0' }}>
+                    <span style={{ fontSize: '0.85rem', letterSpacing: '0.24em', textTransform: 'uppercase', color: '#fde68a', fontWeight: 800 }}>
+                      {trip.daysCount} DAYS OF CANDID MOMENTS
+                    </span>
+                    <h1 className="cover-destination-title">
+                      {trip.destination}
+                    </h1>
+                    {trip.country && (
+                      <div className="cover-country-subtitle">
+                        ~ {trip.country} ~
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Creator Stamp */}
+                  <div className="cover-creator-seal">
+                    {trip.creatorAvatar ? (
+                      <img
+                        src={trip.creatorAvatar}
+                        alt={trip.creatorName || 'Traveler'}
+                        style={{ width: '42px', height: '42px', borderRadius: '50%', border: '2px solid #f6c86e', objectFit: 'cover' }}
+                      />
+                    ) : (
+                      <div style={{ width: '42px', height: '42px', borderRadius: '50%', background: '#f6c86e', color: '#0f172a', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900, fontSize: '1.15rem' }}>
+                        {(trip.creatorName || 'T')[0]}
+                      </div>
+                    )}
+                    <div style={{ textAlign: 'left' }}>
+                      <div style={{ fontSize: '0.7rem', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.08em', fontWeight: 700 }}>Curated & Documented By</div>
+                      <div style={{ fontSize: '1.05rem', fontWeight: 900, color: '#ffffff' }}>{trip.creatorName || 'Adventurer'}</div>
                     </div>
-                  )}
-                </div>
+                  </div>
 
-                {/* Creator Stamp */}
-                <div className="cover-creator-seal">
-                  {trip.creatorAvatar ? (
-                    <img
-                      src={trip.creatorAvatar}
-                      alt={trip.creatorName || 'Traveler'}
-                      style={{ width: '42px', height: '42px', borderRadius: '50%', border: '2px solid #f6c86e', objectFit: 'cover' }}
-                    />
-                  ) : (
-                    <div style={{ width: '42px', height: '42px', borderRadius: '50%', background: '#f6c86e', color: '#0f172a', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900, fontSize: '1.15rem' }}>
-                      {(trip.creatorName || 'T')[0]}
-                    </div>
-                  )}
-                  <div style={{ textAlign: 'left' }}>
-                    <div style={{ fontSize: '0.7rem', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.08em', fontWeight: 700 }}>Curated & Documented By</div>
-                    <div style={{ fontSize: '1.05rem', fontWeight: 900, color: '#ffffff' }}>{trip.creatorName || 'Adventurer'}</div>
+                  {/* Open Scrapbook CTA Button */}
+                  <button
+                    type="button"
+                    className="open-scrapbook-cta-btn"
+                    onClick={handleNext}
+                  >
+                    <Sparkles size={17} />
+                    <span>Open Travel Scrapbook</span>
+                    <ChevronRight size={17} />
+                  </button>
+
+                  <div style={{ position: 'absolute', bottom: '22px', right: '22px', opacity: 0.15, pointerEvents: 'none' }}>
+                    <Compass size={110} color="#f6c86e" />
                   </div>
                 </div>
-
-                {/* Open Scrapbook CTA Button */}
-                <button
-                  type="button"
-                  className="open-scrapbook-cta-btn"
-                  onClick={handleNext}
-                >
-                  <Sparkles size={17} />
-                  <span>Open Travel Scrapbook</span>
-                  <ChevronRight size={17} />
-                </button>
-
-                <div style={{ position: 'absolute', bottom: '22px', right: '22px', opacity: 0.15, pointerEvents: 'none' }}>
-                  <Compass size={110} color="#f6c86e" />
-                </div>
               </div>
             </div>
-          </div>
 
-          {/* ================================================================
-              DAY PAGES (2 Pages per day: Left Page & Right Page)
-              data-density="soft" for realistic flexible paper curve
-              ================================================================ */}
-          {dayMemories.map((dayData, dayIdx) => {
-            const { dayNumber, title, theme, memory } = dayData;
-            const photos = memory.photos || [];
-            
-            // Limit to max 5 photos per page
-            const mid = Math.ceil(photos.length / 2);
-            const leftPhotos = photos.slice(0, Math.min(5, mid));
-            const rightPhotos = photos.slice(mid, mid + 5);
+            {/* ================================================================
+                DAY PAGES (2 Pages per day: Left Page & Right Page)
+                data-density="soft" for realistic flexible paper curve
+                ================================================================ */}
+            {dayMemories.map((dayData, dayIdx) => {
+              const { dayNumber, title, theme, memory } = dayData;
+              const photos = memory.photos || [];
+              
+              // Limit to max 5 photos per page
+              const mid = Math.ceil(photos.length / 2);
+              const leftPhotos = photos.slice(0, Math.min(5, mid));
+              const rightPhotos = photos.slice(mid, mid + 5);
 
-            const tapeClass = washiTapes[dayIdx % washiTapes.length];
-            const leftPageNumber = dayIdx * 2 + 1;
-            const rightPageNumber = dayIdx * 2 + 2;
+              const tapeClass = washiTapes[dayIdx % washiTapes.length];
+              const leftPageNumber = dayIdx * 2 + 1;
+              const rightPageNumber = dayIdx * 2 + 2;
 
-            return [
-              /* ---------------- LEFT PAGE OF DAY ---------------- */
-              <div key={`day-${dayNumber}-left`} className="scrapbook-page-item page-paper page-paper-left" data-density="soft">
-                {/* Magazine Perimeter Border & Corner Accents */}
-                <div className="page-magazine-border" />
-                <div className="page-magazine-corner corner-tl" />
-                <div className="page-magazine-corner corner-tr" />
-                <div className="page-magazine-corner corner-bl" />
-                <div className="page-magazine-corner corner-br" />
-                <div className="page-spine-shadow-left" />
+              return [
+                /* ---------------- LEFT PAGE OF DAY ---------------- */
+                <div key={`day-${dayNumber}-left`} className="scrapbook-page-item page-paper page-paper-left" data-density="soft">
+                  {/* Magazine Perimeter Border & Corner Accents */}
+                  <div className="page-magazine-border" />
+                  <div className="page-magazine-corner corner-tl" />
+                  <div className="page-magazine-corner corner-tr" />
+                  <div className="page-magazine-corner corner-bl" />
+                  <div className="page-magazine-corner corner-br" />
+                  <div className="page-spine-shadow-left" />
 
-                {/* Top Header */}
-                <div className="page-header-row">
-                  <span className="stamp-badge stamp-badge-rose">
-                    ✈️ DAY {dayNumber < 10 ? `0${dayNumber}` : dayNumber} • EXPEDITION
-                  </span>
-                  <span className="page-destination-tag">
-                    ★ {trip.destination}
-                  </span>
-                </div>
+                  {/* Top Header */}
+                  <div className="page-header-row">
+                    <span className="stamp-badge stamp-badge-rose">
+                      ✈️ DAY {dayNumber < 10 ? `0${dayNumber}` : dayNumber} • EXPEDITION
+                    </span>
+                    <span className="page-destination-tag">
+                      ★ {trip.destination}
+                    </span>
+                  </div>
 
-                <h2 className="page-day-title">{title}</h2>
-                {theme && (
-                  <p className="page-day-theme">✦ {theme}</p>
-                )}
+                  <h2 className="page-day-title">{title}</h2>
+                  {theme && (
+                    <p className="page-day-theme">✦ {theme}</p>
+                  )}
 
-                {/* Boarding Pass Styled Highlight Note */}
-                <div className="scrapbook-ticket-card">
-                  <div className={`washi-tape-strip ${tapeClass}`} />
-                  <div className="ticket-notch-left" />
-                  <div className="ticket-notch-right" />
-                  <p className="note-story-text">
-                    “{memory.highlightStory || `Exploring the vibrant sights, authentic culture, and memorable moments of Day ${dayNumber} in ${trip.destination}.`}”
-                  </p>
-                </div>
+                  {/* Boarding Pass Styled Highlight Note */}
+                  <div className="scrapbook-ticket-card">
+                    <div className={`washi-tape-strip ${tapeClass}`} />
+                    <div className="ticket-notch-left" />
+                    <div className="ticket-notch-right" />
+                    <p className="note-story-text">
+                      “{memory.highlightStory || `Exploring the vibrant sights, authentic culture, and memorable moments of Day ${dayNumber} in ${trip.destination}.`}”
+                    </p>
+                  </div>
 
-                {/* Left Photo Cluster (Adaptive 1-5 layout) */}
-                <div className="page-photos-container">
-                  {leftPhotos.length === 0 ? (
-                    <div className="page-empty-seal-box">
-                      <div className="passport-circular-seal">
-                        <span>APPROVED</span>
-                        <span style={{ fontSize: '0.55rem' }}>MEMORIES</span>
+                  {/* Left Photo Cluster (Adaptive 1-5 layout) */}
+                  <div className="page-photos-container">
+                    {leftPhotos.length === 0 ? (
+                      <div className="page-empty-seal-box">
+                        <div className="passport-circular-seal">
+                          <span>APPROVED</span>
+                          <span style={{ fontSize: '0.55rem' }}>MEMORIES</span>
+                        </div>
+                        <p className="page-empty-seal-text">
+                          ~ Day {dayNumber} Story Notes & Highlights ~
+                        </p>
                       </div>
-                      <p className="page-empty-seal-text">
-                        ~ Day {dayNumber} Story Notes & Highlights ~
-                      </p>
-                    </div>
-                  ) : (
-                    renderAdaptivePhotoCluster(leftPhotos, title)
-                  )}
+                    ) : (
+                      renderAdaptivePhotoCluster(leftPhotos, title)
+                    )}
+                  </div>
+
+                  {/* Fixed Bottom Footer */}
+                  <div className="page-footer-row">
+                    <span>✈️ TripTrail Travelogue</span>
+                    <span className="page-num-pill">{leftPageNumber}</span>
+                  </div>
+                </div>,
+
+                /* ---------------- RIGHT PAGE OF DAY ---------------- */
+                <div key={`day-${dayNumber}-right`} className="scrapbook-page-item page-paper page-paper-right" data-density="soft">
+                  {/* Magazine Perimeter Border & Corner Accents */}
+                  <div className="page-magazine-border" />
+                  <div className="page-magazine-corner corner-tl" />
+                  <div className="page-magazine-corner corner-tr" />
+                  <div className="page-magazine-corner corner-bl" />
+                  <div className="page-magazine-corner corner-br" />
+                  <div className="page-spine-shadow-right" />
+
+                  <div className="page-header-row" style={{ justifyContent: 'space-between' }}>
+                    <span className="stamp-badge stamp-badge-gold">
+                      ★ SOUVENIR POLAROIDS
+                    </span>
+                    <span className="stamp-badge stamp-badge-teal">
+                      📍 {trip.destination.toUpperCase()}
+                    </span>
+                  </div>
+
+                  {/* Right Photo Cluster / Grid (Adaptive 1-5 layout) */}
+                  <div className="page-photos-container">
+                    {rightPhotos.length === 0 && leftPhotos.length === 0 ? (
+                      <div className="page-empty-seal-box">
+                        <ImageIcon size={40} color="#f59e0b" style={{ margin: '0 auto 0.5rem', opacity: 0.8 }} />
+                        <h4 style={{ fontSize: '1.15rem', color: '#0f172a', margin: '0 0 0.2rem 0', fontWeight: 800 }}>
+                          Day {dayNumber} Snapshots
+                        </h4>
+                        <p className="page-empty-seal-text">
+                          Awaiting polaroid snaps from this day's adventure!
+                        </p>
+                      </div>
+                    ) : rightPhotos.length === 0 ? (
+                      <div className="single-hero-badge">
+                        <span style={{ fontSize: '2.4rem', display: 'block', marginBottom: '0.35rem' }}>✨</span>
+                        <h4 style={{ fontSize: '1.25rem', color: '#0f172a', margin: '0 0 0.2rem 0', fontWeight: 900 }}>
+                          {trip.destination}
+                        </h4>
+                        <p style={{ fontSize: '0.88rem', color: '#d97706', margin: 0, fontStyle: 'italic', fontFamily: 'var(--scrapbook-font-hand)' }}>
+                          Unforgettable memory from Day {dayNumber}
+                        </p>
+                      </div>
+                    ) : (
+                      renderAdaptivePhotoCluster(rightPhotos, title)
+                    )}
+                  </div>
+
+                  {/* Fixed Bottom Footer */}
+                  <div className="page-footer-row">
+                    <span className="page-num-pill">{rightPageNumber}</span>
+                    <span>★ Candid Travel Moments</span>
+                  </div>
                 </div>
+              ];
+            })}
 
-                {/* Fixed Bottom Footer */}
-                <div className="page-footer-row">
-                  <span>✈️ TripTrail Travelogue</span>
-                  <span className="page-num-pill">{leftPageNumber}</span>
-                </div>
-              </div>,
+            {/* ================================================================
+                LAST PAGE: BACK HARDCOVER (data-density="hard")
+                ================================================================ */}
+            <div className="scrapbook-page-item page-hardcover page-back-cover" data-density="hard">
+              <div className="cover-leather-overlay" />
+              <div className="cover-brass-corners">
+                <div className="brass-corner brass-tl" />
+                <div className="brass-corner brass-tr" />
+                <div className="brass-corner brass-bl" />
+                <div className="brass-corner brass-br" />
+              </div>
 
-              /* ---------------- RIGHT PAGE OF DAY ---------------- */
-              <div key={`day-${dayNumber}-right`} className="scrapbook-page-item page-paper page-paper-right" data-density="soft">
-                {/* Magazine Perimeter Border & Corner Accents */}
-                <div className="page-magazine-border" />
-                <div className="page-magazine-corner corner-tl" />
-                <div className="page-magazine-corner corner-tr" />
-                <div className="page-magazine-corner corner-bl" />
-                <div className="page-magazine-corner corner-br" />
-                <div className="page-spine-shadow-right" />
+              <div className="cover-gold-border">
+                <div className="cover-content-box" style={{ maxWidth: '520px' }}>
+                  <div style={{ fontSize: '3rem', marginBottom: '0.5rem' }}>🌍</div>
+                  <h2 style={{ fontSize: '2.4rem', fontWeight: 900, color: '#ffffff', textTransform: 'uppercase', letterSpacing: '0.05em', margin: '0 0 0.5rem' }}>
+                    Journey Complete
+                  </h2>
+                  <p style={{ color: '#fde68a', fontFamily: 'var(--scrapbook-font-hand)', fontSize: '1.45rem', margin: '0 0 1.8rem' }}>
+                    {trip.daysCount} Days across {trip.destination} • Documented with candid polaroids
+                  </p>
 
-                <div className="page-header-row" style={{ justifyContent: 'space-between' }}>
-                  <span className="stamp-badge stamp-badge-gold">
-                    ★ SOUVENIR POLAROIDS
-                  </span>
-                  <span className="stamp-badge stamp-badge-teal">
-                    📍 {trip.destination.toUpperCase()}
-                  </span>
-                </div>
+                  {/* Back Cover Action Buttons */}
+                  <div style={{ display: 'flex', gap: '0.85rem', justifyContent: 'center', flexWrap: 'wrap', marginBottom: '2rem' }}>
+                    {onCloneTrip && (
+                      <button
+                        type="button"
+                        className="back-cover-action-btn btn-clone-action"
+                        onClick={onCloneTrip}
+                      >
+                        <Copy size={16} />
+                        <span>Clone this trip to Workspace</span>
+                      </button>
+                    )}
 
-                {/* Right Photo Cluster / Grid (Adaptive 1-5 layout) */}
-                <div className="page-photos-container">
-                  {rightPhotos.length === 0 && leftPhotos.length === 0 ? (
-                    <div className="page-empty-seal-box">
-                      <ImageIcon size={40} color="#f59e0b" style={{ margin: '0 auto 0.5rem', opacity: 0.8 }} />
-                      <h4 style={{ fontSize: '1.15rem', color: '#0f172a', margin: '0 0 0.2rem 0', fontWeight: 800 }}>
-                        Day {dayNumber} Snapshots
-                      </h4>
-                      <p className="page-empty-seal-text">
-                        Awaiting polaroid snaps from this day's adventure!
-                      </p>
-                    </div>
-                  ) : rightPhotos.length === 0 ? (
-                    <div className="single-hero-badge">
-                      <span style={{ fontSize: '2.4rem', display: 'block', marginBottom: '0.35rem' }}>✨</span>
-                      <h4 style={{ fontSize: '1.25rem', color: '#0f172a', margin: '0 0 0.2rem 0', fontWeight: 900 }}>
-                        {trip.destination}
-                      </h4>
-                      <p style={{ fontSize: '0.88rem', color: '#d97706', margin: 0, fontStyle: 'italic', fontFamily: 'var(--scrapbook-font-hand)' }}>
-                        Unforgettable memory from Day {dayNumber}
-                      </p>
-                    </div>
-                  ) : (
-                    renderAdaptivePhotoCluster(rightPhotos, title)
-                  )}
-                </div>
+                    {onOpenShareModal && (
+                      <button
+                        type="button"
+                        className="back-cover-action-btn btn-share-action"
+                        onClick={onOpenShareModal}
+                      >
+                        <Share2 size={16} />
+                        <span>Share Memories</span>
+                      </button>
+                    )}
+                  </div>
 
-                {/* Fixed Bottom Footer */}
-                <div className="page-footer-row">
-                  <span className="page-num-pill">{rightPageNumber}</span>
-                  <span>★ Candid Travel Moments</span>
+                  <button
+                    type="button"
+                    className="return-to-cover-btn"
+                    onClick={() => handleJump(0)}
+                  >
+                    ↺ Return to Front Cover
+                  </button>
                 </div>
               </div>
-            ];
-          })}
-
-          {/* ================================================================
-              LAST PAGE: BACK HARDCOVER (data-density="hard")
-              ================================================================ */}
-          <div className="scrapbook-page-item page-hardcover page-back-cover" data-density="hard">
-            <div className="cover-leather-overlay" />
-            <div className="cover-brass-corners">
-              <div className="brass-corner brass-tl" />
-              <div className="brass-corner brass-tr" />
-              <div className="brass-corner brass-bl" />
-              <div className="brass-corner brass-br" />
             </div>
 
-            <div className="cover-gold-border">
-              <div className="cover-content-box" style={{ maxWidth: '520px' }}>
-                <div style={{ fontSize: '3rem', marginBottom: '0.5rem' }}>🌍</div>
-                <h2 style={{ fontSize: '2.4rem', fontWeight: 900, color: '#ffffff', textTransform: 'uppercase', letterSpacing: '0.05em', margin: '0 0 0.5rem' }}>
-                  Journey Complete
-                </h2>
-                <p style={{ color: '#fde68a', fontFamily: 'var(--scrapbook-font-hand)', fontSize: '1.45rem', margin: '0 0 1.8rem' }}>
-                  {trip.daysCount} Days across {trip.destination} • Documented with candid polaroids
-                </p>
-
-                {/* Back Cover Action Buttons */}
-                <div style={{ display: 'flex', gap: '0.85rem', justifyContent: 'center', flexWrap: 'wrap', marginBottom: '2rem' }}>
-                  {onCloneTrip && (
-                    <button
-                      type="button"
-                      className="back-cover-action-btn btn-clone-action"
-                      onClick={onCloneTrip}
-                    >
-                      <Copy size={16} />
-                      <span>Clone this trip to Workspace</span>
-                    </button>
-                  )}
-
-                  {onOpenShareModal && (
-                    <button
-                      type="button"
-                      className="back-cover-action-btn btn-share-action"
-                      onClick={onOpenShareModal}
-                    >
-                      <Share2 size={16} />
-                      <span>Share Memories</span>
-                    </button>
-                  )}
-                </div>
-
-                <button
-                  type="button"
-                  className="return-to-cover-btn"
-                  onClick={() => handleJump(0)}
-                >
-                  ↺ Return to Front Cover
-                </button>
-              </div>
-            </div>
           </div>
-
         </div>
       </div>
 
