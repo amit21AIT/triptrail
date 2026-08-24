@@ -107,7 +107,7 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
 
                 {trip.status === 'draft' && (
                   <button
-                    className="btn btn-sm btn-primary"
+                    className="btn btn-sm btn-secondary"
                     onClick={() => onToggleTripStatus('completed')}
                     title="Mark this trip as completed"
                   >
@@ -127,7 +127,7 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
               </button>
             )}
             {trip.status === 'completed' && onViewMemories && (
-              <button className="btn btn-memory btn-sm" onClick={onViewMemories}>
+              <button className="btn btn-secondary btn-sm" onClick={onViewMemories}>
                 <Camera size={15} />
                 <span>Trip Memories</span>
               </button>
@@ -136,7 +136,7 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
             {/* Unified Share Button (Sharable Links, Privacy & PDF Export) */}
             {onOpenShareModal ? (
               <button
-                className="btn btn-primary btn-sm"
+                className="btn btn-secondary btn-sm"
                 onClick={onOpenShareModal}
                 title="Share Itinerary & Export PDF"
               >
@@ -144,7 +144,7 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
                 <span>Share</span>
               </button>
             ) : (
-              <button className="btn btn-primary btn-sm" onClick={onPrint}>
+              <button className="btn btn-secondary btn-sm" onClick={onPrint}>
                 <Share2 size={15} />
                 <span>Share</span>
               </button>

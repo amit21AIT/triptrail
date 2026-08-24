@@ -94,7 +94,7 @@ export const MemoriesPage: React.FC = () => {
         {/* Unified Top Toolbar containing All Trips, Status, 3D Preview/Studio Toggle, Edit Planner & Share */}
         <div className="no-print status-toggle-banner" style={{ width: '100%', maxWidth: '1420px', margin: '0 auto 2rem' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem', flexWrap: 'wrap' }}>
-            {/* All Trips button */}
+            {/* All Trips button - Solid Color Form */}
             <button
               className="btn btn-sm btn-primary all-trips-btn"
               onClick={() => navigate('/')}
@@ -115,7 +115,7 @@ export const MemoriesPage: React.FC = () => {
 
               {activeTrip.status === 'draft' && (
                 <button
-                  className="btn btn-sm btn-primary"
+                  className="btn btn-sm btn-secondary"
                   onClick={() => handleToggleTripStatus('completed')}
                   title="Mark this trip as completed"
                 >
@@ -127,20 +127,11 @@ export const MemoriesPage: React.FC = () => {
           </div>
 
           <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', alignItems: 'center' }}>
-            {/* 3D Animated Preview / Memories Studio Toggle */}
+            {/* 3D Animated Preview / Memories Studio Toggle - Outline Form */}
             <button
-              className="btn btn-sm"
+              className="btn btn-secondary btn-sm"
               onClick={() => setScrapbookPreview(!scrapbookPreview)}
               style={{
-                background: scrapbookPreview
-                  ? 'linear-gradient(135deg, #ff4b4b 0%, #ff7643 100%)'
-                  : 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)',
-                color: scrapbookPreview ? '#ffffff' : '#0f172a',
-                fontWeight: 800,
-                border: 'none',
-                boxShadow: scrapbookPreview
-                  ? '0 4px 14px rgba(255, 75, 75, 0.35)'
-                  : '0 4px 14px rgba(245, 158, 11, 0.35)',
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '7px'
@@ -160,6 +151,7 @@ export const MemoriesPage: React.FC = () => {
               )}
             </button>
 
+            {/* Edit Planner - Outline Form */}
             <button
               className="btn btn-secondary btn-sm"
               onClick={() => {
@@ -173,8 +165,9 @@ export const MemoriesPage: React.FC = () => {
               <span>Edit Planner</span>
             </button>
 
+            {/* Share - Outline Form */}
             <button
-              className="btn btn-primary btn-sm"
+              className="btn btn-secondary btn-sm"
               onClick={() => setIsShareModalOpen(true)}
               title="Share Memories & Export PDF"
             >

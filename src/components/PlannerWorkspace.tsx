@@ -385,7 +385,7 @@ export const PlannerWorkspace: React.FC<PlannerWorkspaceProps> = ({
 
               {trip.status === 'draft' && (
                 <button
-                  className="btn btn-sm btn-primary"
+                  className="btn btn-sm btn-secondary"
                   onClick={handleMarkComplete}
                   title="Mark this trip as completed"
                 >

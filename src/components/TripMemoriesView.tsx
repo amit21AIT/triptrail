@@ -252,7 +252,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
 
                 {trip.status === 'draft' && (
                   <button
-                    className="btn btn-sm btn-primary"
+                    className="btn btn-sm btn-secondary"
                     onClick={() => onToggleTripStatus('completed')}
                     title="Mark this trip as completed"
                   >
@@ -275,7 +275,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
             {/* Unified Share Button (Sharable Links, Privacy & PDF Export) */}
             {onOpenShareModal ? (
               <button
-                className="btn btn-primary btn-sm"
+                className="btn btn-secondary btn-sm"
                 onClick={onOpenShareModal}
                 title="Share Memories & Export PDF"
               >
@@ -283,7 +283,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                 <span>Share</span>
               </button>
             ) : (
-              <button className="btn btn-primary btn-sm" onClick={onPrintMemories}>
+              <button className="btn btn-secondary btn-sm" onClick={onPrintMemories}>
                 <Share2 size={15} />
                 <span>Share</span>
               </button>

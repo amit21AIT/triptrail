@@ -226,7 +226,7 @@ export const TripExpensesView: React.FC<TripExpensesViewProps> = ({
             </span>
             {onToggleTripStatus && trip.status === 'draft' && (
               <button
-                className="btn btn-sm btn-primary"
+                className="btn btn-sm btn-secondary"
                 onClick={() => onToggleTripStatus('completed')}
                 title="Mark this trip as completed"
               >
