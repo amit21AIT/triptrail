@@ -35,8 +35,9 @@ export const ShareAtlasModal: React.FC<ShareAtlasModalProps> = ({
   const toast = useToast();
 
   const effectiveUserId = userId || currentUser?.id || 'guest';
+  const atlasHash = currentUser?.atlasShareHash || (currentUser?.id ? `at_${currentUser.id.replace(/[^a-z0-9]/gi, '').slice(-8)}` : 'at_elena_voyage');
   const username = currentUser?.username || generateUsername(currentUser);
-  const currentShareUrl = getAtlasShareUrl(currentUser || username);
+  const currentShareUrl = getAtlasShareUrl(currentUser || atlasHash);
 
   const [copiedLink, setCopiedLink] = useState(false);
   const [showQRCode, setShowQRCode] = useState(false);
@@ -109,7 +110,7 @@ export const ShareAtlasModal: React.FC<ShareAtlasModalProps> = ({
                 Share Travel Atlas
               </h3>
               <p style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', margin: '2px 0 0' }}>
-                @{username} • Public Scrapbook & Snapshot
+                {atlasHash} • @{username}
               </p>
             </div>
           </div>

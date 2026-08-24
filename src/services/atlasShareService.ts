@@ -444,14 +444,25 @@ export async function fetchPublicAtlasProfile(usernameOrHashOrId: string, curren
 }
 
 /**
- * Generate full sharable Atlas URL with unique hash or username
+ * Generate full sharable Atlas URL with unique hash
  */
-export function getAtlasShareUrl(userOrHash: User | string): string {
+export function getAtlasShareUrl(userOrHash?: User | string | null): string {
   const origin = window.location.origin;
+  if (!userOrHash) return `${origin}/share/atlas/at_elena_voyage`;
+
   if (typeof userOrHash === 'string') {
-    const cleanHandle = userOrHash.toLowerCase().trim().replace(/^@/, '');
-    return `${origin}/share/atlas/${encodeURIComponent(cleanHandle)}`;
+    const clean = userOrHash.toLowerCase().trim().replace(/^@/, '');
+    if (clean.startsWith('at_')) {
+      return `${origin}/share/atlas/${encodeURIComponent(clean)}`;
+    }
+    // Check if we have a cached profile with an atlasShareHash
+    const local = getPublicAtlasProfile(clean);
+    if (local?.atlasShareHash) {
+      return `${origin}/share/atlas/${encodeURIComponent(local.atlasShareHash)}`;
+    }
+    return `${origin}/share/atlas/${encodeURIComponent(clean)}`;
   }
-  const hash = userOrHash.atlasShareHash || userOrHash.username || generateUsername(userOrHash);
+
+  const hash = userOrHash.atlasShareHash || (userOrHash.id ? `at_${userOrHash.id.replace(/[^a-z0-9]/gi, '').slice(-8)}` : 'at_voyager');
   return `${origin}/share/atlas/${encodeURIComponent(hash)}`;
 }

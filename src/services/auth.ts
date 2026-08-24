@@ -405,7 +405,23 @@ export function getCurrentUser(): User | null {
   if (!session) return null;
   const accounts = getAllStoredAccounts();
   const account = accounts.find(a => a.user.id === session.userId);
-  return account ? account.user : null;
+  if (!account) return null;
+
+  // Auto-migrate atlasShareHash and username for existing user accounts
+  let changed = false;
+  if (!account.user.atlasShareHash) {
+    account.user.atlasShareHash = generateAtlasShareHash();
+    changed = true;
+  }
+  if (!account.user.username) {
+    account.user.username = generateUsername(account.user.name, account.user.email);
+    changed = true;
+  }
+  if (changed) {
+    saveAllStoredAccounts(accounts);
+  }
+
+  return account.user;
 }
 
 // Update Profile
