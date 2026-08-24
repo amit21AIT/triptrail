@@ -197,11 +197,11 @@ export const SharedMemoriesPage: React.FC = () => {
             onOpenShareModal={() => setIsShareModalOpen(true)}
           />
 
-          {/* Full Polaroid Scrapbook Memories View (Read-Only for viewers, editable for owner) */}
+          {/* Full Polaroid Scrapbook Memories View (Strictly View-Only on public shared link) */}
           <TripMemoriesView
             trip={activeTrip}
             hideHeaderToolbar={true}
-            readOnly={!isOwner}
+            readOnly={true}
             onUpdateTrip={handleUpdateTrip}
             onNavigatePlanner={isOwner ? () => navigate(`/plan/${activeTrip.id}`) : undefined}
             onNavigateLanding={() => navigate('/')}
