@@ -36,9 +36,12 @@ export const ShareCreatorBanner: React.FC<ShareCreatorBannerProps> = ({
   const { currentUser } = useAuth();
   const toast = useToast();
 
-  const isOwner = currentUser?.id && trip.userId && currentUser.id === trip.userId;
+  const isOwner = Boolean(currentUser?.id && trip.userId && currentUser.id === trip.userId);
   const isItineraryPublic = Boolean(trip.isItineraryPublic);
   const isMemoriesPublic = Boolean(trip.isMemoriesPublic);
+  const canShowItineraryTab = isItineraryPublic || isOwner;
+  const canShowMemoriesTab = isMemoriesPublic || isOwner;
+  const canSwitchBetweenBoth = canShowItineraryTab && canShowMemoriesTab;
 
   const [isLiked, setIsLiked] = useState(() => hasUserLikedTrip(trip.id, currentUser?.id || 'guest'));
   const [likesCount, setLikesCount] = useState<number>(trip.likesCount || 0);
@@ -109,19 +112,19 @@ export const ShareCreatorBanner: React.FC<ShareCreatorBannerProps> = ({
         </button>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap' }}>
-          {/* Mode Switcher Tabs between Itinerary and Memories */}
-          <div className="share-view-switcher">
-            <button
-              type="button"
-              className={`share-view-btn ${currentMode === 'itinerary' ? 'active' : ''}`}
-              onClick={() => onSwitchMode('itinerary')}
-              title="View Itinerary Magazine"
-            >
-              <BookOpen size={14} />
-              <span>Itinerary Magazine</span>
-            </button>
+          {/* Mode Switcher Tabs between Itinerary and Memories only if BOTH are public */}
+          {canSwitchBetweenBoth && (
+            <div className="share-view-switcher">
+              <button
+                type="button"
+                className={`share-view-btn ${currentMode === 'itinerary' ? 'active' : ''}`}
+                onClick={() => onSwitchMode('itinerary')}
+                title="View Itinerary Magazine"
+              >
+                <BookOpen size={14} />
+                <span>Itinerary Magazine</span>
+              </button>
 
-            {isMemoriesPublic || isOwner ? (
               <button
                 type="button"
                 className={`share-view-btn ${currentMode === 'memories' ? 'active' : ''}`}
@@ -131,8 +134,8 @@ export const ShareCreatorBanner: React.FC<ShareCreatorBannerProps> = ({
                 <Camera size={14} />
                 <span>Trip Memories</span>
               </button>
-            ) : null}
-          </div>
+            </div>
+          )}
 
           {/* Share & Privacy Button */}
           <button

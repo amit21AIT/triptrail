@@ -164,10 +164,12 @@ export const SharedMemoriesPage: React.FC = () => {
     window.print();
   };
 
+  const isOwner = Boolean(currentUser?.id && activeTrip.userId && currentUser.id === activeTrip.userId);
+
   return (
     <div className="app-layout">
       <Navbar
-        currentTrip={activeTrip}
+        currentTrip={null}
         currentUser={currentUser}
         viewMode="memories"
         theme={theme}
@@ -175,12 +177,7 @@ export const SharedMemoriesPage: React.FC = () => {
         onToggleTheme={toggleTheme}
         onNavigateLanding={() => navigate('/')}
         onNavigateRoamMap={() => navigate('/myatlas')}
-        onSwitchViewMode={(mode) => {
-          if (mode === 'planner') navigate(`/plan/${activeTrip.id}`);
-          else if (mode === 'itinerary') navigate(`/share/itinerary/${activeTrip.id}`);
-          else if (mode === 'expenses') navigate(`/expenses/${activeTrip.id}`);
-          else if (mode === 'memories') navigate(`/share/memories/${activeTrip.id}`);
-        }}
+        onSwitchViewMode={() => navigate('/')}
         onOpenAuth={() => navigate('/auth')}
         onOpenProfile={() => setIsProfileModalOpen(true)}
       />
@@ -192,7 +189,7 @@ export const SharedMemoriesPage: React.FC = () => {
           currentMode="memories"
           onSwitchMode={(mode) => {
             if (mode === 'itinerary') {
-              navigate(`/share/itinerary/${activeTrip.id}`);
+              navigate(`/share/itinerary/${activeTrip.shareSlug || activeTrip.id}`);
             }
           }}
           onNavigateHome={() => navigate('/')}
@@ -203,7 +200,10 @@ export const SharedMemoriesPage: React.FC = () => {
         <TripMemoriesView
           trip={activeTrip}
           onUpdateTrip={handleUpdateTrip}
-          onNavigatePlanner={() => navigate(`/plan/${activeTrip.id}`)}
+          onNavigatePlanner={() => {
+            if (isOwner) navigate(`/plan/${activeTrip.id}`);
+            else navigate('/');
+          }}
           onNavigateLanding={() => navigate('/')}
           onPrintMemories={handlePrint}
           onOpenShareModal={() => setIsShareModalOpen(true)}

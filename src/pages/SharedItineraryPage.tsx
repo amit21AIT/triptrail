@@ -164,10 +164,12 @@ export const SharedItineraryPage: React.FC = () => {
     window.print();
   };
 
+  const isOwner = Boolean(currentUser?.id && activeTrip.userId && currentUser.id === activeTrip.userId);
+
   return (
     <div className="app-layout">
       <Navbar
-        currentTrip={activeTrip}
+        currentTrip={null}
         currentUser={currentUser}
         viewMode="itinerary"
         theme={theme}
@@ -175,12 +177,7 @@ export const SharedItineraryPage: React.FC = () => {
         onToggleTheme={toggleTheme}
         onNavigateLanding={() => navigate('/')}
         onNavigateRoamMap={() => navigate('/myatlas')}
-        onSwitchViewMode={(mode) => {
-          if (mode === 'planner') navigate(`/plan/${activeTrip.id}`);
-          else if (mode === 'itinerary') navigate(`/share/itinerary/${activeTrip.id}`);
-          else if (mode === 'expenses') navigate(`/expenses/${activeTrip.id}`);
-          else if (mode === 'memories') navigate(`/share/memories/${activeTrip.id}`);
-        }}
+        onSwitchViewMode={() => navigate('/')}
         onOpenAuth={() => navigate('/auth')}
         onOpenProfile={() => setIsProfileModalOpen(true)}
       />
@@ -192,7 +189,7 @@ export const SharedItineraryPage: React.FC = () => {
           currentMode="itinerary"
           onSwitchMode={(mode) => {
             if (mode === 'memories') {
-              navigate(`/share/memories/${activeTrip.id}`);
+              navigate(`/share/memories/${activeTrip.memoriesShareSlug || activeTrip.shareSlug || activeTrip.id}`);
             }
           }}
           onNavigateHome={() => navigate('/')}
@@ -202,8 +199,11 @@ export const SharedItineraryPage: React.FC = () => {
         {/* Full Lookbook Magazine View */}
         <ItineraryView
           trip={activeTrip}
-          onEditTrip={() => navigate(`/plan/${activeTrip.id}`)}
-          onViewMemories={() => navigate(`/share/memories/${activeTrip.id}`)}
+          onEditTrip={() => {
+            if (isOwner) navigate(`/plan/${activeTrip.id}`);
+            else navigate('/');
+          }}
+          onViewMemories={() => navigate(`/share/memories/${activeTrip.memoriesShareSlug || activeTrip.shareSlug || activeTrip.id}`)}
           onNavigateLanding={() => navigate('/')}
           onPrint={handlePrint}
           onOpenShareModal={() => setIsShareModalOpen(true)}
