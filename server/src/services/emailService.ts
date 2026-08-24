@@ -259,5 +259,5 @@ export async function sendOtpVerificationEmail({
   console.error(`  - SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS`);
   console.error(`[SERVER LOG OTP for ${toEmail}]: >>> ${otpCode} <<<\n`);
 
-  throw new Error('Email service is not configured on the server. Please add SMTP credentials or a RESEND_API_KEY to your Render environment variables.');
+  throw new Error('Unable to send verification code right now. Please try again in a few moments.');
 }
