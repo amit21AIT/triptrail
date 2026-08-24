@@ -7,8 +7,7 @@ import { ScrapbookView } from '../components/ScrapbookView';
 import { ShareCreatorBanner } from '../components/common/ShareCreatorBanner';
 import { ShareModal } from '../components/ShareModal';
 import { UserProfileModal } from '../components/UserProfileModal';
-import { cloneTripToWorkspace, findTripForSharing, fetchTripForSharing, canViewMemories } from '../services/shareService';
-import { useToast } from '../components/Toast';
+import { findTripForSharing, fetchTripForSharing, canViewMemories } from '../services/shareService';
 import { useTrip } from '../context/TripContext';
 import { getTrackedCountries } from '../services/travelTrackerStorage';
 import { Lock, Compass, ArrowLeft, Globe, Loader2 } from 'lucide-react';
@@ -156,19 +155,6 @@ export const SharedMemoriesPage: React.FC = () => {
     );
   }
 
-  const toast = useToast();
-
-  const handleCloneTrip = () => {
-    if (!currentUser?.id) {
-      toast.warning('Please sign in to clone this trip to your workspace.', 'Sign In Required');
-      navigate('/auth');
-      return;
-    }
-    const cloned = cloneTripToWorkspace(activeTrip, currentUser.id);
-    toast.success(`Cloned "${cloned.title}" to your workspace! 🎉`, 'Trip Cloned');
-    navigate(`/plan/${cloned.id}`);
-  };
-
   const handleUpdateTrip = (updated: Trip) => {
     setActiveTrip(updated);
     saveTrip(updated);
@@ -213,7 +199,6 @@ export const SharedMemoriesPage: React.FC = () => {
           <ScrapbookView
             trip={activeTrip}
             onOpenShareModal={() => setIsShareModalOpen(true)}
-            onCloneTrip={handleCloneTrip}
           />
         </div>
       </main>

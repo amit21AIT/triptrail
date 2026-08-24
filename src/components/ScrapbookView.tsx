@@ -7,7 +7,6 @@ import {
   X,
   Compass,
   Share2,
-  Copy,
   Image as ImageIcon
 } from 'lucide-react';
 import type { Trip, DayMemory, MemoryPhoto } from '../types/trip';
@@ -16,215 +15,11 @@ import { getRandomPlacePhoto } from '../services/destinationsData';
 interface ScrapbookViewProps {
   trip: Trip;
   onOpenShareModal?: () => void;
-  onCloneTrip?: () => void;
 }
-
-/* ==========================================================================
-   DESK ACCESSORIES (Matching Flat-Lay Top-Down Studio Look)
-   ========================================================================== */
-
-// 1. Potted Green Plant (Top-Left)
-const DeskPottedPlant: React.FC = () => (
-  <div className="desk-accessory desk-potted-plant" title="Potted Table Plant">
-    <svg width="120" height="120" viewBox="0 0 130 130" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <defs>
-        <filter id="plantShadow" x="-20%" y="-20%" width="140%" height="140%">
-          <feDropShadow dx="4" dy="8" stdDeviation="6" floodColor="#000000" floodOpacity="0.45" />
-        </filter>
-      </defs>
-      <g filter="url(#plantShadow)">
-        {/* Ceramic Pot Rim */}
-        <circle cx="65" cy="65" r="50" fill="#1e293b" stroke="#334155" strokeWidth="3" />
-        <circle cx="65" cy="65" r="44" fill="#0f172a" />
-        <circle cx="65" cy="65" r="40" fill="#451a03" />
-        {/* Succulent Leaves */}
-        <path d="M65 65 Q45 20 65 10 Q85 20 65 65 Z" fill="#16a34a" />
-        <path d="M65 65 Q110 45 120 65 Q110 85 65 65 Z" fill="#15803d" />
-        <path d="M65 65 Q85 110 65 120 Q45 110 65 65 Z" fill="#16a34a" />
-        <path d="M65 65 Q20 85 10 65 Q20 45 65 65 Z" fill="#15803d" />
-        <path d="M65 65 Q95 30 105 25 Q100 40 65 65 Z" fill="#22c55e" />
-        <path d="M65 65 Q100 95 105 105 Q90 100 65 65 Z" fill="#16a34a" />
-        <path d="M65 65 Q35 100 25 105 Q30 90 65 65 Z" fill="#22c55e" />
-        <path d="M65 65 Q30 35 25 25 Q40 30 65 65 Z" fill="#16a34a" />
-        <circle cx="65" cy="65" r="14" fill="#4ade80" />
-        <circle cx="65" cy="65" r="7" fill="#86efac" />
-      </g>
-    </svg>
-  </div>
-);
-
-// 2. Reading Glasses (Top-Center / Left of Book)
-const DeskReadingGlasses: React.FC = () => (
-  <div className="desk-accessory desk-reading-glasses" title="Traveler's Reading Glasses">
-    <svg width="135" height="55" viewBox="0 0 150 65" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <defs>
-        <filter id="glassesShadow" x="-20%" y="-20%" width="140%" height="140%">
-          <feDropShadow dx="3" dy="6" stdDeviation="5" floodColor="#000000" floodOpacity="0.4" />
-        </filter>
-      </defs>
-      <g filter="url(#glassesShadow)">
-        {/* Left Lens Frame & Glass */}
-        <rect x="15" y="10" width="50" height="42" rx="14" fill="rgba(255,255,255,0.08)" stroke="#0f172a" strokeWidth="4.5" />
-        <path d="M22 18 Q35 14 48 18" stroke="#ffffff" strokeWidth="2" strokeLinecap="round" strokeOpacity="0.6" />
-        {/* Right Lens Frame & Glass */}
-        <rect x="85" y="10" width="50" height="42" rx="14" fill="rgba(255,255,255,0.08)" stroke="#0f172a" strokeWidth="4.5" />
-        <path d="M92 18 Q105 14 118 18" stroke="#ffffff" strokeWidth="2" strokeLinecap="round" strokeOpacity="0.6" />
-        {/* Bridge */}
-        <path d="M65 24 Q75 16 85 24" stroke="#0f172a" strokeWidth="4.5" fill="none" strokeLinecap="round" />
-        {/* Left & Right Temple Hinges */}
-        <line x1="15" y1="20" x2="4" y2="16" stroke="#0f172a" strokeWidth="4.5" strokeLinecap="round" />
-        <line x1="135" y1="20" x2="146" y2="16" stroke="#0f172a" strokeWidth="4.5" strokeLinecap="round" />
-      </g>
-    </svg>
-  </div>
-);
-
-// 3. Ceramic Coffee Cup with Saucer (Top-Right)
-const DeskCoffeeCup: React.FC = () => (
-  <div className="desk-accessory desk-coffee-cup" title="Fresh Roast Coffee">
-    <svg width="125" height="125" viewBox="0 0 140 140" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <defs>
-        <filter id="cupShadow" x="-20%" y="-20%" width="140%" height="140%">
-          <feDropShadow dx="4" dy="8" stdDeviation="6" floodColor="#000000" floodOpacity="0.45" />
-        </filter>
-        <radialGradient id="coffeeDark" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="#78350f" />
-          <stop offset="70%" stopColor="#451a03" />
-          <stop offset="100%" stopColor="#1c0a00" />
-        </radialGradient>
-      </defs>
-      <g filter="url(#cupShadow)">
-        {/* Saucer */}
-        <circle cx="70" cy="70" r="56" fill="#f8fafc" stroke="#e2e8f0" strokeWidth="2.5" />
-        <circle cx="70" cy="70" r="44" fill="#f1f5f9" stroke="#cbd5e1" strokeWidth="1.5" />
-        {/* Cup Rim & Dark Coffee */}
-        <circle cx="68" cy="68" r="36" fill="#ffffff" stroke="#e2e8f0" strokeWidth="3.5" />
-        <circle cx="68" cy="68" r="32" fill="url(#coffeeDark)" />
-        {/* Latte Crema Ring */}
-        <circle cx="68" cy="68" r="26" stroke="#d97706" strokeWidth="1.5" strokeOpacity="0.4" fill="none" />
-        {/* Cup Handle */}
-        <path d="M104 56 C115 60 115 76 104 80" stroke="#ffffff" strokeWidth="4.5" strokeLinecap="round" />
-      </g>
-    </svg>
-  </div>
-);
-
-// 4. Vintage Brass Magnifying Glass (Bottom-Right)
-const DeskMagnifyingGlass: React.FC = () => (
-  <div className="desk-accessory desk-magnifying-glass" title="Explorer's Magnifying Glass">
-    <svg width="135" height="135" viewBox="0 0 160 160" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <defs>
-        <filter id="glassShadow" x="-20%" y="-20%" width="140%" height="140%">
-          <feDropShadow dx="6" dy="10" stdDeviation="8" floodColor="#000000" floodOpacity="0.5" />
-        </filter>
-        <radialGradient id="lensShine" cx="35%" cy="35%" r="65%">
-          <stop offset="0%" stopColor="#ffffff" stopOpacity="0.4" />
-          <stop offset="40%" stopColor="#bae6fd" stopOpacity="0.12" />
-          <stop offset="100%" stopColor="#0284c7" stopOpacity="0.04" />
-        </radialGradient>
-        <linearGradient id="brassRim" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#fef08a" />
-          <stop offset="35%" stopColor="#d97706" />
-          <stop offset="70%" stopColor="#fde047" />
-          <stop offset="100%" stopColor="#92400e" />
-        </linearGradient>
-        <linearGradient id="woodHandle" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#78350f" />
-          <stop offset="50%" stopColor="#451a03" />
-          <stop offset="100%" stopColor="#290e02" />
-        </linearGradient>
-      </defs>
-      <g filter="url(#glassShadow)">
-        <path d="M102 102 L146 146 C149 149 149 154 146 157 C143 160 138 160 135 157 L91 113 Z" fill="url(#woodHandle)" stroke="#b45309" strokeWidth="1.5" />
-        <rect x="94" y="94" width="12" height="18" transform="rotate(-45 94 94)" fill="url(#brassRim)" rx="2" />
-        <circle cx="58" cy="58" r="44" stroke="url(#brassRim)" strokeWidth="6" fill="none" />
-        <circle cx="58" cy="58" r="41" fill="url(#lensShine)" />
-        <path d="M30 45 A 32 32 0 0 1 65 24" stroke="#ffffff" strokeWidth="3.5" strokeLinecap="round" strokeOpacity="0.7" />
-      </g>
-    </svg>
-  </div>
-);
-
-// 5. Vintage Brass Pocket Compass (Bottom-Left)
-const DeskVintageCompass: React.FC = () => (
-  <div className="desk-accessory desk-compass" title="Expedition Compass">
-    <svg width="115" height="115" viewBox="0 0 130 130" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <defs>
-        <filter id="compassShadow" x="-20%" y="-20%" width="140%" height="140%">
-          <feDropShadow dx="4" dy="8" stdDeviation="6" floodColor="#000000" floodOpacity="0.45" />
-        </filter>
-        <linearGradient id="brassOuter" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#fef08a" />
-          <stop offset="40%" stopColor="#b45309" />
-          <stop offset="75%" stopColor="#fde047" />
-          <stop offset="100%" stopColor="#78350f" />
-        </linearGradient>
-        <radialGradient id="dialBg" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="#fef9c3" />
-          <stop offset="85%" stopColor="#fef08a" />
-          <stop offset="100%" stopColor="#eab308" />
-        </radialGradient>
-      </defs>
-      <g filter="url(#compassShadow)">
-        <circle cx="65" cy="14" r="10" stroke="url(#brassOuter)" strokeWidth="3.5" fill="none" />
-        <circle cx="65" cy="72" r="48" fill="url(#brassOuter)" />
-        <circle cx="65" cy="72" r="42" fill="url(#dialBg)" stroke="#b45309" strokeWidth="2" />
-        <circle cx="65" cy="72" r="34" stroke="#d97706" strokeWidth="1" strokeDasharray="2 4" fill="none" />
-        <line x1="65" y1="36" x2="65" y2="108" stroke="#b45309" strokeWidth="1" />
-        <line x1="29" y1="72" x2="101" y2="72" stroke="#b45309" strokeWidth="1" />
-        <text x="65" y="46" textAnchor="middle" fill="#dc2626" fontSize="10" fontWeight="900" fontFamily="sans-serif">N</text>
-        <text x="65" y="104" textAnchor="middle" fill="#1e293b" fontSize="9" fontWeight="900" fontFamily="sans-serif">S</text>
-        <text x="96" y="75" textAnchor="middle" fill="#1e293b" fontSize="9" fontWeight="900" fontFamily="sans-serif">E</text>
-        <text x="34" y="75" textAnchor="middle" fill="#1e293b" fontSize="9" fontWeight="900" fontFamily="sans-serif">W</text>
-        <polygon points="65,42 70,72 65,68 60,72" fill="#dc2626" />
-        <polygon points="65,102 70,72 65,76 60,72" fill="#0284c7" />
-        <circle cx="65" cy="72" r="3.5" fill="#fef08a" stroke="#78350f" strokeWidth="1" />
-      </g>
-    </svg>
-  </div>
-);
-
-// 6. Vintage Fountain Pen (Bottom-Center)
-const DeskFountainPen: React.FC = () => (
-  <div className="desk-accessory desk-fountain-pen" title="Traveler's Fountain Pen">
-    <svg width="140" height="45" viewBox="0 0 170 50" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <defs>
-        <filter id="penShadow" x="-20%" y="-20%" width="140%" height="140%">
-          <feDropShadow dx="3" dy="5" stdDeviation="4" floodColor="#000000" floodOpacity="0.4" />
-        </filter>
-        <linearGradient id="penBody" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#334155" />
-          <stop offset="40%" stopColor="#0f172a" />
-          <stop offset="100%" stopColor="#020617" />
-        </linearGradient>
-        <linearGradient id="goldAccents" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#fde047" />
-          <stop offset="50%" stopColor="#ca8a04" />
-          <stop offset="100%" stopColor="#854d0e" />
-        </linearGradient>
-      </defs>
-      <g filter="url(#penShadow)" transform="rotate(-15 85 25)">
-        <rect x="40" y="20" width="105" height="10" rx="4" fill="url(#penBody)" />
-        <rect x="40" y="19" width="4" height="12" fill="url(#goldAccents)" />
-        <rect x="135" y="19" width="4" height="12" fill="url(#goldAccents)" />
-        <polygon points="40,21 28,23 28,27 40,29" fill="#0f172a" />
-        <polygon points="28,22 10,25 28,28" fill="url(#goldAccents)" />
-        <line x1="10" y1="25" x2="22" y2="25" stroke="#713f12" strokeWidth="1" />
-        <circle cx="23" cy="25" r="1" fill="#713f12" />
-        <rect x="100" y="17" width="30" height="3" rx="1.5" fill="url(#goldAccents)" />
-      </g>
-    </svg>
-  </div>
-);
-
-/* ==========================================================================
-   MAIN SCRAPBOOK COMPONENT
-   ========================================================================== */
 
 export const ScrapbookView: React.FC<ScrapbookViewProps> = ({
   trip,
-  onOpenShareModal,
-  onCloneTrip
+  onOpenShareModal
 }) => {
   const bookContainerRef = useRef<HTMLDivElement>(null);
   const pageFlipRef = useRef<PageFlip | null>(null);
@@ -270,7 +65,7 @@ export const ScrapbookView: React.FC<ScrapbookViewProps> = ({
           maxWidth: 680,
           minHeight: 460,
           maxHeight: 850,
-          maxShadowOpacity: 0.6,
+          maxShadowOpacity: 0.3,
           showCover: true,
           mobileScrollSupport: false,
           drawShadow: true,
@@ -576,16 +371,8 @@ export const ScrapbookView: React.FC<ScrapbookViewProps> = ({
 
   return (
     <div className="scrapbook-viewport-wrapper">
-      {/* Explorer's Wooden Desk Scene */}
+      {/* Explorer's Photorealistic Wooden Desk Scene */}
       <div className="scrapbook-wooden-desk">
-        {/* Ambient Desk Accessories */}
-        <DeskPottedPlant />
-        <DeskReadingGlasses />
-        <DeskCoffeeCup />
-        <DeskMagnifyingGlass />
-        <DeskVintageCompass />
-        <DeskFountainPen />
-
         {/* 3D Realistic PageFlip Stage */}
         <div className="scrapbook-stage-wrapper">
           {/* PageFlip Container */}
@@ -823,17 +610,6 @@ export const ScrapbookView: React.FC<ScrapbookViewProps> = ({
 
                   {/* Back Cover Action Buttons */}
                   <div style={{ display: 'flex', gap: '0.85rem', justifyContent: 'center', flexWrap: 'wrap', marginBottom: '2rem' }}>
-                    {onCloneTrip && (
-                      <button
-                        type="button"
-                        className="back-cover-action-btn btn-clone-action"
-                        onClick={onCloneTrip}
-                      >
-                        <Copy size={16} />
-                        <span>Clone this trip to Workspace</span>
-                      </button>
-                    )}
-
                     {onOpenShareModal && (
                       <button
                         type="button"

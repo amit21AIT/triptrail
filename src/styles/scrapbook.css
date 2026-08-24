@@ -1,6 +1,6 @@
 /* ==========================================================================
    AUTHENTIC 3D CURVING PAGE-TURN SCRAPBOOK
-   Powered by StPageFlip Physics & Realistic Artisan Wooden Table Scene
+   Powered by StPageFlip Physics & Photorealistic Artisan Wooden Table Scene
    ========================================================================== */
 
 :root {
@@ -30,20 +30,20 @@
 
 /* --------------------------------------------------------------------------
    PHOTOREALISTIC CLEAN HORIZONTAL WOODEN DESK TABLE SCENE
-   Clean horizontal walnut planks matching real studio desk photo
-   (NO artificial dark border shadows or heavy vignetting)
+   Clean horizontal walnut planks with studio photo lighting & objects
+   (NO artificial dark border shadows or weird container ghost shadows)
    -------------------------------------------------------------------------- */
 .scrapbook-wooden-desk {
   position: relative;
   width: 100%;
-  min-height: 800px;
+  min-height: 820px;
   background-color: #3b2314;
   background-image: url('/assets/wooden_table_texture.jpg');
   background-size: cover;
-  background-position: center center;
+  background-position: center top;
   background-repeat: no-repeat;
   border-radius: 18px;
-  padding: 3rem 2rem 4rem;
+  padding: 4.5rem 2rem 4rem;
   display: flex;
   justify-content: center;
   align-items: center;
@@ -64,73 +64,13 @@
 }
 
 /* --------------------------------------------------------------------------
-   DESK ACCESSORIES (Natural Soft Shadows, Flat-Lay Studio Look)
-   -------------------------------------------------------------------------- */
-.desk-accessory {
-  position: absolute;
-  pointer-events: none;
-  z-index: 2;
-  transition: all 0.4s ease;
-}
-
-/* Potted Green Plant (Top-Left) */
-.desk-potted-plant {
-  top: 25px;
-  left: 35px;
-  transform: rotate(-10deg);
-  opacity: 0.98;
-}
-
-/* Ceramic Coffee Cup with Saucer (Top-Right) */
-.desk-coffee-cup {
-  top: 30px;
-  right: 45px;
-  transform: rotate(15deg);
-  opacity: 0.98;
-}
-
-/* Reading Glasses (Top-Center / Left of Book) */
-.desk-reading-glasses {
-  top: 35px;
-  left: 200px;
-  transform: rotate(-12deg);
-  opacity: 0.95;
-}
-
-/* Brass Magnifying Glass (Bottom-Right) */
-.desk-magnifying-glass {
-  bottom: 30px;
-  right: 45px;
-  transform: rotate(-25deg);
-  opacity: 0.95;
-}
-
-/* Brass Pocket Compass (Bottom-Left) */
-.desk-compass {
-  bottom: 35px;
-  left: 50px;
-  transform: rotate(12deg);
-  opacity: 0.95;
-}
-
-/* Fountain Pen (Bottom-Center / Beside Book) */
-.desk-fountain-pen {
-  bottom: 45px;
-  right: 220px;
-  transform: rotate(-10deg);
-  opacity: 0.95;
-}
-
-/* --------------------------------------------------------------------------
    PageFlip Main Container & Page Items
+   (Removed box-shadow from container to prevent ghost shadows on Front/Back cover)
    -------------------------------------------------------------------------- */
 .scrapbook-flip-container {
   position: relative;
   z-index: 5;
-  box-shadow: 
-    0 30px 70px -10px rgba(0, 0, 0, 0.65),
-    0 12px 30px -5px rgba(0, 0, 0, 0.45);
-  border-radius: 12px;
+  box-shadow: none !important;
 }
 
 .scrapbook-page-item {
@@ -142,6 +82,11 @@
   background-color: var(--scrapbook-paper-bg);
 }
 
+.page-hardcover,
+.page-paper {
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+}
+
 /* --------------------------------------------------------------------------
    HARDCOVER PAGES (Cover & Back Cover)
    -------------------------------------------------------------------------- */
@@ -150,7 +95,7 @@
   color: #f8fafc;
   display: flex;
   flex-direction: column;
-  box-shadow: inset 0 0 45px rgba(0, 0, 0, 0.65);
+  box-shadow: inset 0 0 45px rgba(0, 0, 0, 0.65), 0 12px 32px rgba(0, 0, 0, 0.35);
 }
 
 .cover-leather-overlay {
@@ -296,7 +241,7 @@
   flex-direction: column;
   color: #1e293b;
   box-sizing: border-box;
-  box-shadow: inset 0 0 35px rgba(180, 140, 60, 0.06);
+  box-shadow: inset 0 0 35px rgba(180, 140, 60, 0.06), 0 12px 32px rgba(0, 0, 0, 0.35);
   overflow: hidden;
 }
 
@@ -777,11 +722,6 @@
   transition: transform 0.2s ease;
 }
 
-.btn-clone-action {
-  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
-  color: #0f172a;
-}
-
 .btn-share-action {
   background: rgba(255, 255, 255, 0.12);
   color: #ffffff;
@@ -959,24 +899,9 @@
 }
 
 /* --------------------------------------------------------------------------
-   RESPONSIVENESS (< 1100px and < 768px)
+   RESPONSIVENESS (< 768px)
    -------------------------------------------------------------------------- */
-@media (max-width: 1100px) {
-  .desk-potted-plant,
-  .desk-coffee-cup,
-  .desk-reading-glasses,
-  .desk-magnifying-glass,
-  .desk-compass,
-  .desk-fountain-pen {
-    opacity: 0.35;
-    transform: scale(0.75);
-  }
-}
-
 @media (max-width: 768px) {
-  .desk-accessory {
-    display: none;
-  }
   .scrapbook-wooden-desk {
     padding: 1.5rem 0.5rem;
     border-radius: 12px;

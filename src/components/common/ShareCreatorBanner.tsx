@@ -213,8 +213,8 @@ export const ShareCreatorBanner: React.FC<ShareCreatorBannerProps> = ({
             <span style={{ fontWeight: 700 }}>{likesCount}</span>
           </button>
 
-          {/* Clone Trip Button */}
-          {!isOwner && (
+          {/* Clone Trip Button: Only visible on Itinerary Magazine Mode */}
+          {!isOwner && currentMode === 'itinerary' && (
             <div
               title={!isLoggedIn ? 'Sign in to clone this trip to your workspace' : 'Clone this trip to your personal workspace'}
               style={{ display: 'inline-block' }}
