@@ -810,21 +810,52 @@
   white-space: nowrap !important;
 }
 
-.dock-select-dropdown {
-  background: rgba(255, 255, 255, 0.12) !important;
-  color: #ffffff !important;
-  border: 1px solid rgba(255, 255, 255, 0.25) !important;
-  border-radius: 8px !important;
-  padding: 5px 10px !important;
-  font-size: 0.85rem !important;
-  font-weight: 700 !important;
-  outline: none !important;
-  cursor: pointer !important;
+/* Dock Luxury Custom Dropdown Sync */
+.dock-luxury-dropdown {
+  position: relative !important;
 }
 
-.dock-select-dropdown option {
-  background: #0f172a !important;
+.dock-luxury-dropdown .custom-dropdown-trigger {
+  height: 38px !important;
+  background: rgba(255, 255, 255, 0.12) !important;
+  border: 1px solid rgba(255, 255, 255, 0.25) !important;
+  border-radius: 9999px !important;
   color: #ffffff !important;
+  font-size: 0.84rem !important;
+  font-weight: 700 !important;
+  padding: 0 0.85rem !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25) !important;
+  transition: all 0.2s ease !important;
+}
+
+.dock-luxury-dropdown .custom-dropdown-trigger:hover,
+.dock-luxury-dropdown .custom-dropdown-trigger.active {
+  background: rgba(255, 255, 255, 0.2) !important;
+  border-color: #f59e0b !important;
+  color: #ffffff !important;
+}
+
+.dock-luxury-dropdown .custom-dropdown-menu {
+  background: rgba(15, 23, 42, 0.96) !important;
+  border: 1px solid rgba(255, 255, 255, 0.2) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.7) !important;
+  backdrop-filter: blur(20px) !important;
+  -webkit-backdrop-filter: blur(20px) !important;
+  max-height: 250px !important;
+  overflow-y: auto !important;
+}
+
+.dock-luxury-dropdown .custom-dropdown-item {
+  color: #e2e8f0 !important;
+  font-size: 0.84rem !important;
+  border-radius: 8px !important;
+}
+
+.dock-luxury-dropdown .custom-dropdown-item:hover,
+.dock-luxury-dropdown .custom-dropdown-item.selected {
+  background: rgba(245, 158, 11, 0.22) !important;
+  color: #fde68a !important;
 }
 
 /* --------------------------------------------------------------------------

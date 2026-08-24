@@ -1,25 +1,22 @@
-import React, { useEffect, useRef, useState, useCallback } from 'react';
+import React, { useEffect, useRef, useState, useCallback, useMemo } from 'react';
 import { PageFlip } from 'page-flip';
 import {
   ChevronLeft,
   ChevronRight,
   Sparkles,
   X,
-  Compass,
-  Share2,
   Image as ImageIcon
 } from 'lucide-react';
 import type { Trip, DayMemory, MemoryPhoto } from '../types/trip';
 import { getRandomPlacePhoto } from '../services/destinationsData';
+import { CustomDropdown, type DropdownOption } from './common/CustomDropdown';
 
 interface ScrapbookViewProps {
   trip: Trip;
-  onOpenShareModal?: () => void;
 }
 
 export const ScrapbookView: React.FC<ScrapbookViewProps> = ({
-  trip,
-  onOpenShareModal
+  trip
 }) => {
   const bookContainerRef = useRef<HTMLDivElement>(null);
   const pageFlipRef = useRef<PageFlip | null>(null);
@@ -135,6 +132,35 @@ export const ScrapbookView: React.FC<ScrapbookViewProps> = ({
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [handleNext, handlePrev, selectedPhoto]);
+
+  // Dropdown options matching the application luxury CustomDropdown style
+  const pageDropdownOptions = useMemo<DropdownOption<number>[]>(() => {
+    const options: DropdownOption<number>[] = [
+      { value: 0, label: 'Front Cover' }
+    ];
+
+    dayMemories.forEach((d, idx) => {
+      options.push({
+        value: idx * 2 + 1,
+        label: `Day ${d.dayNumber}: ${d.title.slice(0, 20)}`
+      });
+    });
+
+    options.push({
+      value: totalPages > 0 ? totalPages - 1 : 1,
+      label: 'Back Cover'
+    });
+
+    return options;
+  }, [dayMemories, totalPages]);
+
+  // Normalized current dropdown value
+  const dropdownValue = useMemo(() => {
+    if (currentPage === 0) return 0;
+    if (totalPages > 0 && currentPage >= totalPages - 1) return totalPages - 1;
+    // Map even inside pages to their corresponding spread starting odd page
+    return currentPage % 2 === 0 ? currentPage - 1 : currentPage;
+  }, [currentPage, totalPages]);
 
   // --------------------------------------------------------------------------
   // ADAPTIVE PHOTO CLUSTER ENGINE (1 to 5 Photos per Page)
@@ -446,10 +472,6 @@ export const ScrapbookView: React.FC<ScrapbookViewProps> = ({
                     <span>Open Travel Scrapbook</span>
                     <ChevronRight size={17} />
                   </button>
-
-                  <div style={{ position: 'absolute', bottom: '22px', right: '22px', opacity: 0.15, pointerEvents: 'none' }}>
-                    <Compass size={110} color="#f6c86e" />
-                  </div>
                 </div>
               </div>
             </div>
@@ -600,27 +622,13 @@ export const ScrapbookView: React.FC<ScrapbookViewProps> = ({
 
               <div className="cover-gold-border">
                 <div className="cover-content-box" style={{ maxWidth: '520px' }}>
-                  <div style={{ fontSize: '3rem', marginBottom: '0.5rem' }}>🌍</div>
+                  <div style={{ fontSize: '3.2rem', marginBottom: '0.65rem' }}>🌍</div>
                   <h2 style={{ fontSize: '2.4rem', fontWeight: 900, color: '#ffffff', textTransform: 'uppercase', letterSpacing: '0.05em', margin: '0 0 0.5rem' }}>
                     Journey Complete
                   </h2>
-                  <p style={{ color: '#fde68a', fontFamily: 'var(--scrapbook-font-hand)', fontSize: '1.45rem', margin: '0 0 1.8rem' }}>
+                  <p style={{ color: '#fde68a', fontFamily: 'var(--scrapbook-font-hand)', fontSize: '1.45rem', margin: '0 0 2.2rem' }}>
                     {trip.daysCount} Days across {trip.destination} • Documented with candid polaroids
                   </p>
-
-                  {/* Back Cover Action Buttons */}
-                  <div style={{ display: 'flex', gap: '0.85rem', justifyContent: 'center', flexWrap: 'wrap', marginBottom: '2rem' }}>
-                    {onOpenShareModal && (
-                      <button
-                        type="button"
-                        className="back-cover-action-btn btn-share-action"
-                        onClick={onOpenShareModal}
-                      >
-                        <Share2 size={16} />
-                        <span>Share Memories</span>
-                      </button>
-                    )}
-                  </div>
 
                   <button
                     type="button"
@@ -659,20 +667,16 @@ export const ScrapbookView: React.FC<ScrapbookViewProps> = ({
               : `Pages ${currentPage}-${Math.min(currentPage + 1, totalPages - 1)} of ${totalPages}`}
           </span>
 
-          <select
-            className="dock-select-dropdown"
-            value={currentPage}
-            onChange={(e) => handleJump(Number(e.target.value))}
-            aria-label="Jump to scrapbook page"
-          >
-            <option value={0}>Front Cover</option>
-            {dayMemories.map((d, idx) => (
-              <option key={d.dayNumber} value={idx * 2 + 1}>
-                Day {d.dayNumber}: {d.title.slice(0, 22)}
-              </option>
-            ))}
-            <option value={totalPages > 0 ? totalPages - 1 : 1}>Back Cover</option>
-          </select>
+          <div style={{ width: '190px' }}>
+            <CustomDropdown<number>
+              options={pageDropdownOptions}
+              value={dropdownValue}
+              onChange={(val) => handleJump(Number(val))}
+              minWidth="180px"
+              direction="up"
+              className="dock-luxury-dropdown"
+            />
+          </div>
         </div>
 
         <button

@@ -181,7 +181,6 @@ export const MemoriesPage: React.FC = () => {
         {scrapbookPreview ? (
           <ScrapbookView
             trip={activeTrip}
-            onOpenShareModal={() => setIsShareModalOpen(true)}
           />
         ) : (
           <TripMemoriesView

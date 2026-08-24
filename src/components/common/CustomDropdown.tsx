@@ -17,6 +17,7 @@ interface CustomDropdownProps<T = string | number> {
   className?: string;
   minWidth?: string | number;
   align?: 'left' | 'right';
+  direction?: 'down' | 'up';
   id?: string;
 }
 
@@ -29,6 +30,7 @@ export function CustomDropdown<T extends string | number>({
   className = '',
   minWidth = '160px',
   align = 'left',
+  direction = 'down',
   id
 }: CustomDropdownProps<T>) {
   const [isOpen, setIsOpen] = useState(false);
@@ -97,7 +99,7 @@ export function CustomDropdown<T extends string | number>({
       {/* Popover Dropdown Menu */}
       {isOpen && (
         <div
-          className={`custom-dropdown-menu ${align === 'right' ? 'align-right' : 'align-left'} animate-scaleUp`}
+          className={`custom-dropdown-menu ${align === 'right' ? 'align-right' : 'align-left'} ${direction === 'up' ? 'drop-up' : 'drop-down'} animate-scaleUp`}
           role="listbox"
         >
           <div className="custom-dropdown-list">

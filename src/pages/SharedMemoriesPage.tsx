@@ -198,7 +198,6 @@ export const SharedMemoriesPage: React.FC = () => {
           {/* 3D Animated Physical Travel Scrapbook */}
           <ScrapbookView
             trip={activeTrip}
-            onOpenShareModal={() => setIsShareModalOpen(true)}
           />
         </div>
       </main>
