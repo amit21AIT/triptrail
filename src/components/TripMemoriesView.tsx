@@ -24,9 +24,53 @@ interface TripMemoriesViewProps {
   onPrintMemories: () => void;
   onOpenShareModal?: () => void;
   hideHeaderToolbar?: boolean;
+  readOnly?: boolean;
 }
 
 const MAX_PHOTOS_PER_DAY = 10;
+
+/**
+ * Client-side image compression utility.
+ * Resizes high-res device photos to max 1200px and compresses to clean, lightweight JPEG (~80KB-120KB).
+ * Prevents LocalStorage QuotaExceededError and ensures lightning-fast cloud sync.
+ */
+function compressImage(file: File, maxWidth = 1200, maxHeight = 1200, quality = 0.82): Promise<string> {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const img = new Image();
+      img.onload = () => {
+        let width = img.width;
+        let height = img.height;
+
+        if (width > maxWidth || height > maxHeight) {
+          if (width / height > maxWidth / maxHeight) {
+            height = Math.round((height * maxWidth) / width);
+            width = maxWidth;
+          } else {
+            width = Math.round((width * maxHeight) / height);
+            height = maxHeight;
+          }
+        }
+
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(event.target?.result as string);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, width, height);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.onerror = () => resolve(event.target?.result as string);
+      img.src = event.target?.result as string;
+    };
+    reader.onerror = () => resolve('');
+    reader.readAsDataURL(file);
+  });
+}
 
 export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
   trip,
@@ -36,7 +80,8 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
   onToggleTripStatus,
   onPrintMemories,
   onOpenShareModal,
-  hideHeaderToolbar = false
+  hideHeaderToolbar = false,
+  readOnly = false
 }) => {
   const toast = useToast();
   const [activeUploadDayNum, setActiveUploadDayNum] = useState<number | null>(null);
@@ -60,6 +105,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
   });
 
   const handleUpdateDayMemory = (dayNum: number, updates: Partial<DayMemory>) => {
+    if (readOnly) return;
     const updatedMemories = memories.map(m => {
       if (m.dayNumber === dayNum) {
         return { ...m, ...updates };
@@ -73,7 +119,8 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
     });
   };
 
-  const handleBulkFileUpload = (e: React.ChangeEvent<HTMLInputElement>, dayNum: number) => {
+  const handleBulkFileUpload = async (e: React.ChangeEvent<HTMLInputElement>, dayNum: number) => {
+    if (readOnly) return;
     const files = e.target.files;
     if (!files || files.length === 0) return;
 
@@ -93,9 +140,9 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
         toast.error(`File "${file.name}" is not a supported image format. Please upload JPG, PNG, WebP or HEIC.`, 'Invalid Format');
         return;
       }
-      // Validate size (max 5MB)
-      if (file.size > 5 * 1024 * 1024) {
-        toast.error(`File "${file.name}" exceeds the 5MB size limit.`, 'File Too Large');
+      // Validate size (max 10MB before compression)
+      if (file.size > 10 * 1024 * 1024) {
+        toast.error(`File "${file.name}" exceeds the 10MB size limit.`, 'File Too Large');
         return;
       }
       validFiles.push(file);
@@ -103,26 +150,24 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
 
     if (validFiles.length === 0) return;
 
-    const readPromises = validFiles.map(file => {
-      return new Promise<MemoryPhoto>((resolve) => {
-        const reader = new FileReader();
-        reader.onload = (uploadEvent) => {
-          resolve({
-            id: `photo-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-            url: uploadEvent.target?.result as string,
-            caption: file.name.replace(/\.[^/.]+$/, '').replace(/[-_]/g, ' ')
-          });
+    try {
+      const readPromises = validFiles.map(async (file) => {
+        const compressedBase64 = await compressImage(file);
+        return {
+          id: `photo-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          url: compressedBase64,
+          caption: file.name.replace(/\.[^/.]+$/, '').replace(/[-_]/g, ' ')
         };
-        reader.readAsDataURL(file);
       });
-    });
 
-    Promise.all(readPromises).then(newPhotos => {
+      const newPhotos = await Promise.all(readPromises);
       handleUpdateDayMemory(dayNum, {
         photos: [...existingPhotos, ...newPhotos]
       });
       toast.success(`Added ${newPhotos.length} photo${newPhotos.length > 1 ? 's' : ''} to Day ${dayNum}!`, 'Photos Added');
-    });
+    } catch {
+      toast.error('Failed to process uploaded photos.', 'Upload Error');
+    }
 
     if (e.target) {
       e.target.value = '';
@@ -130,6 +175,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
   };
 
   const handleAddSinglePhotoUrl = (dayNum: number) => {
+    if (readOnly) return;
     if (!quickPhotoUrl.trim()) {
       toast.error('Please enter a valid image URL.', 'Missing URL');
       return;
@@ -158,6 +204,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
   };
 
   const handleUpdateCaption = (dayNum: number, photoId: string, newCaption: string) => {
+    if (readOnly) return;
     const existingPhotos = memories.find(m => m.dayNumber === dayNum)?.photos || [];
     const updated = existingPhotos.map(p => {
       if (p.id === photoId) return { ...p, caption: newCaption };
@@ -167,6 +214,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
   };
 
   const handleDeletePhoto = (dayNum: number, photoId: string) => {
+    if (readOnly) return;
     const existingPhotos = memories.find(m => m.dayNumber === dayNum)?.photos || [];
     handleUpdateDayMemory(dayNum, {
       photos: existingPhotos.filter(p => p.id !== photoId)
@@ -287,9 +335,9 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
 
                 <div className="no-print" style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
                   <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)', fontWeight: 600 }}>
-                    {dayPhotos.length} / {MAX_PHOTOS_PER_DAY} polaroids
+                    {dayPhotos.length} {dayPhotos.length === 1 ? 'polaroid' : 'polaroids'}
                   </span>
-                  {dayPhotos.length < MAX_PHOTOS_PER_DAY && (
+                  {!readOnly && dayPhotos.length < MAX_PHOTOS_PER_DAY && (
                     <button
                       className="btn btn-secondary btn-sm"
                       onClick={() => setActiveUploadDayNum(isUploadingThisDay ? null : dayMem.dayNumber)}
@@ -301,21 +349,16 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                 </div>
               </div>
 
-              {/* Highlight Quote Banner (Preserved in print and screen) */}
-              {dayMem.highlightStory ? (
-                <div className="memory-story-banner">
-                  <span className="memory-story-quote-mark">“</span>
-                  <input
-                    type="text"
-                    className="memory-story-input no-print"
-                    placeholder={`Write a personal highlight story or quote for Day ${dayMem.dayNumber}...`}
-                    value={dayMem.highlightStory}
-                    onChange={(e) => handleUpdateDayMemory(dayMem.dayNumber, { highlightStory: e.target.value })}
-                  />
-                  <span className="print-only" style={{ fontStyle: 'italic', fontSize: '0.95rem', color: 'var(--text-secondary)' }}>
-                    {dayMem.highlightStory}
-                  </span>
-                </div>
+              {/* Highlight Quote Banner */}
+              {readOnly ? (
+                dayMem.highlightStory && dayMem.highlightStory.trim() ? (
+                  <div className="memory-story-banner">
+                    <span className="memory-story-quote-mark">“</span>
+                    <p style={{ fontStyle: 'italic', fontSize: '1.05rem', color: 'var(--text-primary)', margin: 0, lineHeight: 1.4 }}>
+                      {dayMem.highlightStory}
+                    </p>
+                  </div>
+                ) : null
               ) : (
                 <div className="memory-story-banner no-print">
                   <span className="memory-story-quote-mark">“</span>
@@ -323,14 +366,14 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                     type="text"
                     className="memory-story-input"
                     placeholder={`Write a personal highlight story or quote for Day ${dayMem.dayNumber}...`}
-                    value=""
+                    value={dayMem.highlightStory || ''}
                     onChange={(e) => handleUpdateDayMemory(dayMem.dayNumber, { highlightStory: e.target.value })}
                   />
                 </div>
               )}
 
-              {/* Clean Modern Upload Drawer (When active for this day) */}
-              {isUploadingThisDay && (
+              {/* Clean Modern Upload Drawer (Owner only, when active) */}
+              {!readOnly && isUploadingThisDay && (
                 <div className="photo-upload-drawer no-print">
                   <div className="photo-upload-drawer-header">
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
@@ -367,8 +410,8 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                       <h5 className="dropzone-title">Upload from Your Device</h5>
                       <p className="dropzone-desc">Drag & drop photos here or click to browse files</p>
                       <div className="dropzone-chips">
-                        <span className="dropzone-chip">📁 JPG, PNG, WebP, HEIC (Max 5MB)</span>
-                        <span className="dropzone-chip">⚡ Up to 10 snaps / day</span>
+                        <span className="dropzone-chip">📁 JPG, PNG, WebP, HEIC</span>
+                        <span className="dropzone-chip">⚡ Auto-compressed • Fast Sync</span>
                       </div>
                       <input
                         type="file"
@@ -434,30 +477,47 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                 </div>
               )}
 
-              {/* Clean Polaroid Grid */}
+              {/* Polaroid Grid / Empty State */}
               {dayPhotos.length === 0 ? (
-                <div
-                  className="no-print"
-                  style={{
-                    textAlign: 'center',
-                    padding: '3rem 2rem',
-                    background: 'var(--bg-surface-elevated)',
-                    border: '1px dashed var(--border-medium)',
-                    borderRadius: 'var(--radius-lg)',
-                    cursor: 'pointer'
-                  }}
-                  onClick={() => setActiveUploadDayNum(dayMem.dayNumber)}
-                >
-                  <ImageIcon size={32} color="#ff8b70" style={{ margin: '0 auto 0.6rem' }} />
-                  <h4 style={{ fontSize: '1.05rem', marginBottom: '0.25rem' }}>No polaroids added for Day {dayMem.dayNumber} yet</h4>
-                  <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '1rem' }}>
-                    Click here or "Add Photos" to upload up to 10 photos.
-                  </p>
-                  <button className="btn btn-secondary btn-sm" onClick={(e) => { e.stopPropagation(); setActiveUploadDayNum(dayMem.dayNumber); }}>
-                    <Plus size={14} />
-                    <span>Upload Snaps</span>
-                  </button>
-                </div>
+                readOnly ? (
+                  <div
+                    style={{
+                      textAlign: 'center',
+                      padding: '2.5rem 1.5rem',
+                      background: 'rgba(255, 255, 255, 0.02)',
+                      border: '1px dashed var(--border-subtle)',
+                      borderRadius: 'var(--radius-lg)'
+                    }}
+                  >
+                    <ImageIcon size={28} color="var(--text-muted)" style={{ margin: '0 auto 0.4rem', opacity: 0.6 }} />
+                    <p style={{ fontSize: '0.9rem', color: 'var(--text-muted)', margin: 0, fontStyle: 'italic' }}>
+                      No polaroids shared for Day {dayMem.dayNumber} yet.
+                    </p>
+                  </div>
+                ) : (
+                  <div
+                    className="no-print"
+                    style={{
+                      textAlign: 'center',
+                      padding: '3rem 2rem',
+                      background: 'var(--bg-surface-elevated)',
+                      border: '1px dashed var(--border-medium)',
+                      borderRadius: 'var(--radius-lg)',
+                      cursor: 'pointer'
+                    }}
+                    onClick={() => setActiveUploadDayNum(dayMem.dayNumber)}
+                  >
+                    <ImageIcon size={32} color="#ff8b70" style={{ margin: '0 auto 0.6rem' }} />
+                    <h4 style={{ fontSize: '1.05rem', marginBottom: '0.25rem' }}>No polaroids added for Day {dayMem.dayNumber} yet</h4>
+                    <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginBottom: '1rem' }}>
+                      Click here or "Add Photos" to upload up to 10 photos.
+                    </p>
+                    <button className="btn btn-secondary btn-sm" onClick={(e) => { e.stopPropagation(); setActiveUploadDayNum(dayMem.dayNumber); }}>
+                      <Plus size={14} />
+                      <span>Upload Snaps</span>
+                    </button>
+                  </div>
+                )
               ) : (
                 <div className="polaroid-grid">
                   {dayPhotos.map((photo, pIdx) => {
@@ -484,40 +544,57 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
 
                         {/* Handwritten Caption */}
                         <div className="polaroid-caption">
-                          <input
-                            type="text"
-                            className="no-print"
-                            value={photo.caption || ''}
-                            placeholder="Add handwritten caption..."
-                            onChange={(e) => handleUpdateCaption(dayMem.dayNumber, photo.id, e.target.value)}
-                            style={{
-                              fontFamily: 'var(--font-handwritten)',
-                              fontSize: '1.35rem',
-                              color: '#0f172a',
-                              border: 'none',
-                              background: 'transparent',
-                              textAlign: 'center',
-                              width: '100%',
-                              outline: 'none'
-                            }}
-                          />
+                          {readOnly ? (
+                            <p
+                              style={{
+                                fontFamily: 'var(--font-handwritten)',
+                                fontSize: '1.35rem',
+                                color: '#0f172a',
+                                margin: 0,
+                                textAlign: 'center',
+                                lineHeight: 1.2
+                              }}
+                            >
+                              {photo.caption || ''}
+                            </p>
+                          ) : (
+                            <input
+                              type="text"
+                              className="no-print"
+                              value={photo.caption || ''}
+                              placeholder="Add handwritten caption..."
+                              onChange={(e) => handleUpdateCaption(dayMem.dayNumber, photo.id, e.target.value)}
+                              style={{
+                                fontFamily: 'var(--font-handwritten)',
+                                fontSize: '1.35rem',
+                                color: '#0f172a',
+                                border: 'none',
+                                background: 'transparent',
+                                textAlign: 'center',
+                                width: '100%',
+                                outline: 'none'
+                              }}
+                            />
+                          )}
                           <span className="print-only">
-                            {photo.caption || 'Candid memory'}
+                            {photo.caption || ''}
                           </span>
                         </div>
 
-                        {/* Delete button on hover */}
-                        <button
-                          type="button"
-                          className="polaroid-delete-btn no-print"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleDeletePhoto(dayMem.dayNumber, photo.id);
-                          }}
-                          title="Delete photo"
-                        >
-                          <X size={14} />
-                        </button>
+                        {/* Delete button on hover (Owner only) */}
+                        {!readOnly && (
+                          <button
+                            type="button"
+                            className="polaroid-delete-btn no-print"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleDeletePhoto(dayMem.dayNumber, photo.id);
+                            }}
+                            title="Delete photo"
+                          >
+                            <X size={14} />
+                          </button>
+                        )}
                       </div>
                     );
                   })}

@@ -224,7 +224,12 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
       </div>
 
       {/* Stats Grid */}
-      <div className="itinerary-stats-grid">
+      <div
+        className="itinerary-stats-grid"
+        style={{
+          gridTemplateColumns: trip.budget ? 'repeat(auto-fit, minmax(170px, 1fr))' : 'repeat(4, 1fr)'
+        }}
+      >
         <div className="stat-item">
           <span className="stat-value">{trip.daysCount}</span>
           <span className="stat-label">Total Days</span>
@@ -241,6 +246,14 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
           <span className="stat-value">~{totalCommuteMin} mins</span>
           <span className="stat-label">Transit Time</span>
         </div>
+        {trip.budget ? (
+          <div className="stat-item">
+            <span className="stat-value" style={{ color: 'var(--accent-emerald)' }}>
+              {formatCurrency(trip.budget, currency)}
+            </span>
+            <span className="stat-label">Est. Trip Budget</span>
+          </div>
+        ) : null}
       </div>
 
       {/* Day by Day Sections */}
@@ -248,6 +261,15 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
         {trip.days.map((day) => {
           const defaultSplit = getDefaultPartySplitCount(trip.partyType);
           const daySpend = calculateDayExpenses(trip.expenses, day.dayNumber, defaultSplit);
+
+          // Calculate estimated day budget from activities
+          let estimatedDayCost = 0;
+          (day.activities || []).forEach(a => {
+            if (a.costEstimate) {
+              const parsed = parseFloat(a.costEstimate.replace(/[^0-9.]/g, ''));
+              if (!isNaN(parsed) && parsed > 0) estimatedDayCost += parsed;
+            }
+          });
 
           return (
             <section key={day.dayNumber} className="itinerary-day-section">
@@ -267,7 +289,30 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
                     <span className="badge badge-afternoon" style={{ fontSize: '0.85rem' }}>
                       Day {day.dayNumber}
                     </span>
-                    {daySpend.total > 0 && (
+
+                    {/* Show Estimated Day Budget in public shared view */}
+                    {hideHeaderToolbar && estimatedDayCost > 0 && (
+                      <span
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '0.35rem',
+                          fontSize: '0.78rem',
+                          fontWeight: 800,
+                          color: 'var(--accent-emerald)',
+                          background: 'rgba(16, 185, 129, 0.12)',
+                          border: '1px solid rgba(16, 185, 129, 0.35)',
+                          padding: '2px 9px',
+                          borderRadius: '6px'
+                        }}
+                        title="Estimated day activity budget"
+                      >
+                        <span>🏷️ Est. Day Budget: {formatCurrency(estimatedDayCost, currency)}</span>
+                      </span>
+                    )}
+
+                    {/* Show Recorded Day Spend in private studio workspace */}
+                    {!hideHeaderToolbar && daySpend.total > 0 && (
                       <span
                         style={{
                           display: 'inline-flex',
@@ -375,34 +420,53 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
                                           <span className="badge badge-category">
                                             ⏱️ {act.durationMinutes} mins
                                           </span>
-                                      {actSpend.perPerson > 0 && (
-                                        <span
-                                          className="badge"
-                                          style={{
-                                            display: 'inline-flex',
-                                            alignItems: 'center',
-                                            gap: '0.3rem',
-                                            background: 'rgba(16, 185, 129, 0.14)',
-                                            border: '1px solid rgba(16, 185, 129, 0.4)',
-                                            color: 'var(--accent-emerald)',
-                                            fontWeight: 700,
-                                            fontSize: '0.78rem'
-                                          }}
-                                          title={`Total spend for this place: ${formatCurrency(actSpend.total, currency)} (${formatCurrency(actSpend.perPerson, currency)} per person)`}
-                                        >
-                                          <Receipt size={12} />
-                                          <span>{formatCurrency(actSpend.perPerson, currency)}/p</span>
-                                        </span>
-                                      )}
-                                    </div>
-                                  );
-                                })()}
+
+                                          {/* Place Estimated Cost / Budget */}
+                                          {act.costEstimate && (
+                                            <span
+                                              className="badge"
+                                              style={{
+                                                background: 'rgba(16, 185, 129, 0.12)',
+                                                border: '1px solid rgba(16, 185, 129, 0.35)',
+                                                color: 'var(--accent-emerald)',
+                                                fontWeight: 700,
+                                                fontSize: '0.78rem'
+                                              }}
+                                              title="Estimated Cost / Budget for this place"
+                                            >
+                                              🏷️ {act.costEstimate}
+                                            </span>
+                                          )}
+
+                                          {/* Recorded Actual Spend - ONLY shown in private studio workspace */}
+                                          {!hideHeaderToolbar && actSpend.perPerson > 0 && (
+                                            <span
+                                              className="badge"
+                                              style={{
+                                                display: 'inline-flex',
+                                                alignItems: 'center',
+                                                gap: '0.3rem',
+                                                background: 'rgba(16, 185, 129, 0.14)',
+                                                border: '1px solid rgba(16, 185, 129, 0.4)',
+                                                color: 'var(--accent-emerald)',
+                                                fontWeight: 700,
+                                                fontSize: '0.78rem'
+                                              }}
+                                              title={`Total spend for this place: ${formatCurrency(actSpend.total, currency)} (${formatCurrency(actSpend.perPerson, currency)} per person)`}
+                                            >
+                                              <Receipt size={12} />
+                                              <span>{formatCurrency(actSpend.perPerson, currency)}/p</span>
+                                            </span>
+                                          )}
+                                        </div>
+                                      );
+                                    })()}
 
                                 {/* Description of this place (Activities & Tips in new lines) */}
                                 <FormattedPlaceNotes notes={act.notes} />
 
-                                {/* Booking Accordions (Supports Multiple Entries) */}
-                                {getActivityBookings(act).map((bk, bkIdx) => {
+                                {/* Booking Accordions - Only visible in private workspace (hidden on shared links) */}
+                                {!hideHeaderToolbar && getActivityBookings(act).map((bk, bkIdx) => {
                                   const hasDetails = Boolean(bk.bookingUrl || bk.attachmentName || bk.notes);
                                   const trimFileName = (name: string, maxLen: number = 24) => {
                                     if (!name || name.length <= maxLen) return name;

@@ -347,19 +347,14 @@ export function cloneTripToWorkspace(trip: Trip, targetUserId?: string): Trip {
   const currentUser = getCurrentUser();
   const effectiveUserId = targetUserId || currentUser?.id || 'guest';
 
-  // Deep clone days and regenerate unique IDs for every activity
+  // Deep clone days and regenerate unique IDs for every activity; strip personal bookings/attachments
   const clonedDays = trip.days.map((day, dIdx) => ({
     ...day,
     activities: (day.activities || []).map((act, aIdx) => ({
       ...act,
-      id: `act_${Date.now()}_${dIdx}_${aIdx}_${Math.random().toString(36).slice(2, 6)}`
+      id: `act_${Date.now()}_${dIdx}_${aIdx}_${Math.random().toString(36).slice(2, 6)}`,
+      bookings: [] // Personal reservations & attachments are NOT copied
     }))
-  }));
-
-  // Deep clone expenses if any and regenerate unique IDs
-  const clonedExpenses = (trip.expenses || []).map((exp, eIdx) => ({
-    ...exp,
-    id: `exp_${Date.now()}_${eIdx}_${Math.random().toString(36).slice(2, 6)}`
   }));
 
   const clonedTrip: Trip = {
@@ -381,8 +376,8 @@ export function cloneTripToWorkspace(trip: Trip, targetUserId?: string): Trip {
     creatorBio: currentUser?.bio || undefined,
     creatorHomeCountry: currentUser?.homeCountry || undefined,
     days: clonedDays,
-    expenses: clonedExpenses,
-    memories: [], // Clean slate for new user's personal memories & photos
+    expenses: [], // Personal receipts & expenses are NOT copied
+    memories: [], // Personal photo memories are NOT copied (starts with clean slate)
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString()
   };
