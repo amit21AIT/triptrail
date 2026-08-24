@@ -14,7 +14,7 @@ function getSmtpTransporter(): MailTransporter | null {
   const host = process.env.SMTP_HOST;
   const port = process.env.SMTP_PORT ? parseInt(process.env.SMTP_PORT, 10) : 587;
   const user = process.env.SMTP_USER || process.env.GMAIL_USER || process.env.EMAIL_USER;
-  const pass = process.env.SMTP_PASS || process.env.GMAIL_PASS || process.env.GMAIL_APP_PASSWORD || process.env.EMAIL_PASS || process.env.EMAIL_PASSWORD;
+  const pass = process.env.SMTP_PASS || process.env.GMAIL_PASS || process.env.GMAIL_APP_PASSWORD || process.env.GMAIL_APP_PASS || process.env.EMAIL_PASS || process.env.EMAIL_PASSWORD;
   const service = process.env.SMTP_SERVICE || process.env.EMAIL_SERVICE;
 
   if (service && user && pass) {
@@ -24,10 +24,12 @@ function getSmtpTransporter(): MailTransporter | null {
     });
   }
 
-  // Direct Gmail configuration
+  // Direct Gmail configuration (Port 465 SSL for high reliability on cloud hosts)
   if ((host === 'smtp.gmail.com' || (user && user.includes('@gmail.com'))) && user && pass) {
     return nodemailer.createTransport({
-      service: 'gmail',
+      host: 'smtp.gmail.com',
+      port: 465,
+      secure: true,
       auth: { user, pass }
     });
   }
@@ -45,9 +47,11 @@ function getSmtpTransporter(): MailTransporter | null {
 }
 
 /**
- * Send email using Resend REST API (HTTPS - bypasses cloud SMTP port blocks)
+ * Send email using Resend REST API (HTTPS)
  */
 async function sendViaResend(to: string, subject: string, html: string, from: string, apiKey: string): Promise<boolean> {
+  const cleanFrom = from.includes('@') ? (from.includes('<') ? from : `TripTrail <${from}>`) : 'TripTrail <onboarding@resend.dev>';
+  
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: {
@@ -55,7 +59,7 @@ async function sendViaResend(to: string, subject: string, html: string, from: st
       'Content-Type': 'application/json'
     },
     body: JSON.stringify({
-      from: from.includes('<') ? from : `TripTrail <${from}>`,
+      from: cleanFrom,
       to: [to],
       subject,
       html
@@ -65,7 +69,13 @@ async function sendViaResend(to: string, subject: string, html: string, from: st
   if (!res.ok) {
     const errText = await res.text();
     console.error(`[RESEND ERROR] HTTP ${res.status}:`, errText);
-    throw new Error(`Resend API delivery failed (${res.status}): ${errText}`);
+    
+    // Parse common Resend limitation when on default onboarding@resend.dev without verified domain
+    if (res.status === 403 || errText.includes('only send testing emails to your own email address')) {
+      throw new Error(`Resend Free Sandbox Limitation: When using 'onboarding@resend.dev', emails can only be sent to the email address registered on your Resend account. To send to any user, verify your domain in Resend or use a Gmail App Password.`);
+    }
+    
+    throw new Error(`Resend API error (${res.status}): ${errText}`);
   }
 
   console.log(`[EMAIL] Verification OTP dispatched via Resend API to ${to}`);
@@ -197,6 +207,8 @@ export async function sendOtpVerificationEmail({
 </html>
   `;
 
+  let lastError: Error | null = null;
+
   // 1. Resend API
   const resendKey = process.env.RESEND_API_KEY;
   if (resendKey) {
@@ -204,33 +216,12 @@ export async function sendOtpVerificationEmail({
       await sendViaResend(toEmail, subject, htmlContent, fromEmail, resendKey);
       return { sent: true };
     } catch (err: any) {
-      console.error(`[EMAIL RETRY] Resend failed, checking fallbacks:`, err?.message);
+      console.error(`[EMAIL DISPATCH] Resend failed:`, err?.message);
+      lastError = err;
     }
   }
 
-  // 2. Brevo API
-  const brevoKey = process.env.BREVO_API_KEY || process.env.SIB_API_KEY;
-  if (brevoKey) {
-    try {
-      await sendViaBrevo(toEmail, subject, htmlContent, fromEmail, fromName, brevoKey);
-      return { sent: true };
-    } catch (err: any) {
-      console.error(`[EMAIL RETRY] Brevo failed, checking fallbacks:`, err?.message);
-    }
-  }
-
-  // 3. SendGrid API
-  const sendgridKey = process.env.SENDGRID_API_KEY;
-  if (sendgridKey) {
-    try {
-      await sendViaSendGrid(toEmail, subject, htmlContent, fromEmail, fromName, sendgridKey);
-      return { sent: true };
-    } catch (err: any) {
-      console.error(`[EMAIL RETRY] SendGrid failed, checking fallbacks:`, err?.message);
-    }
-  }
-
-  // 4. Nodemailer SMTP (Gmail or custom SMTP)
+  // 2. Nodemailer SMTP / Gmail App Password
   const transporter = getSmtpTransporter();
   if (transporter) {
     try {
@@ -245,19 +236,43 @@ export async function sendOtpVerificationEmail({
       return { sent: true };
     } catch (err: any) {
       console.error(`[EMAIL ERROR] SMTP delivery failed to ${toEmail}:`, err?.message || err);
-      throw new Error(`Email delivery failed: ${err?.message || 'SMTP connection error'}. Please check your email configuration.`);
+      lastError = new Error(`SMTP delivery failed: ${err?.message || 'Connection error'}`);
     }
   }
 
-  // If no email service is configured at all in production
+  // 3. Brevo API
+  const brevoKey = process.env.BREVO_API_KEY || process.env.SIB_API_KEY;
+  if (brevoKey) {
+    try {
+      await sendViaBrevo(toEmail, subject, htmlContent, fromEmail, fromName, brevoKey);
+      return { sent: true };
+    } catch (err: any) {
+      console.error(`[EMAIL DISPATCH] Brevo failed:`, err?.message);
+      lastError = err;
+    }
+  }
+
+  // 4. SendGrid API
+  const sendgridKey = process.env.SENDGRID_API_KEY;
+  if (sendgridKey) {
+    try {
+      await sendViaSendGrid(toEmail, subject, htmlContent, fromEmail, fromName, sendgridKey);
+      return { sent: true };
+    } catch (err: any) {
+      console.error(`[EMAIL DISPATCH] SendGrid failed:`, err?.message);
+      lastError = err;
+    }
+  }
+
+  // If we have an explicit error from provider
+  if (lastError) {
+    console.error(`[EMAIL FAILURE] All email providers failed for ${toEmail}: ${lastError.message}`);
+    throw lastError;
+  }
+
   console.error(`\n[CRITICAL EMAIL CONFIGURATION NOTICE]`);
   console.error(`No email service is configured on this server instance.`);
-  console.error(`To send live verification emails, please configure one of the following in your environment variables:`);
-  console.error(`  - RESEND_API_KEY (Recommended: free HTTPS API at resend.com)`);
-  console.error(`  - BREVO_API_KEY (Brevo / Sendinblue API)`);
-  console.error(`  - GMAIL_USER & GMAIL_APP_PASSWORD (or SMTP_USER & SMTP_PASS)`);
-  console.error(`  - SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS`);
   console.error(`[SERVER LOG OTP for ${toEmail}]: >>> ${otpCode} <<<\n`);
 
-  throw new Error('Unable to send verification code right now. Please try again in a few moments.');
+  throw new Error('Unable to send verification email. Please check your email configuration.');
 }
