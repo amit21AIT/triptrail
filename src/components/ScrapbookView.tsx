@@ -295,48 +295,72 @@ export const ScrapbookView: React.FC<ScrapbookViewProps> = ({
                   </p>
                 </div>
 
-                {/* Left Photo Cluster */}
-                {leftPhotos.length === 0 ? (
-                  <div className="page-empty-seal-box">
-                    <div className="passport-circular-seal">
-                      <span>APPROVED</span>
-                      <span style={{ fontSize: '0.55rem' }}>MEMORIES</span>
+                {/* Left Photo Cluster (Adaptive layout so photos never clip) */}
+                <div className="page-photos-container">
+                  {leftPhotos.length === 0 ? (
+                    <div className="page-empty-seal-box">
+                      <div className="passport-circular-seal">
+                        <span>APPROVED</span>
+                        <span style={{ fontSize: '0.55rem' }}>MEMORIES</span>
+                      </div>
+                      <p className="page-empty-seal-text">
+                        ~ Day {dayNumber} Story Notes & Highlights ~
+                      </p>
                     </div>
-                    <p className="page-empty-seal-text">
-                      ~ Day {dayNumber} Story Notes & Highlights ~
-                    </p>
-                  </div>
-                ) : (
-                  <div className="left-photos-stack">
-                    {leftPhotos.map((photo, pIdx) => {
-                      const rot = pIdx % 2 === 0 ? '-2.5deg' : '2.5deg';
-                      return (
-                        <div
-                          key={photo.id}
-                          className="scrapbook-polaroid"
-                          style={{ transform: `rotate(${rot})`, maxWidth: leftPhotos.length === 1 ? '300px' : '230px' }}
-                          onClick={() => setSelectedPhoto(photo)}
-                          title="Click to zoom in"
-                        >
-                          <div className="polaroid-img-wrapper">
-                            <img
-                              src={photo.url}
-                              alt={photo.caption || 'Memory'}
-                              className="polaroid-img"
-                              loading="lazy"
-                              onError={(e) => {
-                                e.currentTarget.src = getRandomPlacePhoto(photo.caption || title, 'sightseeing');
-                              }}
-                            />
+                  ) : leftPhotos.length === 1 ? (
+                    <div
+                      className="scrapbook-polaroid"
+                      style={{ transform: 'rotate(-2deg)', maxWidth: '240px' }}
+                      onClick={() => setSelectedPhoto(leftPhotos[0])}
+                      title="Click to zoom in"
+                    >
+                      <div className="polaroid-img-wrapper">
+                        <img
+                          src={leftPhotos[0].url}
+                          alt={leftPhotos[0].caption || 'Memory'}
+                          className="polaroid-img"
+                          loading="lazy"
+                          onError={(e) => {
+                            e.currentTarget.src = getRandomPlacePhoto(leftPhotos[0].caption || title, 'sightseeing');
+                          }}
+                        />
+                      </div>
+                      {leftPhotos[0].caption && (
+                        <div className="polaroid-caption">{leftPhotos[0].caption}</div>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="photos-duo-grid">
+                      {leftPhotos.map((photo, pIdx) => {
+                        const rot = pIdx % 2 === 0 ? '-2.5deg' : '2.5deg';
+                        return (
+                          <div
+                            key={photo.id}
+                            className="scrapbook-polaroid polaroid-compact"
+                            style={{ transform: `rotate(${rot})`, maxWidth: '100%' }}
+                            onClick={() => setSelectedPhoto(photo)}
+                            title="Click to zoom in"
+                          >
+                            <div className="polaroid-img-wrapper">
+                              <img
+                                src={photo.url}
+                                alt={photo.caption || 'Memory'}
+                                className="polaroid-img"
+                                loading="lazy"
+                                onError={(e) => {
+                                  e.currentTarget.src = getRandomPlacePhoto(photo.caption || title, 'sightseeing');
+                                }}
+                              />
+                            </div>
+                            {photo.caption && (
+                              <div className="polaroid-caption">{photo.caption}</div>
+                            )}
                           </div>
-                          {photo.caption && (
-                            <div className="polaroid-caption">{photo.caption}</div>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
 
                 <div className="page-footer-row">
                   <span>✈️ TripTrail Travelogue</span>
@@ -357,64 +381,113 @@ export const ScrapbookView: React.FC<ScrapbookViewProps> = ({
                   </span>
                 </div>
 
-                {/* Right Photo Cluster / Grid */}
-                {rightPhotos.length === 0 && leftPhotos.length === 0 ? (
-                  <div className="page-empty-seal-box">
-                    <ImageIcon size={44} color="#f59e0b" style={{ margin: '0 auto 0.65rem', opacity: 0.8 }} />
-                    <h4 style={{ fontSize: '1.2rem', color: '#0f172a', margin: '0 0 0.25rem 0', fontWeight: 800 }}>
-                      Day {dayNumber} Snapshots
-                    </h4>
-                    <p className="page-empty-seal-text">
-                      Awaiting polaroid snaps from this day's adventure!
-                    </p>
-                  </div>
-                ) : rightPhotos.length === 0 ? (
-                  <div style={{ margin: 'auto 0', textAlign: 'center', padding: '1.5rem' }}>
+                {/* Right Photo Cluster / Grid (Adaptive sizing) */}
+                <div className="page-photos-container">
+                  {rightPhotos.length === 0 && leftPhotos.length === 0 ? (
+                    <div className="page-empty-seal-box">
+                      <ImageIcon size={40} color="#f59e0b" style={{ margin: '0 auto 0.5rem', opacity: 0.8 }} />
+                      <h4 style={{ fontSize: '1.15rem', color: '#0f172a', margin: '0 0 0.2rem 0', fontWeight: 800 }}>
+                        Day {dayNumber} Snapshots
+                      </h4>
+                      <p className="page-empty-seal-text">
+                        Awaiting polaroid snaps from this day's adventure!
+                      </p>
+                    </div>
+                  ) : rightPhotos.length === 0 ? (
                     <div className="single-hero-badge">
-                      <span style={{ fontSize: '2.5rem', display: 'block', marginBottom: '0.4rem' }}>✨</span>
-                      <h4 style={{ fontSize: '1.3rem', color: '#0f172a', margin: '0 0 0.25rem 0', fontWeight: 900 }}>
+                      <span style={{ fontSize: '2.4rem', display: 'block', marginBottom: '0.35rem' }}>✨</span>
+                      <h4 style={{ fontSize: '1.25rem', color: '#0f172a', margin: '0 0 0.2rem 0', fontWeight: 900 }}>
                         {trip.destination}
                       </h4>
-                      <p style={{ fontSize: '0.92rem', color: '#d97706', margin: 0, fontStyle: 'italic', fontFamily: 'var(--scrapbook-font-hand)' }}>
+                      <p style={{ fontSize: '0.88rem', color: '#d97706', margin: 0, fontStyle: 'italic', fontFamily: 'var(--scrapbook-font-hand)' }}>
                         Unforgettable memory from Day {dayNumber}
                       </p>
                     </div>
-                  </div>
-                ) : (
-                  <div className={`right-photos-grid ${rightPhotos.length <= 2 ? 'grid-duo' : 'grid-multi'}`}>
-                    {rightPhotos.map((photo, pIdx) => {
-                      const rotations = ['2.5deg', '-2deg', '1.5deg', '-2.5deg'];
-                      const rot = rotations[pIdx % rotations.length];
-                      return (
-                        <div
-                          key={photo.id}
-                          className="scrapbook-polaroid"
-                          style={{
-                            transform: `rotate(${rot})`,
-                            maxWidth: rightPhotos.length === 1 ? '300px' : rightPhotos.length === 2 ? '230px' : '100%'
+                  ) : rightPhotos.length === 1 ? (
+                    <div
+                      className="scrapbook-polaroid"
+                      style={{ transform: 'rotate(2deg)', maxWidth: '240px' }}
+                      onClick={() => setSelectedPhoto(rightPhotos[0])}
+                      title="Click to zoom in"
+                    >
+                      <div className="polaroid-img-wrapper">
+                        <img
+                          src={rightPhotos[0].url}
+                          alt={rightPhotos[0].caption || 'Memory'}
+                          className="polaroid-img"
+                          loading="lazy"
+                          onError={(e) => {
+                            e.currentTarget.src = getRandomPlacePhoto(rightPhotos[0].caption || title, 'sightseeing');
                           }}
-                          onClick={() => setSelectedPhoto(photo)}
-                          title="Click to zoom in"
-                        >
-                          <div className="polaroid-img-wrapper">
-                            <img
-                              src={photo.url}
-                              alt={photo.caption || 'Memory'}
-                              className="polaroid-img"
-                              loading="lazy"
-                              onError={(e) => {
-                                e.currentTarget.src = getRandomPlacePhoto(photo.caption || title, 'sightseeing');
-                              }}
-                            />
+                        />
+                      </div>
+                      {rightPhotos[0].caption && (
+                        <div className="polaroid-caption">{rightPhotos[0].caption}</div>
+                      )}
+                    </div>
+                  ) : rightPhotos.length === 2 ? (
+                    <div className="photos-duo-grid">
+                      {rightPhotos.map((photo, pIdx) => {
+                        const rot = pIdx % 2 === 0 ? '-2deg' : '2.5deg';
+                        return (
+                          <div
+                            key={photo.id}
+                            className="scrapbook-polaroid polaroid-compact"
+                            style={{ transform: `rotate(${rot})`, maxWidth: '100%' }}
+                            onClick={() => setSelectedPhoto(photo)}
+                            title="Click to zoom in"
+                          >
+                            <div className="polaroid-img-wrapper">
+                              <img
+                                src={photo.url}
+                                alt={photo.caption || 'Memory'}
+                                className="polaroid-img"
+                                loading="lazy"
+                                onError={(e) => {
+                                  e.currentTarget.src = getRandomPlacePhoto(photo.caption || title, 'sightseeing');
+                                }}
+                              />
+                            </div>
+                            {photo.caption && (
+                              <div className="polaroid-caption">{photo.caption}</div>
+                            )}
                           </div>
-                          {photo.caption && (
-                            <div className="polaroid-caption">{photo.caption}</div>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <div className="photos-quad-grid">
+                      {rightPhotos.map((photo, pIdx) => {
+                        const rotations = ['2deg', '-2deg', '1.5deg', '-2.5deg'];
+                        const rot = rotations[pIdx % rotations.length];
+                        return (
+                          <div
+                            key={photo.id}
+                            className="scrapbook-polaroid polaroid-compact"
+                            style={{ transform: `rotate(${rot})`, maxWidth: '100%' }}
+                            onClick={() => setSelectedPhoto(photo)}
+                            title="Click to zoom in"
+                          >
+                            <div className="polaroid-img-wrapper">
+                              <img
+                                src={photo.url}
+                                alt={photo.caption || 'Memory'}
+                                className="polaroid-img"
+                                loading="lazy"
+                                onError={(e) => {
+                                  e.currentTarget.src = getRandomPlacePhoto(photo.caption || title, 'sightseeing');
+                                }}
+                              />
+                            </div>
+                            {photo.caption && (
+                              <div className="polaroid-caption">{photo.caption}</div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
 
                 <div className="page-footer-row">
                   <span className="page-num-pill">{rightPageNumber}</span>
