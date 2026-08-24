@@ -98,43 +98,13 @@ export function isValidEmail(email: string): boolean {
   return regex.test(email.trim());
 }
 
-// In-memory / session storage for offline local OTP testing
-const LOCAL_OTP_STORAGE_KEY = 'roamcanvas_pending_otps';
 
-interface LocalOtpEntry {
-  email: string;
-  otp: string;
-  expiresAt: number;
-}
-
-function getLocalOtps(): LocalOtpEntry[] {
-  try {
-    const raw = sessionStorage.getItem(LOCAL_OTP_STORAGE_KEY);
-    return raw ? JSON.parse(raw) : [];
-  } catch {
-    return [];
-  }
-}
-
-function saveLocalOtp(email: string, otp: string): void {
-  const list = getLocalOtps().filter(item => item.email !== email);
-  list.push({ email, otp, expiresAt: Date.now() + 10 * 60 * 1000 });
-  sessionStorage.setItem(LOCAL_OTP_STORAGE_KEY, JSON.stringify(list));
-}
-
-function verifyLocalOtp(email: string, otp: string): boolean {
-  const list = getLocalOtps();
-  const entry = list.find(item => item.email === email);
-  if (!entry) return false;
-  if (entry.expiresAt < Date.now()) return false;
-  return entry.otp === otp.trim();
-}
 
 /**
  * Send 6-digit OTP for user registration.
- * Checks for existing duplicate accounts and throws if found.
+ * Checks for existing duplicate accounts and dispatches real email via server.
  */
-export async function sendRegistrationOtp(email: string, name?: string): Promise<{ success: boolean; devOtp?: string; message: string }> {
+export async function sendRegistrationOtp(email: string, name?: string): Promise<{ success: boolean; message: string }> {
   const cleanEmail = email.trim().toLowerCase();
 
   if (!isValidEmail(cleanEmail)) {
@@ -148,32 +118,23 @@ export async function sendRegistrationOtp(email: string, name?: string): Promise
     throw new Error('An account with this email address already exists. Please sign in instead.');
   }
 
-  // 2. Try sending via backend API
+  // 2. Dispatch real email OTP via server
   const apiRes = await api.sendOtp({ email: cleanEmail, name });
   if (!apiRes.success) {
     if (apiRes.error && apiRes.error.toLowerCase().includes('already exists')) {
       throw new Error('An account with this email address already exists. Please sign in instead.');
     }
-    // If backend is offline or fallback is needed
-    const localOtp = Math.floor(100000 + Math.random() * 900000).toString();
-    saveLocalOtp(cleanEmail, localOtp);
-    console.log(`[LOCAL DEV OTP] Code for ${cleanEmail}: ${localOtp}`);
-    return {
-      success: true,
-      devOtp: localOtp,
-      message: `Verification code sent to ${cleanEmail}`
-    };
+    throw new Error(apiRes.error || 'Failed to send verification email. Please check the address or try again.');
   }
 
   return {
     success: true,
-    devOtp: apiRes.data?.devOtp,
     message: apiRes.data?.message || `Verification code sent to ${cleanEmail}`
   };
 }
 
 /**
- * Verify 6-digit OTP
+ * Verify 6-digit OTP via server
  */
 export async function verifyRegistrationOtp(email: string, otp: string): Promise<boolean> {
   const cleanEmail = email.trim().toLowerCase();
@@ -185,11 +146,6 @@ export async function verifyRegistrationOtp(email: string, otp: string): Promise
 
   const apiRes = await api.verifyOtp({ email: cleanEmail, otp: cleanOtp });
   if (apiRes.success) {
-    return true;
-  }
-
-  // Fallback to local OTP
-  if (verifyLocalOtp(cleanEmail, cleanOtp)) {
     return true;
   }
 

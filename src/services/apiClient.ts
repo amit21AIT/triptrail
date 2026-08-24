@@ -87,7 +87,7 @@ class ApiClient {
 
   // Auth endpoints
   async sendOtp(data: { email: string; name?: string }) {
-    return this.request<{ message: string; devOtp?: string }>('/auth/send-otp', {
+    return this.request<{ message: string }>('/auth/send-otp', {
       method: 'POST',
       body: JSON.stringify(data)
     });

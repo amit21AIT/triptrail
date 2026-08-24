@@ -42,7 +42,6 @@ export const AuthPage: React.FC = () => {
 
   const [authMode, setAuthMode] = useState<'signin' | 'signup'>('signin');
   const [signupStep, setSignupStep] = useState<'form' | 'otp'>('form');
-  const [devOtpHint, setDevOtpHint] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -208,8 +207,7 @@ export const AuthPage: React.FC = () => {
 
     try {
       // Step 1: Send OTP to verify email (checks duplicates on backend and local storage)
-      const res = await sendOtp(email, name);
-      setDevOtpHint(res.devOtp || null);
+      await sendOtp(email, name);
       setSignupStep('otp');
       toast.info(`Verification code sent to ${email}`, 'Verify Your Email');
     } catch (err: any) {
@@ -250,8 +248,7 @@ export const AuthPage: React.FC = () => {
   const handleResendOtp = async () => {
     setErrorMessage(null);
     try {
-      const res = await sendOtp(email, name);
-      setDevOtpHint(res.devOtp || null);
+      await sendOtp(email, name);
       toast.success(`A fresh 6-digit code was sent to ${email}`, 'Code Resent');
     } catch (err: any) {
       setErrorMessage(err?.message || 'Failed to resend code.');
@@ -748,8 +745,6 @@ export const AuthPage: React.FC = () => {
             {authMode === 'signup' && signupStep === 'otp' && (
               <EmailOtpVerification
                 email={email}
-                name={name}
-                devOtp={devOtpHint}
                 isLoading={isSubmitting}
                 errorMessage={errorMessage}
                 onVerify={handleVerifyAndRegister}

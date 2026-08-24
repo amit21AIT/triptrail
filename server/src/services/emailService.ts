@@ -13,18 +13,31 @@ interface MailTransporter {
 function getTransporter(): MailTransporter | null {
   const host = process.env.SMTP_HOST;
   const port = process.env.SMTP_PORT ? parseInt(process.env.SMTP_PORT, 10) : 587;
-  const user = process.env.SMTP_USER;
-  const pass = process.env.SMTP_PASS;
+  const user = process.env.SMTP_USER || process.env.EMAIL_USER;
+  const pass = process.env.SMTP_PASS || process.env.EMAIL_PASS || process.env.EMAIL_PASSWORD;
+  const service = process.env.SMTP_SERVICE || process.env.EMAIL_SERVICE;
+
+  if (service && user && pass) {
+    return nodemailer.createTransport({
+      service,
+      auth: { user, pass }
+    });
+  }
 
   if (host && user && pass) {
     return nodemailer.createTransport({
       host,
       port,
       secure: port === 465,
-      auth: {
-        user,
-        pass
-      }
+      auth: { user, pass }
+    });
+  }
+
+  // Gmail shorthand fallback
+  if (user && pass && user.includes('@gmail.com')) {
+    return nodemailer.createTransport({
+      service: 'gmail',
+      auth: { user, pass }
     });
   }
 
@@ -35,10 +48,10 @@ export async function sendOtpVerificationEmail({
   toEmail,
   otpCode,
   recipientName
-}: SendOtpEmailOptions): Promise<{ sent: boolean; devMode: boolean }> {
+}: SendOtpEmailOptions): Promise<{ sent: boolean }> {
   const transporter = getTransporter();
   const nameDisplay = recipientName ? recipientName.trim() : 'Explorer';
-  const fromEmail = process.env.EMAIL_FROM || '"TripTrail Verification" <noreply@triptrail.com>';
+  const fromEmail = process.env.EMAIL_FROM || process.env.SMTP_USER || '"TripTrail Verification" <noreply@triptrail.com>';
 
   const htmlContent = `
 <!DOCTYPE html>
@@ -68,7 +81,7 @@ export async function sendOtpVerificationEmail({
               <h2 style="margin: 0 0 12px; font-size: 18px; color: #ffffff; font-weight: 700;">Verify Your Email Address</h2>
               <p style="margin: 0 0 24px; font-size: 14px; line-height: 1.6; color: #cbd5e1;">
                 Hello <strong>${nameDisplay}</strong>,<br>
-                Thank you for creating an account with TripTrail. Please use the following 6-digit One-Time Password (OTP) to complete your registration.
+                Thank you for creating an account with TripTrail. Please use the following 6-digit One-Time Password (OTP) to complete your email verification.
               </p>
 
               <!-- OTP Code Display Card -->
@@ -107,21 +120,21 @@ export async function sendOtpVerificationEmail({
         text: `Hello ${nameDisplay},\n\nYour TripTrail verification code is: ${otpCode}\n\nThis code will expire in 10 minutes.\n\nHappy travels!`,
         html: htmlContent
       });
-      console.log(`[EMAIL] Verification OTP email successfully sent to ${toEmail}`);
-      return { sent: true, devMode: false };
+      console.log(`[EMAIL] Verification OTP email successfully dispatched to ${toEmail}`);
+      return { sent: true };
     } catch (err: any) {
       console.error(`[EMAIL ERROR] Failed to send email to ${toEmail}:`, err?.message || err);
-      // Fall through to dev console log
+      throw new Error(`Failed to send verification email. Please ensure your email address is valid.`);
     }
   }
 
-  // Development Fallback Logger
-  console.log(`\n======================================================`);
-  console.log(`[DEV OTP NOTIFICATION]`);
-  console.log(`To: ${toEmail} (${nameDisplay})`);
-  console.log(`CODE: >>> ${otpCode} <<<`);
-  console.log(`Expires in: 10 minutes`);
-  console.log(`======================================================\n`);
+  // If no SMTP transporter configured in production, notify the admin
+  if (process.env.NODE_ENV === 'production') {
+    console.error(`[CRITICAL] SMTP credentials missing in production environment. Configure SMTP_HOST, SMTP_USER, SMTP_PASS.`);
+    throw new Error('Email delivery service is currently unavailable. Please contact support.');
+  }
 
-  return { sent: true, devMode: true };
+  // Local Development only: Log to server console (NEVER exposed to frontend API)
+  console.log(`[DEV SERVER CONSOLE ONLY] Verification OTP for ${toEmail}: ${otpCode}`);
+  return { sent: true };
 }

@@ -138,16 +138,24 @@ export async function sendOtp(req: Request, res: Response): Promise<void> {
     }
   });
 
-  const emailResult = await sendOtpVerificationEmail({
-    toEmail: cleanEmail,
-    otpCode,
-    recipientName: body.name
-  });
+  try {
+    await sendOtpVerificationEmail({
+      toEmail: cleanEmail,
+      otpCode,
+      recipientName: body.name
+    });
+  } catch (emailErr: any) {
+    console.error(`[OTP SEND ERROR]`, emailErr?.message || emailErr);
+    res.status(500).json({
+      success: false,
+      error: emailErr?.message || 'Failed to send verification email. Please check your email address.'
+    });
+    return;
+  }
 
   res.status(200).json({
     success: true,
-    message: `Verification code sent to ${cleanEmail}`,
-    devOtp: emailResult.devMode ? otpCode : undefined
+    message: `Verification code sent to ${cleanEmail}`
   });
 }
 

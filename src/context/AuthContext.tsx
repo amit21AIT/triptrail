@@ -20,7 +20,7 @@ interface AuthContextType {
   isLoading: boolean;
   signIn: (credentials: AuthCredentials) => Promise<User>;
   signUp: (data: SignUpData) => Promise<User>;
-  sendOtp: (email: string, name?: string) => Promise<{ success: boolean; devOtp?: string; message: string }>;
+  sendOtp: (email: string, name?: string) => Promise<{ success: boolean; message: string }>;
   verifyOtp: (email: string, otp: string) => Promise<boolean>;
   signInWithGoogle: (googleUserData?: { email?: string; name?: string; avatarUrl?: string; homeCountry?: string }) => Promise<User>;
   signInWithDemo: () => Promise<User>;

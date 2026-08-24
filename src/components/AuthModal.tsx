@@ -37,7 +37,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 }) => {
   const [mode, setMode] = useState<'signin' | 'signup'>(initialMode);
   const [signupStep, setSignupStep] = useState<'form' | 'otp'>('form');
-  const [devOtpHint, setDevOtpHint] = useState<string | null>(null);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -76,8 +75,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
       setIsLoading(true);
       try {
-        const res = await sendRegistrationOtp(email, name);
-        setDevOtpHint(res.devOtp || null);
+        await sendRegistrationOtp(email, name);
         setSignupStep('otp');
         toast.info(`Verification code sent to ${email}`, 'Verify Your Email');
       } catch (err: any) {
@@ -127,8 +125,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const handleResendOtp = async () => {
     setFormError(null);
     try {
-      const res = await sendRegistrationOtp(email, name);
-      setDevOtpHint(res.devOtp || null);
+      await sendRegistrationOtp(email, name);
       toast.success(`A fresh 6-digit code was sent to ${email}`, 'Code Resent');
     } catch (err: any) {
       setFormError(err.message || 'Failed to resend code.');
@@ -218,8 +215,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           <div style={{ padding: '1.75rem 2rem' }}>
             <EmailOtpVerification
               email={email}
-              name={name}
-              devOtp={devOtpHint}
               isLoading={isLoading}
               errorMessage={formError}
               onVerify={handleVerifyAndRegister}

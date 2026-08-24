@@ -3,8 +3,6 @@ import { Mail, RefreshCw, ArrowLeft, CheckCircle2, AlertCircle } from 'lucide-re
 
 interface EmailOtpVerificationProps {
   email: string;
-  name?: string;
-  devOtp?: string | null;
   isLoading: boolean;
   onVerify: (otp: string) => Promise<void>;
   onResend: () => Promise<void>;
@@ -14,7 +12,6 @@ interface EmailOtpVerificationProps {
 
 export const EmailOtpVerification: React.FC<EmailOtpVerificationProps> = ({
   email,
-  devOtp,
   isLoading,
   onVerify,
   onResend,
@@ -106,14 +103,6 @@ export const EmailOtpVerification: React.FC<EmailOtpVerificationProps> = ({
     }
   };
 
-  const handleAutofillDevOtp = () => {
-    if (!devOtp || devOtp.length !== 6) return;
-    const devDigits = devOtp.split('');
-    setDigits(devDigits);
-    inputRefs.current[5]?.focus();
-    onVerify(devOtp);
-  };
-
   const isComplete = digits.every((d) => d !== '');
   const enteredOtp = digits.join('');
 
@@ -144,18 +133,6 @@ export const EmailOtpVerification: React.FC<EmailOtpVerificationProps> = ({
           Change
         </button>
       </div>
-
-      {/* Development Mode Helper Banner */}
-      {devOtp && (
-        <div
-          className="otp-dev-hint-banner"
-          onClick={handleAutofillDevOtp}
-          style={{ cursor: 'pointer' }}
-          title="Click to autofill OTP"
-        >
-          🛠️ <strong>Development Mode:</strong> Your code is <strong style={{ letterSpacing: '2px' }}>{devOtp}</strong> (Click to autofill)
-        </div>
-      )}
 
       {/* Error Alert */}
       {errorMessage && (
