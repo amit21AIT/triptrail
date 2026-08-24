@@ -28,6 +28,7 @@ import {
   calculateDayExpenses,
   calculateActivityExpenses,
   getDefaultPartySplitCount,
+  sortActivitiesByTime,
   formatCurrency
 } from '../types/trip';
 import { useAuth } from '../context/AuthContext';
@@ -65,10 +66,11 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
   let totalCommuteMin = 0;
 
   trip.days.forEach(day => {
-    for (let i = 0; i < day.activities.length - 1; i++) {
+    const sortedActs = sortActivitiesByTime(day.activities);
+    for (let i = 0; i < sortedActs.length - 1; i++) {
       const dist = calculateHaversineDistance(
-        day.activities[i].coordinates,
-        day.activities[i + 1].coordinates
+        sortedActs[i].coordinates,
+        sortedActs[i + 1].coordinates
       );
       totalDistanceKm += dist;
       totalCommuteMin += estimateCommuteTime(dist, 'drive');
@@ -273,66 +275,78 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
               </div>
 
               {/* Day Layout: Left timeline + Right Day Map (Screen Only) */}
-              <div className={`itinerary-day-grid ${day.activities.length > 0 ? 'has-map' : 'no-map'}`}>
-                {/* Timeline Column */}
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '1.1rem' }}>
-                  {day.activities.length === 0 ? (
-                    <p style={{ color: 'var(--text-muted)', fontStyle: 'italic', padding: '1rem' }}>
-                      No stops scheduled for this day. Free leisure day!
-                    </p>
-                  ) : (
-                    day.activities.map((act, idx) => {
-                      let nextDist = 0;
-                      let nextDur = 0;
-                      if (idx < day.activities.length - 1) {
-                        nextDist = calculateHaversineDistance(act.coordinates, day.activities[idx + 1].coordinates);
-                        nextDur = estimateCommuteTime(nextDist, 'drive');
-                      }
+              {(() => {
+                const orderedActivities = sortActivitiesByTime(day.activities);
+                return (
+                  <div className={`itinerary-day-grid ${orderedActivities.length > 0 ? 'has-map' : 'no-map'}`}>
+                    {/* Timeline Column */}
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.1rem' }}>
+                      {orderedActivities.length === 0 ? (
+                        <p style={{ color: 'var(--text-muted)', fontStyle: 'italic', padding: '1rem' }}>
+                          No stops scheduled for this day. Free leisure day!
+                        </p>
+                      ) : (
+                        orderedActivities.map((act, idx) => {
+                          let nextDist = 0;
+                          let nextDur = 0;
+                          if (idx < orderedActivities.length - 1) {
+                            nextDist = calculateHaversineDistance(act.coordinates, orderedActivities[idx + 1].coordinates);
+                            nextDur = estimateCommuteTime(nextDist, 'drive');
+                          }
 
-                      return (
-                        <React.Fragment key={act.id}>
-                          <div className="activity-card" style={{ padding: '1.15rem' }}>
-                            <div className="activity-card-main">
-                              <img
-                                src={act.photoUrl || getRandomPlacePhoto(act.name, act.category)}
-                                alt={act.name}
-                                className="activity-photo"
-                                style={{ width: '90px', height: '90px' }}
-                                loading="lazy"
-                                onError={(e) => {
-                                  e.currentTarget.src = getRandomPlacePhoto(act.name, act.category);
-                                }}
-                              />
+                          const timeMap: Record<string, { label: string; icon: string }> = {
+                            morning: { label: 'Morning', icon: '🌅' },
+                            afternoon: { label: 'Afternoon', icon: '☀️' },
+                            evening: { label: 'Evening', icon: '🌆' },
+                            night: { label: 'Night', icon: '🌙' }
+                          };
+                          const tKey = (act.timeOfDay || 'morning').toLowerCase();
+                          const timeInfo = timeMap[tKey] || { label: tKey.charAt(0).toUpperCase() + tKey.slice(1), icon: '🕒' };
 
-                              <div className="activity-details">
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '0.35rem' }}>
-                                  <span style={{
-                                    background: 'var(--accent-sunset)',
-                                    color: '#ffffff',
-                                    width: '24px',
-                                    height: '24px',
-                                    borderRadius: '50%',
-                                    display: 'inline-flex',
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                    fontSize: '12px',
-                                    fontWeight: '800'
-                                  }}>
-                                    {idx + 1}
-                                  </span>
-                                  <h4 style={{ fontSize: '1.15rem', color: 'var(--text-primary)' }}>{act.name}</h4>
-                                </div>
+                          return (
+                            <React.Fragment key={act.id}>
+                              <div className="activity-card" style={{ padding: '1.15rem' }}>
+                                <div className="activity-card-main">
+                                  <img
+                                    src={act.photoUrl || getRandomPlacePhoto(act.name, act.category)}
+                                    alt={act.name}
+                                    className="activity-photo"
+                                    style={{ width: '90px', height: '90px' }}
+                                    loading="lazy"
+                                    onError={(e) => {
+                                      e.currentTarget.src = getRandomPlacePhoto(act.name, act.category);
+                                    }}
+                                  />
 
-                                {(() => {
-                                  const actSpend = calculateActivityExpenses(trip.expenses, act.id, defaultSplit);
-                                  return (
-                                    <div className="activity-badges" style={{ marginBottom: '0.45rem', display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
-                                      <span className={`badge badge-${act.timeOfDay}`}>
-                                        <Clock size={11} /> {act.timeOfDay ? act.timeOfDay.charAt(0).toUpperCase() + act.timeOfDay.slice(1) : ''}
+                                  <div className="activity-details">
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '0.35rem' }}>
+                                      <span style={{
+                                        background: 'var(--accent-sunset)',
+                                        color: '#ffffff',
+                                        width: '24px',
+                                        height: '24px',
+                                        borderRadius: '50%',
+                                        display: 'inline-flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                        fontSize: '12px',
+                                        fontWeight: '800'
+                                      }}>
+                                        {idx + 1}
                                       </span>
-                                      <span className="badge badge-category">
-                                        ⏱️ {act.durationMinutes} mins
-                                      </span>
+                                      <h4 style={{ fontSize: '1.15rem', color: 'var(--text-primary)' }}>{act.name}</h4>
+                                    </div>
+
+                                    {(() => {
+                                      const actSpend = calculateActivityExpenses(trip.expenses, act.id, defaultSplit);
+                                      return (
+                                        <div className="activity-badges" style={{ marginBottom: '0.45rem', display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
+                                          <span className={`badge badge-${tKey}`}>
+                                            <span style={{ marginRight: '2px' }}>{timeInfo.icon}</span> {timeInfo.label}
+                                          </span>
+                                          <span className="badge badge-category">
+                                            ⏱️ {act.durationMinutes} mins
+                                          </span>
                                       {actSpend.perPerson > 0 && (
                                         <span
                                           className="badge"
@@ -453,7 +467,7 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
                           </div>
 
                           {/* Route Connector */}
-                          {idx < day.activities.length - 1 && (
+                          {idx < orderedActivities.length - 1 && (
                             <div className="route-connector" style={{ padding: '0.5rem 0' }}>
                               <div className="route-commute-badge" style={{ fontSize: '0.8rem', padding: '0.3rem 0.85rem' }}>
                                 <Navigation size={13} />
@@ -468,16 +482,18 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
                 </div>
 
                 {/* Day Map Column (Timeline on Left, Map on Right) */}
-                {day.activities.length > 0 && (
+                {orderedActivities.length > 0 && (
                   <div className="itinerary-day-map-box" style={{ height: '340px', borderRadius: 'var(--radius-xl)', overflow: 'hidden', border: '1px solid var(--border-subtle)' }}>
                     <MapView
                       centerCoordinates={trip.centerCoordinates}
-                      activities={day.activities}
+                      activities={orderedActivities}
                       height="100%"
                     />
                   </div>
                 )}
               </div>
+            );
+          })()}
             </section>
           );
         })}

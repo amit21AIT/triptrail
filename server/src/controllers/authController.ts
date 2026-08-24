@@ -244,7 +244,7 @@ export async function demoLogin(_req: Request, res: Response): Promise<void> {
         phone: '+41 44 668 1800',
         isProfileCompleted: true,
         preferredCurrency: 'EUR (€)',
-        favoriteVibes: JSON.stringify(['Relaxing & Slow', 'Food & Culinary', 'Connect with Nature', 'History & Culture']),
+        favoriteVibes: JSON.stringify(['Beach & Coastal', 'Food & Culinary', 'Connect with Nature', 'History & Culture']),
         passwordHash,
         salt
       }

@@ -1,4 +1,5 @@
 import type { AITripTemplate, DayPlan, Activity, PartyType } from '../types/trip';
+import { formatCurrency, sortActivitiesByTime } from '../types/trip';
 import { getCuratedDestination, getRandomPlacePhoto, getDestinationCenterCoordinates } from './destinationsData';
 
 export function generateAITripTemplates(
@@ -10,7 +11,8 @@ export function generateAITripTemplates(
   specialInstructions?: string,
   startDate?: string,
   endDate?: string,
-  selectedCoordinates?: [number, number]
+  selectedCoordinates?: [number, number],
+  currency: string = 'INR'
 ): AITripTemplate[] {
   const curated = getCuratedDestination(destination);
   const cityName = curated ? curated.name : destination;
@@ -159,7 +161,7 @@ export function generateAITripTemplates(
         dayNumber: d,
         title: `Day ${d}: ${themeProto.theme}`,
         theme: themeProto.theme,
-        activities: dayActs,
+        activities: sortActivitiesByTime(dayActs),
         notes: `Enjoy a ${paceType} pace through ${themeProto.district} tailored for ${partyType} travelers.${instructionNote}`
       });
     }
@@ -174,7 +176,7 @@ export function generateAITripTemplates(
     id: 'tpl-curated-balanced',
     title: `The Essential ${cityName} Discovery`,
     tagline: `A harmonious blend of iconic highlights, scenic nature, and signature local flavors.`,
-    summary: `Designed for ${partyType} travelers seeking a well-balanced narrative through ${cityName}. This blueprint covers iconic landmarks alongside authentic culinary spots with smooth pacing matching your exact budget of ₹${budget.toLocaleString('en-IN')}.${instructionNote}`,
+    summary: `Designed for ${partyType} travelers seeking a well-balanced narrative through ${cityName}. This blueprint covers iconic landmarks alongside authentic culinary spots with smooth pacing matching your exact budget of ${formatCurrency(budget, currency)}.${instructionNote}`,
     style: partyType === 'couple' ? 'Romantic Trail' : partyType === 'family' ? 'Family Explorer' : partyType === 'friends' ? 'Friends Trail' : 'Solo Discovery',
     pace: 'Balanced',
     budget,
@@ -188,20 +190,20 @@ export function generateAITripTemplates(
     centerCoordinates: destinationCenter
   };
 
-  // Template 2: Relaxed & Slow Living Vibe (~85% of budget, high value)
+  // Template 2: Coastal & Serene Vibe (~85% of budget, high value)
   const budget2 = Math.round(budget * 0.85);
   const template2Days = buildDays('relaxed', 1);
   const tpl2Locations = Array.from(new Set(template2Days.flatMap(d => d.activities.map(a => a.name.split(' (')[0].trim())))).slice(0, 6);
   const template2: AITripTemplate = {
-    id: 'tpl-slow-living',
-    title: `The Slow & Serene ${cityName} Getaway`,
-    tagline: `Unrushed mornings, peaceful scenic spots, wellness moments, and sunset dinners.`,
-    summary: `Tailored for travelers who value mindful immersion over rushing between sights. Experience relaxed mornings, tranquil gardens, local teahouses, and sunset vistas in ${cityName} at a comfortable value-optimized budget.${instructionNote}`,
-    style: 'Mindful & Slow',
+    id: 'tpl-coastal-serene',
+    title: `The Coastal & Serene ${cityName} Getaway`,
+    tagline: `Unrushed mornings, coastal viewpoints, wellness moments, and scenic dinners.`,
+    summary: `Tailored for travelers who value mindful immersion over rushing between sights. Experience relaxed mornings, coastal paths, local teahouses, and sunset vistas in ${cityName} at a comfortable value-optimized budget of ${formatCurrency(budget2, currency)}.${instructionNote}`,
+    style: 'Mindful & Coastal',
     pace: 'Relaxed',
     budget: budget2,
     budgetTier: 'Value Optimized',
-    vibeHighlights: ['Relaxing & Slow', 'Spiritual & Wellness', 'Scenic Sunset'],
+    vibeHighlights: ['Beach & Coastal', 'Spiritual & Wellness', 'Scenic Sunset'],
     keyLocations: tpl2Locations,
     days: template2Days,
     specialInstructions: specialInstructions?.trim() || undefined,
@@ -211,14 +213,14 @@ export function generateAITripTemplates(
   };
 
   // Template 3: Active Adventure & Hidden Gems (~115% of budget, premium experiences)
-  const budget3 = Math.min(500000, Math.round(budget * 1.15));
+  const budget3 = Math.round(budget * 1.15);
   const template3Days = buildDays('active', 2);
   const tpl3Locations = Array.from(new Set(template3Days.flatMap(d => d.activities.map(a => a.name.split(' (')[0].trim())))).slice(0, 6);
   const template3: AITripTemplate = {
     id: 'tpl-adventure-explorer',
     title: `The Ultimate ${cityName} Adventurer & Hidden Gems`,
     tagline: `Panoramic viewpoints, active outdoor trails, offbeat artisan alleys, and authentic street food.`,
-    summary: `An exhilarating route designed to maximize discovery. Takes you from breathtaking high-altitude viewpoints to vibrant back-alley markets and adrenaline-pumping excursions across ${cityName}.${instructionNote}`,
+    summary: `An exhilarating route designed to maximize discovery. Takes you from breathtaking high-altitude viewpoints to vibrant back-alley markets and adrenaline-pumping excursions across ${cityName} within ${formatCurrency(budget3, currency)}.${instructionNote}`,
     style: 'Active Adventure',
     pace: 'Active',
     budget: budget3,

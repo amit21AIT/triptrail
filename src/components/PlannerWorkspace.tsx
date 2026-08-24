@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import confetti from 'canvas-confetti';
 import {
   Plus,
@@ -21,9 +21,7 @@ import {
   GripVertical,
   Receipt,
   Map as MapIcon,
-  List as ListIcon,
-  Share2,
-  Globe
+  List as ListIcon
 } from 'lucide-react';
 import {
   type Trip,
@@ -34,7 +32,8 @@ import {
   calculateDayExpenses,
   calculateActivityExpenses,
   getDefaultPartySplitCount,
-  formatCurrency
+  formatCurrency,
+  sortActivitiesByTime
 } from '../types/trip';
 import { useAuth } from '../context/AuthContext';
 import { useTour } from '../context/TourContext';
@@ -45,7 +44,6 @@ import { BookingModal } from './BookingModal';
 import { ExpenseModal } from './ExpenseModal';
 import { ConfirmModal } from './ConfirmModal';
 import { FormattedPlaceNotes } from './FormattedPlaceNotes';
-import { ShareModal } from './ShareModal';
 import { useToast } from './Toast';
 import { calculateDayRouteSegments } from '../services/mapAndRouting';
 import { getRandomPlacePhoto } from '../services/destinationsData';
@@ -91,7 +89,6 @@ export const PlannerWorkspace: React.FC<PlannerWorkspaceProps> = ({
     activityId?: string;
     activityName?: string;
   } | null>(null);
-  const [isShareModalOpen, setIsShareModalOpen] = useState(false);
   const [confirmDeleteActivity, setConfirmDeleteActivity] = useState<{ id: string; name: string } | null>(null);
   const [confirmDeleteBooking, setConfirmDeleteBooking] = useState<{ activityId: string; bookingId: string; name: string } | null>(null);
   const [selectedActivityId, setSelectedActivityId] = useState<string | null>(null);
@@ -157,7 +154,14 @@ export const PlannerWorkspace: React.FC<PlannerWorkspaceProps> = ({
     window.addEventListener('touchend', handleEnd);
   };
 
-  const currentDay = trip.days.find(d => d.dayNumber === selectedDayNumber) || trip.days[0];
+  const currentDay = useMemo(() => {
+    const raw = trip.days.find(d => d.dayNumber === selectedDayNumber) || trip.days[0];
+    if (!raw) return raw;
+    return {
+      ...raw,
+      activities: sortActivitiesByTime(raw.activities)
+    };
+  }, [trip.days, selectedDayNumber]);
 
   // Recalculate route commute distance & times when day activities change
   useEffect(() => {
@@ -183,9 +187,10 @@ export const PlannerWorkspace: React.FC<PlannerWorkspaceProps> = ({
       // Update existing activity
       const updatedDays = trip.days.map(d => {
         if (d.dayNumber === selectedDayNumber) {
+          const updated = d.activities.map(a => a.id === editingActivity.id ? { ...a, ...actData } : a);
           return {
             ...d,
-            activities: d.activities.map(a => a.id === editingActivity.id ? { ...a, ...actData } : a)
+            activities: sortActivitiesByTime(updated)
           };
         }
         return d;
@@ -208,7 +213,7 @@ export const PlannerWorkspace: React.FC<PlannerWorkspaceProps> = ({
       if (d.dayNumber === selectedDayNumber) {
         return {
           ...d,
-          activities: [...d.activities, newActivity]
+          activities: sortActivitiesByTime([...d.activities, newActivity])
         };
       }
       return d;
@@ -391,23 +396,14 @@ export const PlannerWorkspace: React.FC<PlannerWorkspaceProps> = ({
             </div>
           </div>
 
-          <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', alignItems: 'center' }}>
-            <button
-              className="btn btn-secondary btn-sm"
-              onClick={() => setIsShareModalOpen(true)}
-              title="Share Trip & Privacy Settings"
-            >
-              {trip.isItineraryPublic || trip.isMemoriesPublic ? <Globe size={14} color="#10b981" /> : <Share2 size={14} />}
-              <span>{trip.isItineraryPublic || trip.isMemoriesPublic ? 'Shared 🌐' : 'Share & Privacy'}</span>
-            </button>
-
-            {trip.status === 'completed' && (
+          {trip.status === 'completed' && (
+            <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', alignItems: 'center' }}>
               <button className="btn btn-memory btn-sm" onClick={onViewMemories}>
                 <Camera size={14} />
                 <span>Trip Memories & Photos ✨</span>
               </button>
-            )}
-          </div>
+            </div>
+          )}
         </div>
 
         {/* Tablet & Mobile View Switcher Tabs (Only shown on screens < 1024px) */}
@@ -605,10 +601,19 @@ export const PlannerWorkspace: React.FC<PlannerWorkspaceProps> = ({
                         {/* Badges - Time of day, Total duration, and Placewise Spend Per Person */}
                         {(() => {
                           const actSpend = calculateActivityExpenses(trip.expenses, act.id, defaultSplit);
+                          const timeIcons: Record<string, string> = {
+                            morning: '🌅',
+                            afternoon: '☀️',
+                            evening: '🌆',
+                            night: '🌙'
+                          };
+                          const tKey = (act.timeOfDay || 'morning').toLowerCase();
+                          const timeLabel = tKey.charAt(0).toUpperCase() + tKey.slice(1);
+
                           return (
                             <div className="activity-badges" style={{ marginBottom: '0.45rem', display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
-                              <span className={`badge badge-${act.timeOfDay}`}>
-                                <Clock size={12} /> {act.timeOfDay ? act.timeOfDay.charAt(0).toUpperCase() + act.timeOfDay.slice(1) : ''}
+                              <span className={`badge badge-${tKey}`}>
+                                <span style={{ marginRight: '2px' }}>{timeIcons[tKey] || '🕒'}</span> {timeLabel}
                               </span>
                               <span className="badge badge-category">
                                 ⏱️ {act.durationMinutes} mins
@@ -993,17 +998,6 @@ export const PlannerWorkspace: React.FC<PlannerWorkspaceProps> = ({
           defaultActivityId={activeExpensePlace.activityId}
           onSave={handleSaveExpense}
           onClose={() => setActiveExpensePlace(null)}
-        />
-      )}
-
-      {/* Share & Privacy Studio Modal */}
-      {isShareModalOpen && (
-        <ShareModal
-          isOpen={isShareModalOpen}
-          trip={trip}
-          shareType="itinerary"
-          onClose={() => setIsShareModalOpen(false)}
-          onUpdateTrip={onUpdateTrip}
         />
       )}
     </div>

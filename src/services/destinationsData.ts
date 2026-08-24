@@ -114,7 +114,7 @@ export const CURATED_DESTINATIONS: Record<string, CuratedDestination> = {
     center: [35.0116, 135.7681],
     coverImage: 'https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=1600&q=80',
     tagline: 'Ancient shrines, bamboo groves & serene tea ceremonies',
-    recommendedVibes: ['Spiritual & Wellness', 'History & Culture', 'Relaxing & Slow', 'Connect with Nature'],
+    recommendedVibes: ['Spiritual & Wellness', 'History & Culture', 'Beach & Coastal', 'Connect with Nature'],
     pois: [
       {
         name: 'Fushimi Inari Shrine (Torii Gates Hike)',
@@ -188,7 +188,7 @@ export const CURATED_DESTINATIONS: Record<string, CuratedDestination> = {
     center: [41.9028, 12.4964],
     coverImage: 'https://images.unsplash.com/photo-1552832230-c0197dd311b5?auto=format&fit=crop&w=1600&q=80',
     tagline: 'The Eternal City of gladiators, Renaissance piazzas & authentic carbonara',
-    recommendedVibes: ['History & Culture', 'Food & Culinary', 'Relaxing & Slow'],
+    recommendedVibes: ['History & Culture', 'Food & Culinary', 'Beach & Coastal'],
     pois: [
       {
         name: 'Colosseum & Roman Forum Archaeological Park',
@@ -212,7 +212,7 @@ export const CURATED_DESTINATIONS: Record<string, CuratedDestination> = {
         timeOfDay: 'evening',
         photoUrl: 'https://images.unsplash.com/photo-1525874684015-58379d421a52?auto=format&fit=crop&w=800&q=80',
         description: 'Baroque masterpiece fountain where tossing a coin guarantees a return to Rome.',
-        vibeTag: 'Relaxing & Slow'
+        vibeTag: 'Beach & Coastal'
       },
       {
         name: 'Vatican Museums & Sistine Chapel',
@@ -259,7 +259,7 @@ export const CURATED_DESTINATIONS: Record<string, CuratedDestination> = {
     center: [40.634, 14.6027],
     coverImage: 'https://images.unsplash.com/photo-1533105079780-92b9be482077?auto=format&fit=crop&w=1600&q=80',
     tagline: 'Dramatic cliffside villages, pastel villas & turquoise waters',
-    recommendedVibes: ['Relaxing & Slow', 'Food & Culinary', 'Adventure & Thrills', 'Connect with Nature'],
+    recommendedVibes: ['Beach & Coastal', 'Food & Culinary', 'Adventure & Thrills', 'Connect with Nature'],
     pois: [
       {
         name: 'Positano Cliffside Village & Spiaggia Grande',
@@ -271,7 +271,7 @@ export const CURATED_DESTINATIONS: Record<string, CuratedDestination> = {
         timeOfDay: 'morning',
         photoUrl: 'https://images.unsplash.com/photo-1533105079780-92b9be482077?auto=format&fit=crop&w=800&q=80',
         description: 'Iconic cascading pastel houses, pebbled beach, and seaside espresso bars.',
-        vibeTag: 'Relaxing & Slow'
+        vibeTag: 'Beach & Coastal'
       },
       {
         name: 'Path of the Gods (Sentiero degli Dei)',
@@ -318,7 +318,7 @@ export const CURATED_DESTINATIONS: Record<string, CuratedDestination> = {
     center: [43.7696, 11.2558],
     coverImage: 'https://images.unsplash.com/photo-1543429776-2782fc8e1acd?auto=format&fit=crop&w=1600&q=80',
     tagline: 'Cradle of the Renaissance, Tuscan wine & Brunelleschi’s dome',
-    recommendedVibes: ['History & Culture', 'Food & Culinary', 'Relaxing & Slow'],
+    recommendedVibes: ['History & Culture', 'Food & Culinary', 'Beach & Coastal'],
     pois: [
       {
         name: 'Cathedral of Santa Maria del Fiore (Florence Duomo)',
@@ -354,7 +354,7 @@ export const CURATED_DESTINATIONS: Record<string, CuratedDestination> = {
         timeOfDay: 'evening',
         photoUrl: 'https://images.unsplash.com/photo-1533105079780-92b9be482077?auto=format&fit=crop&w=800&q=80',
         description: 'Sweeping panoramic vista of Florence skyline bathed in golden hour light.',
-        vibeTag: 'Relaxing & Slow'
+        vibeTag: 'Beach & Coastal'
       }
     ]
   },
@@ -368,7 +368,7 @@ export const CURATED_DESTINATIONS: Record<string, CuratedDestination> = {
     center: [48.8566, 2.3522],
     coverImage: 'https://images.unsplash.com/photo-1502602898657-3e91760cbb34?auto=format&fit=crop&w=1600&q=80',
     tagline: 'Haussmann boulevards, world-class art & bistro culture',
-    recommendedVibes: ['History & Culture', 'Food & Culinary', 'Relaxing & Slow', 'Hidden Gems'],
+    recommendedVibes: ['History & Culture', 'Food & Culinary', 'Beach & Coastal', 'Hidden Gems'],
     pois: [
       {
         name: 'Eiffel Tower & Champ de Mars Lawn',
@@ -416,7 +416,7 @@ export const CURATED_DESTINATIONS: Record<string, CuratedDestination> = {
         timeOfDay: 'night',
         photoUrl: 'https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?auto=format&fit=crop&w=800&q=80',
         description: 'Glide past illuminated monuments and ornate golden bridge sculptures.',
-        vibeTag: 'Relaxing & Slow'
+        vibeTag: 'Beach & Coastal'
       }
     ]
   },
@@ -427,7 +427,7 @@ export const CURATED_DESTINATIONS: Record<string, CuratedDestination> = {
     center: [43.7102, 7.2620],
     coverImage: 'https://images.unsplash.com/photo-1533105079780-92b9be482077?auto=format&fit=crop&w=1600&q=80',
     tagline: 'Azure Mediterranean waters, Promenade des Anglais & Côte d’Azur glamour',
-    recommendedVibes: ['Relaxing & Slow', 'Food & Culinary', 'Connect with Nature'],
+    recommendedVibes: ['Beach & Coastal', 'Food & Culinary', 'Connect with Nature'],
     pois: [
       {
         name: 'Promenade des Anglais & Baie des Anges',
@@ -439,7 +439,7 @@ export const CURATED_DESTINATIONS: Record<string, CuratedDestination> = {
         timeOfDay: 'morning',
         photoUrl: 'https://images.unsplash.com/photo-1533105079780-92b9be482077?auto=format&fit=crop&w=800&q=80',
         description: 'Iconic 7km seaside boulevard lined with palm trees and blue beach chairs.',
-        vibeTag: 'Relaxing & Slow'
+        vibeTag: 'Beach & Coastal'
       },
       {
         name: 'Castle Hill (Colline du Château) Waterfall & Viewpoint',
@@ -465,7 +465,7 @@ export const CURATED_DESTINATIONS: Record<string, CuratedDestination> = {
     center: [41.3879, 2.1699],
     coverImage: 'https://images.unsplash.com/photo-1583422409516-2895a77efded?auto=format&fit=crop&w=1600&q=80',
     tagline: 'Gaudí masterpieces, sun-drenched beaches & Catalan tapas culture',
-    recommendedVibes: ['History & Culture', 'Food & Culinary', 'Social & Nightlife', 'Relaxing & Slow'],
+    recommendedVibes: ['History & Culture', 'Food & Culinary', 'Social & Nightlife', 'Beach & Coastal'],
     pois: [
       {
         name: 'Basílica de la Sagrada Família',
@@ -513,7 +513,7 @@ export const CURATED_DESTINATIONS: Record<string, CuratedDestination> = {
         timeOfDay: 'afternoon',
         photoUrl: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=800&q=80',
         description: 'Golden sandy beach with seafood chiringuitos and Mediterranean swimming.',
-        vibeTag: 'Relaxing & Slow'
+        vibeTag: 'Beach & Coastal'
       }
     ]
   },
@@ -527,7 +527,7 @@ export const CURATED_DESTINATIONS: Record<string, CuratedDestination> = {
     center: [36.3932, 25.4615],
     coverImage: 'https://images.unsplash.com/photo-1570077188670-e3a8d69ac5ff?auto=format&fit=crop&w=1600&q=80',
     tagline: 'Whitewashed cliffside villas, iconic blue domes & world-famous sunsets',
-    recommendedVibes: ['Relaxing & Slow', 'Food & Culinary', 'Connect with Nature', 'Adventure & Thrills'],
+    recommendedVibes: ['Beach & Coastal', 'Food & Culinary', 'Connect with Nature', 'Adventure & Thrills'],
     pois: [
       {
         name: 'Oia Village Blue Domes & Sunset Castle',
@@ -539,7 +539,7 @@ export const CURATED_DESTINATIONS: Record<string, CuratedDestination> = {
         timeOfDay: 'evening',
         photoUrl: 'https://images.unsplash.com/photo-1570077188670-e3a8d69ac5ff?auto=format&fit=crop&w=800&q=80',
         description: 'Iconic Aegean sunset over the caldera with Aegean whitewashed cliff windmills.',
-        vibeTag: 'Relaxing & Slow'
+        vibeTag: 'Beach & Coastal'
       },
       {
         name: 'Fira to Oia Caldera Clifftop Trail',
@@ -589,7 +589,7 @@ export const CURATED_DESTINATIONS: Record<string, CuratedDestination> = {
     center: [46.559, 7.986],
     coverImage: 'https://images.unsplash.com/photo-1530122037265-a5f1f91d3b99?auto=format&fit=crop&w=1600&q=80',
     tagline: 'Snow-capped peaks, glacier lakes & scenic cogwheel railways',
-    recommendedVibes: ['Connect with Nature', 'Adventure & Thrills', 'Relaxing & Slow'],
+    recommendedVibes: ['Connect with Nature', 'Adventure & Thrills', 'Beach & Coastal'],
     pois: [
       {
         name: 'Jungfraujoch (Top of Europe)',
@@ -749,7 +749,7 @@ export const CURATED_DESTINATIONS: Record<string, CuratedDestination> = {
         timeOfDay: 'afternoon',
         photoUrl: 'https://images.unsplash.com/photo-1496442226666-8d4d0e62e6e9?auto=format&fit=crop&w=800&q=80',
         description: 'Elevated former railway turned lush urban garden with street food and Hudson River views.',
-        vibeTag: 'Relaxing & Slow'
+        vibeTag: 'Beach & Coastal'
       },
       {
         name: 'Brooklyn Bridge Walk & DUMBO Waterfront',
@@ -831,7 +831,7 @@ export const CURATED_DESTINATIONS: Record<string, CuratedDestination> = {
     center: [21.3069, -157.8583],
     coverImage: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1600&q=80',
     tagline: 'Emerald volcanic peaks, Pacific surf breaks & tropical Aloha spirit',
-    recommendedVibes: ['Connect with Nature', 'Adventure & Thrills', 'Relaxing & Slow'],
+    recommendedVibes: ['Connect with Nature', 'Adventure & Thrills', 'Beach & Coastal'],
     pois: [
       {
         name: 'Waikiki Beach & Diamond Head Crater Hike',
@@ -869,7 +869,7 @@ export const CURATED_DESTINATIONS: Record<string, CuratedDestination> = {
     center: [-8.4095, 115.1889],
     coverImage: 'https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=1600&q=80',
     tagline: 'Lush terraced rice fields, spiritual temples & beach sunsets',
-    recommendedVibes: ['Spiritual & Wellness', 'Relaxing & Slow', 'Connect with Nature', 'Food & Culinary'],
+    recommendedVibes: ['Spiritual & Wellness', 'Beach & Coastal', 'Connect with Nature', 'Food & Culinary'],
     pois: [
       {
         name: 'Tegallalang Rice Terraces & Jungle Swing',
@@ -1037,7 +1037,7 @@ export const CURATED_DESTINATIONS: Record<string, CuratedDestination> = {
     center: [25.2048, 55.2708],
     coverImage: 'https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=1600&q=80',
     tagline: 'Record-breaking towers, Arabian desert dunes & luxury beach resorts',
-    recommendedVibes: ['Adventure & Thrills', 'Social & Nightlife', 'Shopping & Glamour', 'Relaxing & Slow'],
+    recommendedVibes: ['Adventure & Thrills', 'Social & Nightlife', 'Shopping & Glamour', 'Beach & Coastal'],
     pois: [
       {
         name: 'Burj Khalifa At The Top & Dubai Fountain Show',
@@ -1181,7 +1181,7 @@ export const CURATED_DESTINATIONS: Record<string, CuratedDestination> = {
     center: [-33.8688, 151.2093],
     coverImage: 'https://images.unsplash.com/photo-1506973035872-a4ec16b8e8d9?auto=format&fit=crop&w=1600&q=80',
     tagline: 'Harbour sails, Bondi coastal breaks & sunny rooftop dining',
-    recommendedVibes: ['Connect with Nature', 'Adventure & Thrills', 'Food & Culinary', 'Relaxing & Slow'],
+    recommendedVibes: ['Connect with Nature', 'Adventure & Thrills', 'Food & Culinary', 'Beach & Coastal'],
     pois: [
       {
         name: 'Sydney Opera House & Circular Quay Harbour Walk',
@@ -1357,7 +1357,7 @@ export const CURATED_DESTINATIONS: Record<string, CuratedDestination> = {
     center: [-22.9068, -43.1729],
     coverImage: 'https://images.unsplash.com/photo-1483729558449-99ef09a8c325?auto=format&fit=crop&w=1600&q=80',
     tagline: 'Christ the Redeemer, Copacabana rhythms & dramatic granite peaks',
-    recommendedVibes: ['Social & Nightlife', 'Connect with Nature', 'Food & Culinary', 'Relaxing & Slow'],
+    recommendedVibes: ['Social & Nightlife', 'Connect with Nature', 'Food & Culinary', 'Beach & Coastal'],
     pois: [
       {
         name: 'Christ the Redeemer & Corcovado Mountain Train',
@@ -1381,7 +1381,7 @@ export const CURATED_DESTINATIONS: Record<string, CuratedDestination> = {
         timeOfDay: 'evening',
         photoUrl: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=800&q=80',
         description: 'Glass-walled cable car ascending 396m for the ultimate Rio sunset panorama.',
-        vibeTag: 'Relaxing & Slow'
+        vibeTag: 'Beach & Coastal'
       },
       {
         name: 'Copacabana & Ipanema Beach Promenade',
@@ -1547,7 +1547,7 @@ export const CURATED_DESTINATIONS: Record<string, CuratedDestination> = {
     center: [15.2993, 74.124],
     coverImage: 'https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?auto=format&fit=crop&w=1600&q=80',
     tagline: 'Sun-drenched golden beaches, Portuguese heritage chapels & lively beach shacks',
-    recommendedVibes: ['Relaxing & Slow', 'Social & Nightlife', 'Connect with Nature'],
+    recommendedVibes: ['Beach & Coastal', 'Social & Nightlife', 'Connect with Nature'],
     pois: [
       {
         name: 'Anjuna Beach & Sunset Flea Market',
@@ -1559,7 +1559,7 @@ export const CURATED_DESTINATIONS: Record<string, CuratedDestination> = {
         timeOfDay: 'evening',
         photoUrl: 'https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?auto=format&fit=crop&w=800&q=80',
         description: 'Iconic red laterite cliffs, swaying palms, chilled beach shacks and live sunset music.',
-        vibeTag: 'Relaxing & Slow'
+        vibeTag: 'Beach & Coastal'
       },
       {
         name: 'Fort Aguada & 19th-Century Lighthouse',
@@ -1824,7 +1824,7 @@ export function getFamousNearbyPlaces(destination: string, centerCoords?: [numbe
 }
 
 export const VIBE_OPTIONS = [
-  { id: 'relaxing', label: 'Relaxing & Slow', icon: '🏖️', desc: 'Unrushed days, cafe afternoons, scenic spots' },
+  { id: 'coastal', label: 'Beach & Coastal', icon: '🏖️', desc: 'Sun-kissed beaches, coastal walks & seaside spots' },
   { id: 'nature', label: 'Connect with Nature', icon: '🌿', desc: 'Lush parks, waterfalls, hikes & coastal views' },
   { id: 'spiritual', label: 'Spiritual & Wellness', icon: '🧘', desc: 'Ancient temples, sanctuaries, yoga & spas' },
   { id: 'adventure', label: 'Adventure & Thrills', icon: '🏄', desc: 'Hikes, watersports, viewpoints & trails' },
@@ -2005,7 +2005,7 @@ export const DEMO_USER_TRIPS = [
     centerCoordinates: [40.634, 14.6027] as [number, number],
     daysCount: 4,
     partyType: 'couple' as const,
-    vibes: ['Relaxing & Slow', 'Food & Culinary', 'Connect with Nature'],
+    vibes: ['Beach & Coastal', 'Food & Culinary', 'Connect with Nature'],
     budget: 180000,
     coverImage: 'https://images.unsplash.com/photo-1533105079780-92b9be482077?auto=format&fit=crop&w=1600&q=80',
     status: 'completed' as const,
@@ -2101,7 +2101,7 @@ export const DEMO_USER_TRIPS = [
     centerCoordinates: [46.559, 7.986] as [number, number],
     daysCount: 3,
     partyType: 'friends' as const,
-    vibes: ['Adventure & Thrills', 'Connect with Nature', 'Relaxing & Slow'],
+    vibes: ['Adventure & Thrills', 'Connect with Nature', 'Beach & Coastal'],
     budget: 250000,
     coverImage: 'https://images.unsplash.com/photo-1530122037265-a5f1f91d3b99?auto=format&fit=crop&w=1600&q=80',
     status: 'completed' as const,
@@ -2186,7 +2186,7 @@ export const DEMO_USER_TRIPS = [
     centerCoordinates: [-8.4095, 115.1889] as [number, number],
     daysCount: 4,
     partyType: 'couple' as const,
-    vibes: ['Spiritual & Wellness', 'Connect with Nature', 'Relaxing & Slow'],
+    vibes: ['Spiritual & Wellness', 'Connect with Nature', 'Beach & Coastal'],
     budget: 65000,
     coverImage: 'https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=1600&q=80',
     status: 'completed' as const,
@@ -2271,7 +2271,7 @@ export const DEMO_USER_TRIPS = [
     centerCoordinates: [48.8566, 2.3522] as [number, number],
     daysCount: 4,
     partyType: 'family' as const,
-    vibes: ['History & Culture', 'Food & Culinary', 'Relaxing & Slow'],
+    vibes: ['History & Culture', 'Food & Culinary', 'Beach & Coastal'],
     budget: 150000,
     coverImage: 'https://images.unsplash.com/photo-1502602898657-3e91760cbb34?auto=format&fit=crop&w=1600&q=80',
     status: 'completed' as const,
@@ -2324,7 +2324,7 @@ export const DEMO_USER_TRIPS = [
     centerCoordinates: [35.0116, 135.7681] as [number, number],
     daysCount: 5,
     partyType: 'solo' as const,
-    vibes: ['Spiritual & Wellness', 'History & Culture', 'Food & Culinary', 'Relaxing & Slow'],
+    vibes: ['Spiritual & Wellness', 'History & Culture', 'Food & Culinary', 'Beach & Coastal'],
     budget: 120000,
     coverImage: 'https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=1600&q=80',
     status: 'draft' as const,
@@ -2421,16 +2421,16 @@ export const GLOBAL_DESTINATIONS_CATALOG: GlobalDestinationItem[] = [
   // COUNTRIES
   // ==========================================
   { id: 'c-japan', name: 'Japan', locationName: 'East Asia', country: 'Japan', type: 'country', flag: '🇯🇵', coordinates: [36.2048, 138.2529], coverImage: 'https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=1200&q=80', tagline: 'Land of the rising sun, ancient shrines & bullet trains', recommendedVibes: ['History & Culture', 'Food & Culinary', 'Connect with Nature'] },
-  { id: 'c-italy', name: 'Italy', locationName: 'Southern Europe', country: 'Italy', type: 'country', flag: '🇮🇹', coordinates: [41.8719, 12.5674], coverImage: 'https://images.unsplash.com/photo-1533105079780-92b9be482077?auto=format&fit=crop&w=1200&q=80', tagline: 'Renaissance art, dramatic coastlines & world-famous pasta', recommendedVibes: ['History & Culture', 'Food & Culinary', 'Relaxing & Slow'] },
-  { id: 'c-france', name: 'France', locationName: 'Western Europe', country: 'France', type: 'country', flag: '🇫🇷', coordinates: [46.2276, 2.2137], coverImage: 'https://images.unsplash.com/photo-1502602898657-3e91760cbb34?auto=format&fit=crop&w=1200&q=80', tagline: 'Haussmann boulevards, gourmet cuisine & Côte d’Azur glamour', recommendedVibes: ['History & Culture', 'Food & Culinary', 'Relaxing & Slow'] },
+  { id: 'c-italy', name: 'Italy', locationName: 'Southern Europe', country: 'Italy', type: 'country', flag: '🇮🇹', coordinates: [41.8719, 12.5674], coverImage: 'https://images.unsplash.com/photo-1533105079780-92b9be482077?auto=format&fit=crop&w=1200&q=80', tagline: 'Renaissance art, dramatic coastlines & world-famous pasta', recommendedVibes: ['History & Culture', 'Food & Culinary', 'Beach & Coastal'] },
+  { id: 'c-france', name: 'France', locationName: 'Western Europe', country: 'France', type: 'country', flag: '🇫🇷', coordinates: [46.2276, 2.2137], coverImage: 'https://images.unsplash.com/photo-1502602898657-3e91760cbb34?auto=format&fit=crop&w=1200&q=80', tagline: 'Haussmann boulevards, gourmet cuisine & Côte d’Azur glamour', recommendedVibes: ['History & Culture', 'Food & Culinary', 'Beach & Coastal'] },
   { id: 'c-spain', name: 'Spain', locationName: 'Southwestern Europe', country: 'Spain', type: 'country', flag: '🇪🇸', coordinates: [40.4637, -3.7492], coverImage: 'https://images.unsplash.com/photo-1583422409516-2895a77efded?auto=format&fit=crop&w=1200&q=80', tagline: 'Gaudí architecture, tapas culture & Mediterranean beaches', recommendedVibes: ['History & Culture', 'Social & Nightlife', 'Food & Culinary'] },
-  { id: 'c-greece', name: 'Greece', locationName: 'Southeastern Europe', country: 'Greece', type: 'country', flag: '🇬🇷', coordinates: [39.0742, 21.8243], coverImage: 'https://images.unsplash.com/photo-1570077188670-e3a8d69ac5ff?auto=format&fit=crop&w=1200&q=80', tagline: 'Whitewashed Aegean islands, turquoise waters & ancient myths', recommendedVibes: ['Relaxing & Slow', 'History & Culture', 'Connect with Nature'] },
-  { id: 'c-switzerland', name: 'Switzerland', locationName: 'Central Europe', country: 'Switzerland', type: 'country', flag: '🇨🇭', coordinates: [46.8182, 8.2275], coverImage: 'https://images.unsplash.com/photo-1530122037265-a5f1f91d3b99?auto=format&fit=crop&w=1200&q=80', tagline: 'Snow-capped Alpine peaks, glacier lakes & cogwheel railways', recommendedVibes: ['Adventure & Thrills', 'Connect with Nature', 'Relaxing & Slow'] },
+  { id: 'c-greece', name: 'Greece', locationName: 'Southeastern Europe', country: 'Greece', type: 'country', flag: '🇬🇷', coordinates: [39.0742, 21.8243], coverImage: 'https://images.unsplash.com/photo-1570077188670-e3a8d69ac5ff?auto=format&fit=crop&w=1200&q=80', tagline: 'Whitewashed Aegean islands, turquoise waters & ancient myths', recommendedVibes: ['Beach & Coastal', 'History & Culture', 'Connect with Nature'] },
+  { id: 'c-switzerland', name: 'Switzerland', locationName: 'Central Europe', country: 'Switzerland', type: 'country', flag: '🇨🇭', coordinates: [46.8182, 8.2275], coverImage: 'https://images.unsplash.com/photo-1530122037265-a5f1f91d3b99?auto=format&fit=crop&w=1200&q=80', tagline: 'Snow-capped Alpine peaks, glacier lakes & cogwheel railways', recommendedVibes: ['Adventure & Thrills', 'Connect with Nature', 'Beach & Coastal'] },
   { id: 'c-uk', name: 'United Kingdom', locationName: 'Northwestern Europe', country: 'United Kingdom', type: 'country', flag: '🇬🇧', coordinates: [55.3781, -3.4360], coverImage: 'https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?auto=format&fit=crop&w=1200&q=80', tagline: 'Historic royal palaces, world-class museums & cozy pubs', recommendedVibes: ['History & Culture', 'Food & Culinary', 'Hidden Gems'] },
   { id: 'c-usa', name: 'United States', locationName: 'North America', country: 'USA', type: 'country', flag: '🇺🇸', coordinates: [37.0902, -95.7129], coverImage: 'https://images.unsplash.com/photo-1496442226666-8d4d0e62e6e9?auto=format&fit=crop&w=1200&q=80', tagline: 'Vibrant mega-cities, breathtaking national parks & coastlines', recommendedVibes: ['Social & Nightlife', 'Adventure & Thrills', 'Food & Culinary'] },
-  { id: 'c-indonesia', name: 'Indonesia', locationName: 'Southeast Asia', country: 'Indonesia', type: 'country', flag: '🇮🇩', coordinates: [-0.7893, 113.9213], coverImage: 'https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=1200&q=80', tagline: 'Tropical paradise of volcanic islands, sacred temples & surf', recommendedVibes: ['Spiritual & Wellness', 'Connect with Nature', 'Relaxing & Slow'] },
-  { id: 'c-thailand', name: 'Thailand', locationName: 'Southeast Asia', country: 'Thailand', type: 'country', flag: '🇹🇭', coordinates: [15.8700, 100.9925], coverImage: 'https://images.unsplash.com/photo-1508009603885-50cf7c579365?auto=format&fit=crop&w=1200&q=80', tagline: 'Gilded Buddhist temples, limestone coves & spicy street food', recommendedVibes: ['Food & Culinary', 'History & Culture', 'Relaxing & Slow'] },
-  { id: 'c-uae', name: 'United Arab Emirates', locationName: 'Middle East', country: 'United Arab Emirates', type: 'country', flag: '🇦🇪', coordinates: [23.4241, 53.8478], coverImage: 'https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=1200&q=80', tagline: 'Futuristic architectural wonders & golden desert dunes', recommendedVibes: ['Adventure & Thrills', 'Social & Nightlife', 'Relaxing & Slow'] },
+  { id: 'c-indonesia', name: 'Indonesia', locationName: 'Southeast Asia', country: 'Indonesia', type: 'country', flag: '🇮🇩', coordinates: [-0.7893, 113.9213], coverImage: 'https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=1200&q=80', tagline: 'Tropical paradise of volcanic islands, sacred temples & surf', recommendedVibes: ['Spiritual & Wellness', 'Connect with Nature', 'Beach & Coastal'] },
+  { id: 'c-thailand', name: 'Thailand', locationName: 'Southeast Asia', country: 'Thailand', type: 'country', flag: '🇹🇭', coordinates: [15.8700, 100.9925], coverImage: 'https://images.unsplash.com/photo-1508009603885-50cf7c579365?auto=format&fit=crop&w=1200&q=80', tagline: 'Gilded Buddhist temples, limestone coves & spicy street food', recommendedVibes: ['Food & Culinary', 'History & Culture', 'Beach & Coastal'] },
+  { id: 'c-uae', name: 'United Arab Emirates', locationName: 'Middle East', country: 'United Arab Emirates', type: 'country', flag: '🇦🇪', coordinates: [23.4241, 53.8478], coverImage: 'https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=1200&q=80', tagline: 'Futuristic architectural wonders & golden desert dunes', recommendedVibes: ['Adventure & Thrills', 'Social & Nightlife', 'Beach & Coastal'] },
   { id: 'c-india', name: 'India', locationName: 'South Asia', country: 'India', type: 'country', flag: '🇮🇳', coordinates: [20.5937, 78.9629], coverImage: 'https://images.unsplash.com/photo-1477587458883-47145ed94245?auto=format&fit=crop&w=1200&q=80', tagline: 'Royal palaces, spiritual sanctuaries & incredible spice culinary trails', recommendedVibes: ['History & Culture', 'Food & Culinary', 'Spiritual & Wellness'] },
   { id: 'c-egypt', name: 'Egypt', locationName: 'North Africa', country: 'Egypt', type: 'country', flag: '🇪🇬', coordinates: [26.8206, 30.8025], coverImage: 'https://images.unsplash.com/photo-1503177119275-0aa32b3a9368?auto=format&fit=crop&w=1200&q=80', tagline: 'Ancient Pyramids of Giza, the Nile River & Pharaoh tombs', recommendedVibes: ['History & Culture', 'Adventure & Thrills'] },
   { id: 'c-australia', name: 'Australia', locationName: 'Oceania', country: 'Australia', type: 'country', flag: '🇦🇺', coordinates: [-25.2744, 133.7751], coverImage: 'https://images.unsplash.com/photo-1506973035872-a4ec16b8e8d9?auto=format&fit=crop&w=1200&q=80', tagline: 'Sun-drenched harbour cities, coral reefs & outback wilderness', recommendedVibes: ['Connect with Nature', 'Adventure & Thrills', 'Food & Culinary'] },
@@ -2439,14 +2439,14 @@ export const GLOBAL_DESTINATIONS_CATALOG: GlobalDestinationItem[] = [
   { id: 'c-peru', name: 'Peru', locationName: 'South America', country: 'Peru', type: 'country', flag: '🇵🇪', coordinates: [-9.1900, -75.0152], coverImage: 'https://images.unsplash.com/photo-1526392060635-9d6019884377?auto=format&fit=crop&w=1200&q=80', tagline: 'Mystical Incan citadel of Machu Picchu & Andean cloud forests', recommendedVibes: ['Adventure & Thrills', 'History & Culture'] },
   { id: 'c-brazil', name: 'Brazil', locationName: 'South America', country: 'Brazil', type: 'country', flag: '🇧🇷', coordinates: [-14.2350, -51.9253], coverImage: 'https://images.unsplash.com/photo-1483729558449-99ef09a8c325?auto=format&fit=crop&w=1200&q=80', tagline: 'Samba rhythms, golden beaches & lush Amazon rainforest', recommendedVibes: ['Social & Nightlife', 'Connect with Nature', 'Food & Culinary'] },
   { id: 'c-germany', name: 'Germany', locationName: 'Central Europe', country: 'Germany', type: 'country', flag: '🇩🇪', coordinates: [51.1657, 10.4515], coverImage: 'https://images.unsplash.com/photo-1467269204594-9661b134dd2b?auto=format&fit=crop&w=1200&q=80', tagline: 'Fairytale castles, Bavarian Alps & cutting-edge cultural capitals', recommendedVibes: ['History & Culture', 'Food & Culinary', 'Adventure & Thrills'] },
-  { id: 'c-portugal', name: 'Portugal', locationName: 'Southern Europe', country: 'Portugal', type: 'country', flag: '🇵🇹', coordinates: [39.3999, -8.2245], coverImage: 'https://images.unsplash.com/photo-1509840841025-9088ba78a826?auto=format&fit=crop&w=1200&q=80', tagline: 'Sunlit terracotta rooftops, golden Atlantic cliffs & pastéis de nata', recommendedVibes: ['Relaxing & Slow', 'Food & Culinary', 'History & Culture'] },
-  { id: 'c-netherlands', name: 'Netherlands', locationName: 'Western Europe', country: 'Netherlands', type: 'country', flag: '🇳🇱', coordinates: [52.1326, 5.2913], coverImage: 'https://images.unsplash.com/photo-1512470876302-972faa2aa9a4?auto=format&fit=crop&w=1200&q=80', tagline: 'Historic canal rings, windmill countryside & vibrant bike culture', recommendedVibes: ['History & Culture', 'Relaxing & Slow', 'Hidden Gems'] },
+  { id: 'c-portugal', name: 'Portugal', locationName: 'Southern Europe', country: 'Portugal', type: 'country', flag: '🇵🇹', coordinates: [39.3999, -8.2245], coverImage: 'https://images.unsplash.com/photo-1509840841025-9088ba78a826?auto=format&fit=crop&w=1200&q=80', tagline: 'Sunlit terracotta rooftops, golden Atlantic cliffs & pastéis de nata', recommendedVibes: ['Beach & Coastal', 'Food & Culinary', 'History & Culture'] },
+  { id: 'c-netherlands', name: 'Netherlands', locationName: 'Western Europe', country: 'Netherlands', type: 'country', flag: '🇳🇱', coordinates: [52.1326, 5.2913], coverImage: 'https://images.unsplash.com/photo-1512470876302-972faa2aa9a4?auto=format&fit=crop&w=1200&q=80', tagline: 'Historic canal rings, windmill countryside & vibrant bike culture', recommendedVibes: ['History & Culture', 'Beach & Coastal', 'Hidden Gems'] },
   { id: 'c-vietnam', name: 'Vietnam', locationName: 'Southeast Asia', country: 'Vietnam', type: 'country', flag: '🇻🇳', coordinates: [14.0583, 108.2772], coverImage: 'https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=1200&q=80', tagline: 'Emerald limestone karsts of Ha Long Bay, lantern towns & pho street stalls', recommendedVibes: ['Food & Culinary', 'Connect with Nature', 'History & Culture'] },
   { id: 'c-turkey', name: 'Turkey', locationName: 'Eurasia', country: 'Turkey', type: 'country', flag: '🇹🇷', coordinates: [38.9637, 35.2433], coverImage: 'https://images.unsplash.com/photo-1524231757912-21f4fe3a7200?auto=format&fit=crop&w=1200&q=80', tagline: 'Where East meets West: Bosphorus minarets & hot air balloons over Cappadocia', recommendedVibes: ['History & Culture', 'Adventure & Thrills', 'Food & Culinary'] },
-  { id: 'c-mexico', name: 'Mexico', locationName: 'North America', country: 'Mexico', type: 'country', flag: '🇲🇽', coordinates: [23.6345, -102.5528], coverImage: 'https://images.unsplash.com/photo-1518105779142-d975f22f1b0a?auto=format&fit=crop&w=1200&q=80', tagline: 'Mayan pyramids, turquoise cenotes & authentic regional gastronomy', recommendedVibes: ['Food & Culinary', 'History & Culture', 'Relaxing & Slow'] },
-  { id: 'c-canada', name: 'Canada', locationName: 'North America', country: 'Canada', type: 'country', flag: '🇨🇦', coordinates: [56.1304, -106.3468], coverImage: 'https://images.unsplash.com/photo-1503614472-8c93d56e92ce?auto=format&fit=crop&w=1200&q=80', tagline: 'Majestic Rocky Mountains, turquoise glacial lakes & multicultural cities', recommendedVibes: ['Connect with Nature', 'Adventure & Thrills', 'Relaxing & Slow'] },
+  { id: 'c-mexico', name: 'Mexico', locationName: 'North America', country: 'Mexico', type: 'country', flag: '🇲🇽', coordinates: [23.6345, -102.5528], coverImage: 'https://images.unsplash.com/photo-1518105779142-d975f22f1b0a?auto=format&fit=crop&w=1200&q=80', tagline: 'Mayan pyramids, turquoise cenotes & authentic regional gastronomy', recommendedVibes: ['Food & Culinary', 'History & Culture', 'Beach & Coastal'] },
+  { id: 'c-canada', name: 'Canada', locationName: 'North America', country: 'Canada', type: 'country', flag: '🇨🇦', coordinates: [56.1304, -106.3468], coverImage: 'https://images.unsplash.com/photo-1503614472-8c93d56e92ce?auto=format&fit=crop&w=1200&q=80', tagline: 'Majestic Rocky Mountains, turquoise glacial lakes & multicultural cities', recommendedVibes: ['Connect with Nature', 'Adventure & Thrills', 'Beach & Coastal'] },
   { id: 'c-norway', name: 'Norway', locationName: 'Northern Europe', country: 'Norway', type: 'country', flag: '🇳🇴', coordinates: [60.4720, 8.4689], coverImage: 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1200&q=80', tagline: 'Dramatic deep fjords, Midnight Sun & Arctic peaks', recommendedVibes: ['Connect with Nature', 'Adventure & Thrills'] },
-  { id: 'c-austria', name: 'Austria', locationName: 'Central Europe', country: 'Austria', type: 'country', flag: '🇦🇹', coordinates: [47.5162, 14.5501], coverImage: 'https://images.unsplash.com/photo-1516550893923-42d28e5677af?auto=format&fit=crop&w=1200&q=80', tagline: 'Imperial palaces in Vienna, Sound of Music valleys & Alpine chalets', recommendedVibes: ['History & Culture', 'Connect with Nature', 'Relaxing & Slow'] },
+  { id: 'c-austria', name: 'Austria', locationName: 'Central Europe', country: 'Austria', type: 'country', flag: '🇦🇹', coordinates: [47.5162, 14.5501], coverImage: 'https://images.unsplash.com/photo-1516550893923-42d28e5677af?auto=format&fit=crop&w=1200&q=80', tagline: 'Imperial palaces in Vienna, Sound of Music valleys & Alpine chalets', recommendedVibes: ['History & Culture', 'Connect with Nature', 'Beach & Coastal'] },
   { id: 'c-newzealand', name: 'New Zealand', locationName: 'Oceania', country: 'New Zealand', type: 'country', flag: '🇳🇿', coordinates: [-40.9006, 174.8860], coverImage: 'https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?auto=format&fit=crop&w=1200&q=80', tagline: 'Epic Middle-earth landscapes, towering fiords & adventure capitals', recommendedVibes: ['Adventure & Thrills', 'Connect with Nature'] },
 
   // ==========================================
@@ -2454,23 +2454,23 @@ export const GLOBAL_DESTINATIONS_CATALOG: GlobalDestinationItem[] = [
   // ==========================================
   // Japan
   { id: 'd-tokyo', name: 'Tokyo', locationName: 'Kanto, Japan', country: 'Japan', type: 'city', flag: '🇯🇵', coordinates: [35.6762, 139.6503], coverImage: 'https://images.unsplash.com/photo-1503899036084-c55cdd92da26?auto=format&fit=crop&w=800&q=80', tagline: 'Neon skylines, ancient shrines & Michelin-starred dining', recommendedVibes: ['History & Culture', 'Food & Culinary', 'Social & Nightlife'] },
-  { id: 'd-kyoto', name: 'Kyoto', locationName: 'Kansai, Japan', country: 'Japan', type: 'city', flag: '🇯🇵', coordinates: [35.0116, 135.7681], coverImage: 'https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=800&q=80', tagline: 'Ancient shrines, bamboo groves & serene tea ceremonies', recommendedVibes: ['Spiritual & Wellness', 'History & Culture', 'Relaxing & Slow'] },
+  { id: 'd-kyoto', name: 'Kyoto', locationName: 'Kansai, Japan', country: 'Japan', type: 'city', flag: '🇯🇵', coordinates: [35.0116, 135.7681], coverImage: 'https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=800&q=80', tagline: 'Ancient shrines, bamboo groves & serene tea ceremonies', recommendedVibes: ['Spiritual & Wellness', 'History & Culture', 'Beach & Coastal'] },
   { id: 'd-osaka', name: 'Osaka', locationName: 'Kansai, Japan', country: 'Japan', type: 'city', flag: '🇯🇵', coordinates: [34.6937, 135.5023], coverImage: 'https://images.unsplash.com/photo-1590559899731-a382839e5549?auto=format&fit=crop&w=800&q=80', tagline: 'The Nation’s Kitchen: Dotonbori neon lights, takoyaki & grand castle', recommendedVibes: ['Food & Culinary', 'Social & Nightlife', 'History & Culture'] },
-  { id: 'd-hakone', name: 'Hakone', locationName: 'Kanagawa, Japan', country: 'Japan', type: 'town', flag: '🇯🇵', coordinates: [35.2323, 139.1069], coverImage: 'https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=800&q=80', tagline: 'Mount Fuji views, soothing hot spring onsens & Lake Ashi pirate ships', recommendedVibes: ['Spiritual & Wellness', 'Connect with Nature', 'Relaxing & Slow'] },
+  { id: 'd-hakone', name: 'Hakone', locationName: 'Kanagawa, Japan', country: 'Japan', type: 'town', flag: '🇯🇵', coordinates: [35.2323, 139.1069], coverImage: 'https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&w=800&q=80', tagline: 'Mount Fuji views, soothing hot spring onsens & Lake Ashi pirate ships', recommendedVibes: ['Spiritual & Wellness', 'Connect with Nature', 'Beach & Coastal'] },
   { id: 'd-nara', name: 'Nara', locationName: 'Kansai, Japan', country: 'Japan', type: 'city', flag: '🇯🇵', coordinates: [34.6851, 135.8048], coverImage: 'https://images.unsplash.com/photo-1545569341-9eb8b30979d9?auto=format&fit=crop&w=800&q=80', tagline: 'Free-roaming sacred deer, Great Buddha at Todai-ji & ancient pagodas', recommendedVibes: ['History & Culture', 'Connect with Nature'] },
 
   // Italy
-  { id: 'd-rome', name: 'Rome', locationName: 'Lazio, Italy', country: 'Italy', type: 'city', flag: '🇮🇹', coordinates: [41.9028, 12.4964], coverImage: 'https://images.unsplash.com/photo-1552832230-c0197dd311b5?auto=format&fit=crop&w=800&q=80', tagline: 'The Eternal City: Colosseum, Vatican frescoes & piazzas', recommendedVibes: ['History & Culture', 'Food & Culinary', 'Relaxing & Slow'] },
-  { id: 'd-amalfi', name: 'Amalfi Coast', locationName: 'Campania, Italy', country: 'Italy', type: 'region', flag: '🇮🇹', coordinates: [40.6340, 14.6027], coverImage: 'https://images.unsplash.com/photo-1533105079780-92b9be482077?auto=format&fit=crop&w=800&q=80', tagline: 'Cascading cliffside pastel villages & turquoise waters', recommendedVibes: ['Relaxing & Slow', 'Food & Culinary', 'Connect with Nature'] },
-  { id: 'd-positano', name: 'Positano', locationName: 'Amalfi Coast, Italy', country: 'Italy', type: 'town', flag: '🇮🇹', coordinates: [40.6281, 14.4850], coverImage: 'https://images.unsplash.com/photo-1533105079780-92b9be482077?auto=format&fit=crop&w=800&q=80', tagline: 'Iconic cliffside jewel with pebbled beach & limoncello bars', recommendedVibes: ['Relaxing & Slow', 'Food & Culinary'] },
-  { id: 'd-florence', name: 'Florence', locationName: 'Tuscany, Italy', country: 'Italy', type: 'city', flag: '🇮🇹', coordinates: [43.7696, 11.2558], coverImage: 'https://images.unsplash.com/photo-1543429776-2782fc8e1acd?auto=format&fit=crop&w=800&q=80', tagline: 'Cradle of the Renaissance, Brunelleschi’s Duomo & Uffizi', recommendedVibes: ['History & Culture', 'Food & Culinary', 'Relaxing & Slow'] },
-  { id: 'd-venice', name: 'Venice', locationName: 'Veneto, Italy', country: 'Italy', type: 'city', flag: '🇮🇹', coordinates: [45.4408, 12.3155], coverImage: 'https://images.unsplash.com/photo-1514890547357-a9ee288728e0?auto=format&fit=crop&w=800&q=80', tagline: 'Gondolas drifting through romantic canals & St. Mark’s Basilica', recommendedVibes: ['History & Culture', 'Relaxing & Slow', 'Hidden Gems'] },
-  { id: 'd-como', name: 'Lake Como', locationName: 'Lombardy, Italy', country: 'Italy', type: 'region', flag: '🇮🇹', coordinates: [45.9904, 9.2572], coverImage: 'https://images.unsplash.com/photo-1533105079780-92b9be482077?auto=format&fit=crop&w=800&q=80', tagline: 'Lakeside aristocratic villas, Bellagio alleys & snow-capped backdrop', recommendedVibes: ['Relaxing & Slow', 'Connect with Nature'] },
+  { id: 'd-rome', name: 'Rome', locationName: 'Lazio, Italy', country: 'Italy', type: 'city', flag: '🇮🇹', coordinates: [41.9028, 12.4964], coverImage: 'https://images.unsplash.com/photo-1552832230-c0197dd311b5?auto=format&fit=crop&w=800&q=80', tagline: 'The Eternal City: Colosseum, Vatican frescoes & piazzas', recommendedVibes: ['History & Culture', 'Food & Culinary', 'Beach & Coastal'] },
+  { id: 'd-amalfi', name: 'Amalfi Coast', locationName: 'Campania, Italy', country: 'Italy', type: 'region', flag: '🇮🇹', coordinates: [40.6340, 14.6027], coverImage: 'https://images.unsplash.com/photo-1533105079780-92b9be482077?auto=format&fit=crop&w=800&q=80', tagline: 'Cascading cliffside pastel villages & turquoise waters', recommendedVibes: ['Beach & Coastal', 'Food & Culinary', 'Connect with Nature'] },
+  { id: 'd-positano', name: 'Positano', locationName: 'Amalfi Coast, Italy', country: 'Italy', type: 'town', flag: '🇮🇹', coordinates: [40.6281, 14.4850], coverImage: 'https://images.unsplash.com/photo-1533105079780-92b9be482077?auto=format&fit=crop&w=800&q=80', tagline: 'Iconic cliffside jewel with pebbled beach & limoncello bars', recommendedVibes: ['Beach & Coastal', 'Food & Culinary'] },
+  { id: 'd-florence', name: 'Florence', locationName: 'Tuscany, Italy', country: 'Italy', type: 'city', flag: '🇮🇹', coordinates: [43.7696, 11.2558], coverImage: 'https://images.unsplash.com/photo-1543429776-2782fc8e1acd?auto=format&fit=crop&w=800&q=80', tagline: 'Cradle of the Renaissance, Brunelleschi’s Duomo & Uffizi', recommendedVibes: ['History & Culture', 'Food & Culinary', 'Beach & Coastal'] },
+  { id: 'd-venice', name: 'Venice', locationName: 'Veneto, Italy', country: 'Italy', type: 'city', flag: '🇮🇹', coordinates: [45.4408, 12.3155], coverImage: 'https://images.unsplash.com/photo-1514890547357-a9ee288728e0?auto=format&fit=crop&w=800&q=80', tagline: 'Gondolas drifting through romantic canals & St. Mark’s Basilica', recommendedVibes: ['History & Culture', 'Beach & Coastal', 'Hidden Gems'] },
+  { id: 'd-como', name: 'Lake Como', locationName: 'Lombardy, Italy', country: 'Italy', type: 'region', flag: '🇮🇹', coordinates: [45.9904, 9.2572], coverImage: 'https://images.unsplash.com/photo-1533105079780-92b9be482077?auto=format&fit=crop&w=800&q=80', tagline: 'Lakeside aristocratic villas, Bellagio alleys & snow-capped backdrop', recommendedVibes: ['Beach & Coastal', 'Connect with Nature'] },
   { id: 'd-cinqueterre', name: 'Cinque Terre', locationName: 'Liguria, Italy', country: 'Italy', type: 'region', flag: '🇮🇹', coordinates: [44.1461, 9.6439], coverImage: 'https://images.unsplash.com/photo-1516483638261-f4dbaf036963?auto=format&fit=crop&w=800&q=80', tagline: 'Five vibrant pastel fishing villages perched along rocky cliffs', recommendedVibes: ['Connect with Nature', 'Adventure & Thrills', 'Food & Culinary'] },
 
   // France
-  { id: 'd-paris', name: 'Paris', locationName: 'Île-de-France, France', country: 'France', type: 'city', flag: '🇫🇷', coordinates: [48.8566, 2.3522], coverImage: 'https://images.unsplash.com/photo-1502602898657-3e91760cbb34?auto=format&fit=crop&w=800&q=80', tagline: 'Eiffel Tower, world-class Louvre art & charming café terraces', recommendedVibes: ['History & Culture', 'Food & Culinary', 'Relaxing & Slow'] },
-  { id: 'd-nice', name: 'Nice', locationName: 'French Riviera, France', country: 'France', type: 'city', flag: '🇫🇷', coordinates: [43.7102, 7.2620], coverImage: 'https://images.unsplash.com/photo-1533105079780-92b9be482077?auto=format&fit=crop&w=800&q=80', tagline: 'Promenade des Anglais, Mediterranean sea breeze & Old Town', recommendedVibes: ['Relaxing & Slow', 'Food & Culinary', 'Connect with Nature'] },
+  { id: 'd-paris', name: 'Paris', locationName: 'Île-de-France, France', country: 'France', type: 'city', flag: '🇫🇷', coordinates: [48.8566, 2.3522], coverImage: 'https://images.unsplash.com/photo-1502602898657-3e91760cbb34?auto=format&fit=crop&w=800&q=80', tagline: 'Eiffel Tower, world-class Louvre art & charming café terraces', recommendedVibes: ['History & Culture', 'Food & Culinary', 'Beach & Coastal'] },
+  { id: 'd-nice', name: 'Nice', locationName: 'French Riviera, France', country: 'France', type: 'city', flag: '🇫🇷', coordinates: [43.7102, 7.2620], coverImage: 'https://images.unsplash.com/photo-1533105079780-92b9be482077?auto=format&fit=crop&w=800&q=80', tagline: 'Promenade des Anglais, Mediterranean sea breeze & Old Town', recommendedVibes: ['Beach & Coastal', 'Food & Culinary', 'Connect with Nature'] },
 
   // Spain
   { id: 'd-barcelona', name: 'Barcelona', locationName: 'Catalonia, Spain', country: 'Spain', type: 'city', flag: '🇪🇸', coordinates: [41.3879, 2.1699], coverImage: 'https://images.unsplash.com/photo-1583422409516-2895a77efded?auto=format&fit=crop&w=800&q=80', tagline: 'Gaudí’s Sagrada Família, Park Güell & seaside tapas', recommendedVibes: ['History & Culture', 'Food & Culinary', 'Social & Nightlife'] },
@@ -2478,9 +2478,9 @@ export const GLOBAL_DESTINATIONS_CATALOG: GlobalDestinationItem[] = [
   { id: 'd-seville', name: 'Seville', locationName: 'Andalusia, Spain', country: 'Spain', type: 'city', flag: '🇪🇸', coordinates: [37.3891, -5.9845], coverImage: 'https://images.unsplash.com/photo-1558642452-9d2a7deb7f62?auto=format&fit=crop&w=800&q=80', tagline: 'Flamenco rhythms, Plaza de España & Alcázar Moorish courtyards', recommendedVibes: ['History & Culture', 'Food & Culinary'] },
 
   // Greece
-  { id: 'd-santorini', name: 'Santorini', locationName: 'Cyclades, Greece', country: 'Greece', type: 'island', flag: '🇬🇷', coordinates: [36.3932, 25.4615], coverImage: 'https://images.unsplash.com/photo-1570077188670-e3a8d69ac5ff?auto=format&fit=crop&w=800&q=80', tagline: 'Whitewashed cliffside villas, iconic blue domes & caldera sunsets', recommendedVibes: ['Relaxing & Slow', 'Food & Culinary', 'Connect with Nature'] },
+  { id: 'd-santorini', name: 'Santorini', locationName: 'Cyclades, Greece', country: 'Greece', type: 'island', flag: '🇬🇷', coordinates: [36.3932, 25.4615], coverImage: 'https://images.unsplash.com/photo-1570077188670-e3a8d69ac5ff?auto=format&fit=crop&w=800&q=80', tagline: 'Whitewashed cliffside villas, iconic blue domes & caldera sunsets', recommendedVibes: ['Beach & Coastal', 'Food & Culinary', 'Connect with Nature'] },
   { id: 'd-athens', name: 'Athens', locationName: 'Attica, Greece', country: 'Greece', type: 'city', flag: '🇬🇷', coordinates: [37.9838, 23.7275], coverImage: 'https://images.unsplash.com/photo-1555993539-1732b0258235?auto=format&fit=crop&w=800&q=80', tagline: 'Acropolis & Parthenon, ancient Agora & lively Plaka tavernas', recommendedVibes: ['History & Culture', 'Food & Culinary'] },
-  { id: 'd-mykonos', name: 'Mykonos', locationName: 'Cyclades, Greece', country: 'Greece', type: 'island', flag: '🇬🇷', coordinates: [37.4467, 25.3289], coverImage: 'https://images.unsplash.com/photo-1570077188670-e3a8d69ac5ff?auto=format&fit=crop&w=800&q=80', tagline: 'Iconic windmills, Little Venice sunset drinks & crystal beaches', recommendedVibes: ['Social & Nightlife', 'Relaxing & Slow'] },
+  { id: 'd-mykonos', name: 'Mykonos', locationName: 'Cyclades, Greece', country: 'Greece', type: 'island', flag: '🇬🇷', coordinates: [37.4467, 25.3289], coverImage: 'https://images.unsplash.com/photo-1570077188670-e3a8d69ac5ff?auto=format&fit=crop&w=800&q=80', tagline: 'Iconic windmills, Little Venice sunset drinks & crystal beaches', recommendedVibes: ['Social & Nightlife', 'Beach & Coastal'] },
 
   // Switzerland
   { id: 'd-swissalps', name: 'Swiss Alps', locationName: 'Bernese Oberland, Switzerland', country: 'Switzerland', type: 'region', flag: '🇨🇭', coordinates: [46.5590, 7.9860], coverImage: 'https://images.unsplash.com/photo-1530122037265-a5f1f91d3b99?auto=format&fit=crop&w=800&q=80', tagline: 'Jungfraujoch glacier, alpine hikes & scenic cogwheel railways', recommendedVibes: ['Adventure & Thrills', 'Connect with Nature'] },
@@ -2490,29 +2490,29 @@ export const GLOBAL_DESTINATIONS_CATALOG: GlobalDestinationItem[] = [
   // USA
   { id: 'd-nyc', name: 'New York City', locationName: 'New York, USA', country: 'USA', type: 'city', flag: '🇺🇸', coordinates: [40.7128, -74.0060], coverImage: 'https://images.unsplash.com/photo-1496442226666-8d4d0e62e6e9?auto=format&fit=crop&w=800&q=80', tagline: 'Central Park, Broadway theater & world-renowned skyline', recommendedVibes: ['Social & Nightlife', 'Food & Culinary', 'History & Culture'] },
   { id: 'd-sf', name: 'San Francisco', locationName: 'California, USA', country: 'USA', type: 'city', flag: '🇺🇸', coordinates: [37.7749, -122.4194], coverImage: 'https://images.unsplash.com/photo-1501594907352-04cda38ebc29?auto=format&fit=crop&w=800&q=80', tagline: 'Golden Gate Bridge, historic cable cars & sourdough bakeries', recommendedVibes: ['Connect with Nature', 'Food & Culinary'] },
-  { id: 'd-hawaii', name: 'Hawaii (Oahu & Maui)', locationName: 'Hawaii, USA', country: 'USA', type: 'island', flag: '🇺🇸', coordinates: [21.3069, -157.8583], coverImage: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=800&q=80', tagline: 'Emerald volcanic peaks, Pacific surf breaks & Aloha spirit', recommendedVibes: ['Connect with Nature', 'Adventure & Thrills', 'Relaxing & Slow'] },
+  { id: 'd-hawaii', name: 'Hawaii (Oahu & Maui)', locationName: 'Hawaii, USA', country: 'USA', type: 'island', flag: '🇺🇸', coordinates: [21.3069, -157.8583], coverImage: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=800&q=80', tagline: 'Emerald volcanic peaks, Pacific surf breaks & Aloha spirit', recommendedVibes: ['Connect with Nature', 'Adventure & Thrills', 'Beach & Coastal'] },
 
   // UK
   { id: 'd-london', name: 'London', locationName: 'Greater London, UK', country: 'United Kingdom', type: 'city', flag: '🇬🇧', coordinates: [51.5074, -0.1278], coverImage: 'https://images.unsplash.com/photo-1513635269975-59663e0ac1ad?auto=format&fit=crop&w=800&q=80', tagline: 'Big Ben, Buckingham Palace & world-class British Museum', recommendedVibes: ['History & Culture', 'Food & Culinary', 'Hidden Gems'] },
   { id: 'd-edinburgh', name: 'Edinburgh', locationName: 'Scotland, UK', country: 'United Kingdom', type: 'city', flag: '🇬🇧', coordinates: [55.9533, -3.1883], coverImage: 'https://images.unsplash.com/photo-1506377247377-2a5b3b417ebb?auto=format&fit=crop&w=800&q=80', tagline: 'Dramatic volcanic castle, Royal Mile cobblestones & Arthur’s Seat', recommendedVibes: ['History & Culture', 'Connect with Nature'] },
 
   // Indonesia
-  { id: 'd-bali', name: 'Bali', locationName: 'Lesser Sunda, Indonesia', country: 'Indonesia', type: 'island', flag: '🇮🇩', coordinates: [-8.4095, 115.1889], coverImage: 'https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=800&q=80', tagline: 'Lush terraced rice fields, spiritual temples & beach sunsets', recommendedVibes: ['Spiritual & Wellness', 'Relaxing & Slow', 'Connect with Nature'] },
+  { id: 'd-bali', name: 'Bali', locationName: 'Lesser Sunda, Indonesia', country: 'Indonesia', type: 'island', flag: '🇮🇩', coordinates: [-8.4095, 115.1889], coverImage: 'https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=800&q=80', tagline: 'Lush terraced rice fields, spiritual temples & beach sunsets', recommendedVibes: ['Spiritual & Wellness', 'Beach & Coastal', 'Connect with Nature'] },
   { id: 'd-ubud', name: 'Ubud', locationName: 'Bali, Indonesia', country: 'Indonesia', type: 'town', flag: '🇮🇩', coordinates: [-8.5069, 115.2625], coverImage: 'https://images.unsplash.com/photo-1518548419970-58e3b4079ab2?auto=format&fit=crop&w=800&q=80', tagline: 'Cultural heart of Bali with jungle yoga retreats & artisan crafts', recommendedVibes: ['Spiritual & Wellness', 'Connect with Nature'] },
 
   // Thailand
   { id: 'd-bangkok', name: 'Bangkok', locationName: 'Central Thailand', country: 'Thailand', type: 'city', flag: '🇹🇭', coordinates: [13.7563, 100.5018], coverImage: 'https://images.unsplash.com/photo-1508009603885-50cf7c579365?auto=format&fit=crop&w=800&q=80', tagline: 'Grand Palace, porcelain spires of Wat Arun & vibrant night markets', recommendedVibes: ['Food & Culinary', 'History & Culture', 'Social & Nightlife'] },
-  { id: 'd-phuket', name: 'Phuket', locationName: 'Southern Thailand', country: 'Thailand', type: 'island', flag: '🇹🇭', coordinates: [7.8804, 98.3923], coverImage: 'https://images.unsplash.com/photo-1533105079780-92b9be482077?auto=format&fit=crop&w=800&q=80', tagline: 'Emerald Andaman waters, limestone island hopping & Sino-Portuguese heritage', recommendedVibes: ['Relaxing & Slow', 'Adventure & Thrills', 'Food & Culinary'] },
+  { id: 'd-phuket', name: 'Phuket', locationName: 'Southern Thailand', country: 'Thailand', type: 'island', flag: '🇹🇭', coordinates: [7.8804, 98.3923], coverImage: 'https://images.unsplash.com/photo-1533105079780-92b9be482077?auto=format&fit=crop&w=800&q=80', tagline: 'Emerald Andaman waters, limestone island hopping & Sino-Portuguese heritage', recommendedVibes: ['Beach & Coastal', 'Adventure & Thrills', 'Food & Culinary'] },
 
   // UAE
-  { id: 'd-dubai', name: 'Dubai', locationName: 'Emirate of Dubai, UAE', country: 'United Arab Emirates', type: 'city', flag: '🇦🇪', coordinates: [25.2048, 55.2708], coverImage: 'https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=800&q=80', tagline: 'Burj Khalifa, luxury beach resorts & red sand desert safaris', recommendedVibes: ['Adventure & Thrills', 'Social & Nightlife', 'Relaxing & Slow'] },
+  { id: 'd-dubai', name: 'Dubai', locationName: 'Emirate of Dubai, UAE', country: 'United Arab Emirates', type: 'city', flag: '🇦🇪', coordinates: [25.2048, 55.2708], coverImage: 'https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=800&q=80', tagline: 'Burj Khalifa, luxury beach resorts & red sand desert safaris', recommendedVibes: ['Adventure & Thrills', 'Social & Nightlife', 'Beach & Coastal'] },
 
   // Singapore
   { id: 'd-singapore', name: 'Singapore', locationName: 'Southeast Asia', country: 'Singapore', type: 'city', flag: '🇸🇬', coordinates: [1.3521, 103.8198], coverImage: 'https://images.unsplash.com/photo-1525625293386-3f8f99389edd?auto=format&fit=crop&w=800&q=80', tagline: 'Gardens by the Bay supertrees & Michelin hawker centers', recommendedVibes: ['History & Culture', 'Food & Culinary', 'Connect with Nature'] },
 
   // India
   { id: 'd-jaipur', name: 'Jaipur', locationName: 'Rajasthan, India', country: 'India', type: 'city', flag: '🇮🇳', coordinates: [26.9124, 75.7873], coverImage: 'https://images.unsplash.com/photo-1477587458883-47145ed94245?auto=format&fit=crop&w=800&q=80', tagline: 'The Pink City: Amber Fort palace, Hawa Mahal & royal heritage', recommendedVibes: ['History & Culture', 'Food & Culinary', 'Hidden Gems'] },
-  { id: 'd-goa', name: 'Goa', locationName: 'Western Coast, India', country: 'India', type: 'region', flag: '🇮🇳', coordinates: [15.2993, 74.1240], coverImage: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=800&q=80', tagline: 'Golden Arabian Sea beaches, Portuguese colonial churches & beach shacks', recommendedVibes: ['Relaxing & Slow', 'Social & Nightlife', 'Food & Culinary'] },
+  { id: 'd-goa', name: 'Goa', locationName: 'Western Coast, India', country: 'India', type: 'region', flag: '🇮🇳', coordinates: [15.2993, 74.1240], coverImage: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=800&q=80', tagline: 'Golden Arabian Sea beaches, Portuguese colonial churches & beach shacks', recommendedVibes: ['Beach & Coastal', 'Social & Nightlife', 'Food & Culinary'] },
 
   // Egypt
   { id: 'd-cairo', name: 'Cairo', locationName: 'Nile Valley, Egypt', country: 'Egypt', type: 'city', flag: '🇪🇬', coordinates: [30.0444, 31.2357], coverImage: 'https://images.unsplash.com/photo-1503177119275-0aa32b3a9368?auto=format&fit=crop&w=800&q=80', tagline: 'Great Pyramids of Giza, Grand Egyptian Museum & Nile sunsets', recommendedVibes: ['History & Culture', 'Adventure & Thrills'] },

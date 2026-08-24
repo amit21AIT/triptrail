@@ -240,13 +240,71 @@ export function formatBudgetCompact(amount: number, currencyCode: string = 'INR'
   return `${sym}${Math.round(amount)}`;
 }
 
+export interface CurrencyBudgetConfig {
+  min: number;
+  max: number;
+  step: number;
+  defaultBudget: number;
+  quickPresets: number[];
+}
+
+export function getCurrencyBudgetConfig(currencyCode: string = 'INR'): CurrencyBudgetConfig {
+  const cleanCode = currencyCode ? currencyCode.slice(0, 3).toUpperCase() : 'INR';
+  switch (cleanCode) {
+    case 'USD':
+      return { min: 200, max: 15000, step: 100, defaultBudget: 2000, quickPresets: [800, 1500, 3000, 6000] };
+    case 'EUR':
+      return { min: 200, max: 15000, step: 100, defaultBudget: 2000, quickPresets: [800, 1500, 3000, 6000] };
+    case 'GBP':
+      return { min: 150, max: 12000, step: 100, defaultBudget: 1600, quickPresets: [600, 1200, 2500, 5000] };
+    case 'JPY':
+      return { min: 30000, max: 2000000, step: 10000, defaultBudget: 300000, quickPresets: [100000, 250000, 500000, 1000000] };
+    case 'AUD':
+      return { min: 300, max: 20000, step: 100, defaultBudget: 3000, quickPresets: [1000, 2500, 5000, 10000] };
+    case 'CAD':
+      return { min: 300, max: 20000, step: 100, defaultBudget: 3000, quickPresets: [1000, 2500, 5000, 10000] };
+    case 'SGD':
+      return { min: 300, max: 20000, step: 100, defaultBudget: 2800, quickPresets: [1000, 2500, 5000, 10000] };
+    case 'AED':
+      return { min: 800, max: 50000, step: 200, defaultBudget: 7500, quickPresets: [3000, 6000, 12000, 25000] };
+    case 'THB':
+      return { min: 5000, max: 400000, step: 2500, defaultBudget: 60000, quickPresets: [20000, 50000, 100000, 200000] };
+    case 'INR':
+    default:
+      return { min: 10000, max: 500000, step: 5000, defaultBudget: 75000, quickPresets: [25000, 50000, 100000, 250000] };
+  }
+}
+
+/**
+ * Chronological order map for time of day: morning -> afternoon -> evening -> night
+ */
+export const TIME_OF_DAY_ORDER: Record<string, number> = {
+  morning: 1,
+  afternoon: 2,
+  evening: 3,
+  night: 4
+};
+
+/**
+ * Sort a list of activities chronologically by time of day
+ */
+export function sortActivitiesByTime<T extends { timeOfDay?: TimeOfDay | string }>(activities: T[]): T[] {
+  return [...activities].sort((a, b) => {
+    const keyA = (a.timeOfDay || 'morning').toLowerCase();
+    const keyB = (b.timeOfDay || 'morning').toLowerCase();
+    const orderA = TIME_OF_DAY_ORDER[keyA] || 5;
+    const orderB = TIME_OF_DAY_ORDER[keyB] || 5;
+    return orderA - orderB;
+  });
+}
+
 /**
  * Calculate per-day budget breakdown
  */
-export function formatDailyBudget(totalBudget: number, daysCount: number): string {
+export function formatDailyBudget(totalBudget: number, daysCount: number, currencyCode: string = 'INR'): string {
   if (!totalBudget || totalBudget <= 0 || !daysCount || daysCount <= 0) return '';
   const daily = Math.round(totalBudget / daysCount);
-  return `~₹${daily.toLocaleString('en-IN')}/day`;
+  return `~${formatCurrency(daily, currencyCode)}/day`;
 }
 
 /**

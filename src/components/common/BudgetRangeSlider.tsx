@@ -1,10 +1,11 @@
 import React from 'react';
 import { Wallet } from 'lucide-react';
-import { formatBudgetINR } from '../../types/trip';
+import { formatCurrency, formatBudgetCompact, getCurrencyBudgetConfig } from '../../types/trip';
 
 interface BudgetRangeSliderProps {
   budget: number;
   onChange: (value: number) => void;
+  currency?: string;
   min?: number;
   max?: number;
   step?: number;
@@ -14,13 +15,19 @@ interface BudgetRangeSliderProps {
 export const BudgetRangeSlider: React.FC<BudgetRangeSliderProps> = ({
   budget,
   onChange,
-  min = 10000,
-  max = 500000,
-  step = 5000,
+  currency = 'INR',
+  min,
+  max,
+  step,
   label = 'Trip Budget'
 }) => {
-  const safeBudget = Math.max(min, Math.min(max, budget || 50000));
-  const percentage = Math.max(0, Math.min(100, ((safeBudget - min) / (max - min)) * 100));
+  const config = getCurrencyBudgetConfig(currency);
+  const effectiveMin = min ?? config.min;
+  const effectiveMax = max ?? config.max;
+  const effectiveStep = step ?? config.step;
+
+  const safeBudget = Math.max(effectiveMin, Math.min(effectiveMax, budget || config.defaultBudget));
+  const percentage = Math.max(0, Math.min(100, ((safeBudget - effectiveMin) / (effectiveMax - effectiveMin)) * 100));
 
   return (
     <div className="budget-slider-container">
@@ -29,16 +36,16 @@ export const BudgetRangeSlider: React.FC<BudgetRangeSliderProps> = ({
           <Wallet size={18} /> {label}
         </label>
         <span className="budget-value-badge">
-          {formatBudgetINR(safeBudget)}
+          {formatCurrency(safeBudget, currency)}
         </span>
       </div>
 
       <div className="budget-slider-track-wrap">
         <input
           type="range"
-          min={min}
-          max={max}
-          step={step}
+          min={effectiveMin}
+          max={effectiveMax}
+          step={effectiveStep}
           value={safeBudget}
           onChange={(e) => onChange(Number(e.target.value))}
           className="budget-range-input"
@@ -48,8 +55,8 @@ export const BudgetRangeSlider: React.FC<BudgetRangeSliderProps> = ({
           aria-label="Trip budget excluding flight"
         />
         <div className="budget-scale-ticks">
-          <span>₹10,000</span>
-          <span>₹5,00,000</span>
+          <span>{formatBudgetCompact(effectiveMin, currency)}</span>
+          <span>{formatBudgetCompact(effectiveMax, currency)}</span>
         </div>
       </div>
     </div>

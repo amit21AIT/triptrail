@@ -255,7 +255,7 @@ export async function getOrCreateDemoAccount(): Promise<{ user: User; session: U
       phone: '+41 44 668 1800',
       isProfileCompleted: true,
       preferredCurrency: 'EUR (€)',
-      favoriteVibes: ['Relaxing & Slow', 'Food & Culinary', 'Connect with Nature', 'History & Culture'],
+      favoriteVibes: ['Beach & Coastal', 'Food & Culinary', 'Connect with Nature', 'History & Culture'],
       createdAt: '2025-01-15T09:00:00.000Z',
       updatedAt: new Date().toISOString()
     };

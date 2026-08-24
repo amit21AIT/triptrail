@@ -133,6 +133,7 @@ export const LandingPage: React.FC = () => {
       setPendingTripParams({ destination, daysCount, partyType, vibes, budget, selectedPlace, specialInstructions, startDate, endDate });
       setIsGeneratingAI(true);
       try {
+        const currency = currentUser?.preferredCurrency || 'INR';
         const generated = await generateGeminiTripBlueprints(
           destination,
           daysCount,
@@ -142,7 +143,8 @@ export const LandingPage: React.FC = () => {
           specialInstructions,
           startDate,
           endDate,
-          selectedPlace?.coordinates
+          selectedPlace?.coordinates,
+          currency
         );
         if (isGenerationCanceledRef.current) return;
         setAiTemplates(generated);
@@ -271,6 +273,7 @@ export const LandingPage: React.FC = () => {
           daysCount={pendingTripParams.daysCount}
           partyType={pendingTripParams.partyType}
           budget={pendingTripParams.budget}
+          currency={currentUser?.preferredCurrency || 'INR'}
           specialInstructions={pendingTripParams.specialInstructions}
           onCancel={handleCancelAIGeneration}
         />
@@ -313,7 +316,9 @@ export const LandingPage: React.FC = () => {
                 pendingTripParams.budget || 75000,
                 pendingTripParams.specialInstructions,
                 pendingTripParams.startDate,
-                pendingTripParams.endDate
+                pendingTripParams.endDate,
+                pendingTripParams.selectedPlace?.coordinates,
+                currentUser?.preferredCurrency || 'INR'
               );
               setAiTemplates(fallback);
               setIsAITemplateOpen(true);
@@ -364,7 +369,9 @@ export const LandingPage: React.FC = () => {
                 pendingTripParams.budget || 75000,
                 pendingTripParams.specialInstructions,
                 pendingTripParams.startDate,
-                pendingTripParams.endDate
+                pendingTripParams.endDate,
+                pendingTripParams.selectedPlace?.coordinates,
+                currentUser?.preferredCurrency || 'INR'
               );
               setAiTemplates(fallback);
               setIsAITemplateOpen(true);

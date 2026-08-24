@@ -1,5 +1,5 @@
 import { GoogleGenAI } from '@google/genai';
-import { formatDateRange, getSeasonFromDate } from '../types/trip';
+import { formatDateRange, getSeasonFromDate, formatCurrency, sortActivitiesByTime } from '../types/trip';
 import type { AITripTemplate, PartyType, DayPlan, Activity } from '../types/trip';
 import { getRandomPlacePhoto, getCuratedDestination, getDestinationCenterCoordinates } from './destinationsData';
 import { logAIGenerationRun } from './aiLogger';
@@ -25,7 +25,7 @@ interface RawGeminiActivity {
   name: string;
   locationName?: string;
   category?: 'sightseeing' | 'food' | 'culture' | 'nature' | 'adventure' | 'wellness' | 'shopping';
-  timeOfDay?: 'morning' | 'afternoon' | 'evening';
+  timeOfDay?: 'morning' | 'afternoon' | 'evening' | 'night';
   durationMinutes?: number;
   notes?: string;
   photoUrl?: string;
@@ -85,7 +85,8 @@ export async function generateGeminiTripBlueprints(
   specialInstructions?: string,
   startDate?: string,
   endDate?: string,
-  selectedCoordinates?: [number, number]
+  selectedCoordinates?: [number, number],
+  currency: string = 'INR'
 ): Promise<AITripTemplate[]> {
   const startTime = Date.now();
   const apiKey = getGeminiApiKey();
@@ -130,7 +131,7 @@ export async function generateGeminiTripBlueprints(
           dayNumber: d.dayNumber,
           title: d.title || `Day ${d.dayNumber}`,
           theme: d.theme || 'Discovery',
-          activities: (d.activities || []).map((a: any) => ({
+          activities: sortActivitiesByTime((d.activities || []).map((a: any) => ({
             id: a.id || `act_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`,
             name: a.name,
             locationName: a.locationName || destination,
@@ -140,7 +141,7 @@ export async function generateGeminiTripBlueprints(
             timeOfDay: a.timeOfDay || 'morning',
             notes: a.notes || undefined,
             photoUrl: a.photoUrl || getRandomPlacePhoto(a.name, a.category || 'sightseeing')
-          }))
+          })))
         })),
         specialInstructions: specialInstructions?.trim() || undefined,
         startDate,
@@ -195,7 +196,7 @@ Generate exactly 3 distinct, highly realistic, efficient, and 100% NON-REPETITIV
 - Season & Timing: ${monthName} ${year} (${season})
 - Travel Party: ${partyType}
 - Target Vibes: ${vibes.length > 0 ? vibes.join(', ') : 'Highlights, Culture, Local Cuisine'}
-- Budget Target: ₹${budget.toLocaleString('en-IN')} INR (excluding flights)
+- Budget Target: ${formatCurrency(budget, currency)} (${currency.slice(0, 3).toUpperCase()}, excluding flights)
 ${hasSpecialInstructions ? `- Traveler Special Instructions & Preferences: "${specialInstructions.trim()}"` : ''}
 
 CRITICAL ARCHITECTURE & QUALITY DIRECTIVES:
@@ -212,20 +213,20 @@ CRITICAL ARCHITECTURE & QUALITY DIRECTIVES:
    - Within each day, group the morning, afternoon, and evening activities in the SAME neighborhood or adjacent walking/short-transit zone so the traveler enjoys an effortless, efficient flow.
 
 4. 3 DISTINCT BLUEPRINT FLAVORS:
-   - Blueprint 1: "Balanced & Iconic Highlights" (The definitive must-sees + balanced pacing, ₹${Math.round(budget).toLocaleString('en-IN')})
-   - Blueprint 2: "Mindful Culture & Hidden Corners" (Artisan quarters, tranquil gardens, authentic local life, relaxed pace, ₹${Math.round(budget * 0.85).toLocaleString('en-IN')})
-   - Blueprint 3: "Active Adventure & Panoramic Vistas" (High viewpoints, nature trails, vibrant night markets, offbeat spots, active pace, ₹${Math.round(budget * 1.15).toLocaleString('en-IN')})
+   - Blueprint 1: "Balanced & Iconic Highlights" (The definitive must-sees + balanced pacing, ${formatCurrency(budget, currency)})
+   - Blueprint 2: "Mindful Culture & Hidden Corners" (Artisan quarters, tranquil gardens, authentic local life, relaxed pace, ${formatCurrency(budget * 0.85, currency)})
+   - Blueprint 3: "Active Adventure & Panoramic Vistas" (High viewpoints, nature trails, vibrant night markets, offbeat spots, active pace, ${formatCurrency(budget * 1.15, currency)})
 
 5. SEASONAL OPTIMIZATION FOR ${monthName.toUpperCase()}:
    - Curate timing, lighting, and activities specifically suited for ${monthName} in ${destination} (e.g. comfortable morning weather, best sunset viewpoints, seasonal foods).
 
-6. COMPLETE DAY COVERAGE:
+6. COMPLETE DAY COVERAGE & STRICT CHRONOLOGICAL ORDER:
    - Provide exactly ${targetDaysCount} day objects in "days" for each blueprint.
-   - Each day MUST contain 3 distinct places (morning, afternoon, evening).
+   - Each day MUST contain 3 distinct places strictly ordered by time: "morning" -> "afternoon" -> "evening" (or "night").
    - "name": Exact real-world place or landmark name (e.g. "Hoan Kiem Lake & Ngoc Son Temple", "Old Quarter Street Food Walk", "West Lake Sunset Promenade").
    - "locationName": Specific neighborhood/area in ${destination}.
    - "category": "sightseeing"|"food"|"culture"|"nature"|"adventure"|"wellness"|"shopping".
-   - "timeOfDay": "morning"|"afternoon"|"evening".
+   - "timeOfDay": "morning"|"afternoon"|"evening"|"night".
    - "durationMinutes": realistic duration in minutes (e.g. 90, 120, 150).
    - "notes": Concise format: "Activities: [What to do]\\nTips: [Practical tip / best time]".
    - "lat", "lng": Accurate decimal coordinates for this place in ${destination}.
@@ -517,7 +518,7 @@ Return ONLY strict valid JSON matching this schema:
         dayNumber,
         title: dayTitle,
         theme: dayTheme,
-        activities,
+        activities: sortActivitiesByTime(activities),
         notes: `Tailored pace for ${partyType} travelers visiting in ${monthName}.`
       });
     }
@@ -530,7 +531,7 @@ Return ONLY strict valid JSON matching this schema:
       id: bp.id || `gemini-tpl-${bpIdx + 1}-${Date.now()}`,
       title: bp.title || `The ${destination} Odyssey`,
       tagline: bp.tagline || `Tailored ${daysCount}-day itinerary for ${destination}`,
-      summary: bp.summary || `A personalized ${daysCount}-day journey crafted for ${partyType} travelers in ${destination}, balancing iconic sights and local treasures within ₹${templateBudget.toLocaleString('en-IN')} budget.`,
+      summary: bp.summary || `A personalized ${daysCount}-day journey crafted for ${partyType} travelers in ${destination}, balancing iconic sights and local treasures within ${formatCurrency(templateBudget, currency)} budget.`,
       style: bp.style || (bpIdx === 0 ? 'Balanced Trail' : bpIdx === 1 ? 'Mindful & Slow' : 'Active Adventure'),
       pace: bp.pace || (bpIdx === 0 ? 'Balanced' : bpIdx === 1 ? 'Relaxed' : 'Active'),
       budget: templateBudget,

@@ -22,12 +22,13 @@ import {
   Calendar
 } from 'lucide-react';
 import type { Trip, PartyType } from '../types/trip';
-import { formatBudgetINR, formatBudgetCompact, formatDateRange, getSeasonFromDate } from '../types/trip';
+import { formatCurrency, formatBudgetCompact, formatDateRange, getSeasonFromDate, getCurrencyBudgetConfig } from '../types/trip';
 import { POPULAR_DESTINATION_SUGGESTIONS, VIBE_OPTIONS } from '../services/destinationsData';
 import { searchDestinationsAutocomplete } from '../services/geocoding';
 import type { DestinationSuggestion } from '../services/geocoding';
 import { ConfirmModal } from './ConfirmModal';
 import { BudgetRangeSlider } from './common/BudgetRangeSlider';
+import { useAuth } from '../context/AuthContext';
 import { DateRangePicker } from './common/DateRangePicker';
 import { ReviewsSection } from './common/ReviewsSection';
 import { ShareModal } from './ShareModal';
@@ -66,6 +67,10 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
   onLaunchSampleTrip
 }) => {
   const toast = useToast();
+  const { currentUser } = useAuth();
+  const currency = currentUser?.preferredCurrency || 'INR';
+  const currencyBudgetConfig = getCurrencyBudgetConfig(currency);
+
   const { startTour, isTourActive, currentStepIndex } = useTour();
   const [destination, setDestination] = useState('');
   const [destinationError, setDestinationError] = useState(false);
@@ -82,11 +87,7 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
   }, [isTourActive, currentStepIndex]);
 
   // Default dates: Next week (7 days from now) for 4 days
-  const defaultStartDate = (() => {
-    const d = new Date();
-    d.setDate(d.getDate() + 7);
-    return d.toISOString().split('T')[0];
-  })();
+  const defaultStartDate = new Date().toISOString().split('T')[0];
   const defaultEndDate = (() => {
     const d = new Date();
     d.setDate(d.getDate() + 10);
@@ -97,9 +98,20 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
   const [endDate, setEndDate] = useState(defaultEndDate);
   const [daysCount, setDaysCount] = useState(4);
   const [partyType, setPartyType] = useState<PartyType>('couple');
-  const [budget, setBudget] = useState<number>(75000);
-  const [selectedVibes, setSelectedVibes] = useState<string[]>(['Relaxing & Slow', 'Food & Culinary']);
+  const [budget, setBudget] = useState<number>(currencyBudgetConfig.defaultBudget);
+  const [selectedVibes, setSelectedVibes] = useState<string[]>(['Beach & Coastal', 'Food & Culinary']);
   const [specialInstructions, setSpecialInstructions] = useState('');
+
+  // Keep budget in sync when currency changes
+  useEffect(() => {
+    setBudget(prev => {
+      if (prev < currencyBudgetConfig.min || prev > currencyBudgetConfig.max) {
+        return currencyBudgetConfig.defaultBudget;
+      }
+      return prev;
+    });
+  }, [currency, currencyBudgetConfig.min, currencyBudgetConfig.max, currencyBudgetConfig.defaultBudget]);
+
   const [showAIOptionsPrompt, setShowAIOptionsPrompt] = useState(false);
   const [shelfFilter, setShelfFilter] = useState<'all' | 'draft' | 'completed'>('all');
   const [confirmDeleteTrip, setConfirmDeleteTrip] = useState<{ id: string; title: string } | null>(null);
@@ -607,6 +619,7 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
               <BudgetRangeSlider
                 budget={budget}
                 onChange={setBudget}
+                currency={currency}
               />
             </div>
 
@@ -786,7 +799,7 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
                         </div>
                         {trip.budget && (
                           <span className="trip-card-cover-budget">
-                            ₹{formatBudgetCompact(trip.budget)}
+                            {formatBudgetCompact(trip.budget, currency)}
                           </span>
                         )}
                       </div>
@@ -977,7 +990,7 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
               How would you like to start planning for {destination}?
             </h2>
             <p style={{ color: 'var(--text-secondary)', fontSize: '0.95rem', marginBottom: specialInstructions.trim() ? '0.9rem' : '2rem' }}>
-              📅 {formatDateRange(startDate, endDate)} ({daysCount} {daysCount === 1 ? 'Day' : 'Days'} • {getSeasonFromDate(startDate).season}) • {partyType} trip • <strong style={{ color: 'var(--accent-sunset-light)' }}>{formatBudgetINR(budget)}</strong> (excl. flights) • {selectedVibes.join(', ')}
+              📅 {formatDateRange(startDate, endDate)} ({daysCount} {daysCount === 1 ? 'Day' : 'Days'} • {getSeasonFromDate(startDate).season}) • {partyType} trip • <strong style={{ color: 'var(--accent-sunset-light)' }}>{formatCurrency(budget, currency)}</strong> (excl. flights) • {selectedVibes.join(', ')}
             </p>
 
             {specialInstructions.trim() && (

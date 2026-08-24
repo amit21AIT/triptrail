@@ -13,8 +13,9 @@ import {
   Calendar
 } from 'lucide-react';
 import type { AITripTemplate } from '../types/trip';
-import { formatBudgetINR, formatDailyBudget } from '../types/trip';
+import { formatCurrency, formatDailyBudget, sortActivitiesByTime } from '../types/trip';
 import { getRandomPlacePhoto } from '../services/destinationsData';
+import { useAuth } from '../context/AuthContext';
 
 interface AITemplateModalProps {
   isOpen: boolean;
@@ -35,6 +36,8 @@ export const AITemplateModal: React.FC<AITemplateModalProps> = ({
   onSelfPlan,
   onClose
 }) => {
+  const { currentUser } = useAuth();
+  const currency = currentUser?.preferredCurrency || 'INR';
   const [previewTemplate, setPreviewTemplate] = useState<AITripTemplate | null>(null);
 
   if (!isOpen) return null;
@@ -181,18 +184,18 @@ export const AITemplateModal: React.FC<AITemplateModalProps> = ({
                   <span
                     className="badge"
                     style={{
-                      background: 'rgba(255, 107, 74, 0.35)',
-                      color: '#ffffff',
-                      border: '1px solid rgba(255, 107, 74, 0.6)',
-                      fontSize: '0.8rem',
-                      padding: '0.3rem 0.75rem',
+                      background: 'rgba(255, 107, 74, 0.22)',
+                      border: '1px solid rgba(255, 107, 74, 0.45)',
+                      color: 'var(--accent-sunset-light)',
+                      fontSize: '0.82rem',
+                      fontWeight: 700,
                       display: 'inline-flex',
                       alignItems: 'center',
                       gap: '0.35rem'
                     }}
                   >
                     <Wallet size={13} />
-                    {formatBudgetINR(previewTemplate.budget || targetBudget)}
+                    {formatCurrency(previewTemplate.budget || targetBudget, currency)}
                   </span>
                   <span
                     className="badge badge-category"
@@ -266,10 +269,10 @@ export const AITemplateModal: React.FC<AITemplateModalProps> = ({
                   className="stat-value"
                   style={{ color: 'var(--accent-sunset-light)' }}
                 >
-                  {formatBudgetINR(previewTemplate.budget || targetBudget)}
+                  {formatCurrency(previewTemplate.budget || targetBudget, currency)}
                 </span>
                 <span className="stat-label">
-                  Budget ({formatDailyBudget(previewTemplate.budget || targetBudget, previewTemplate.days.length)})
+                  Budget ({formatDailyBudget(previewTemplate.budget || targetBudget, previewTemplate.days.length, currency)})
                 </span>
               </div>
               <div className="stat-item">
@@ -423,67 +426,78 @@ export const AITemplateModal: React.FC<AITemplateModalProps> = ({
 
                   {/* Activities List */}
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
-                    {day.activities.map((act, actIdx) => (
-                      <div
-                        key={act.id}
-                        style={{
-                          background: 'var(--bg-surface)',
-                          border: '1px solid var(--border-subtle)',
-                          borderRadius: 'var(--radius-md)',
-                          padding: '0.95rem 1.15rem',
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '1rem',
-                          transition: 'all var(--transition-fast)'
-                        }}
-                      >
-                        <img
-                          src={act.photoUrl || getRandomPlacePhoto(act.name, act.category)}
-                          alt={act.name}
-                          style={{
-                            width: '72px',
-                            height: '72px',
-                            borderRadius: 'var(--radius-md)',
-                            objectFit: 'cover',
-                            flexShrink: 0
-                          }}
-                          loading="lazy"
-                          onError={(e) => {
-                            e.currentTarget.src = getRandomPlacePhoto(act.name, act.category);
-                          }}
-                        />
+                    {sortActivitiesByTime(day.activities).map((act, actIdx) => {
+                      const timeIcons: Record<string, string> = {
+                        morning: '🌅',
+                        afternoon: '☀️',
+                        evening: '🌆',
+                        night: '🌙'
+                      };
+                      const tKey = (act.timeOfDay || 'morning').toLowerCase();
+                      const timeLabel = tKey.charAt(0).toUpperCase() + tKey.slice(1);
 
-                        <div style={{ flex: 1, minWidth: 0 }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.25rem', flexWrap: 'wrap' }}>
-                            <span
-                              style={{
-                                background: 'var(--accent-sunset)',
-                                color: '#ffffff',
-                                width: '20px',
-                                height: '20px',
-                                borderRadius: '50%',
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                fontSize: '0.72rem',
-                                fontWeight: 800
-                              }}
-                            >
-                              {actIdx + 1}
-                            </span>
-                            <strong style={{ fontSize: '0.98rem', color: 'var(--text-primary)' }}>
-                              {act.name}
-                            </strong>
-                            <span
-                              className={`badge badge-${act.timeOfDay}`}
-                              style={{ fontSize: '0.7rem', textTransform: 'capitalize', padding: '0.15rem 0.5rem' }}
-                            >
-                              {act.timeOfDay}
-                            </span>
-                            <span style={{ fontSize: '0.76rem', color: 'var(--text-muted)', display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
-                              <Clock size={11} /> {act.durationMinutes} mins
-                            </span>
-                          </div>
+                      return (
+                        <div
+                          key={act.id}
+                          style={{
+                            background: 'var(--bg-surface)',
+                            border: '1px solid var(--border-subtle)',
+                            borderRadius: 'var(--radius-md)',
+                            padding: '0.95rem 1.15rem',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '1rem',
+                            transition: 'all var(--transition-fast)'
+                          }}
+                        >
+                          <img
+                            src={act.photoUrl || getRandomPlacePhoto(act.name, act.category)}
+                            alt={act.name}
+                            style={{
+                              width: '72px',
+                              height: '72px',
+                              borderRadius: 'var(--radius-md)',
+                              objectFit: 'cover',
+                              flexShrink: 0
+                            }}
+                            loading="lazy"
+                            onError={(e) => {
+                              e.currentTarget.src = getRandomPlacePhoto(act.name, act.category);
+                            }}
+                          />
+
+                          <div style={{ flex: 1, minWidth: 0 }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.25rem', flexWrap: 'wrap' }}>
+                              <span
+                                style={{
+                                  background: 'var(--accent-sunset)',
+                                  color: '#ffffff',
+                                  width: '20px',
+                                  height: '20px',
+                                  borderRadius: '50%',
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  fontSize: '0.72rem',
+                                  fontWeight: 800
+                                }}
+                              >
+                                {actIdx + 1}
+                              </span>
+                              <strong style={{ fontSize: '0.98rem', color: 'var(--text-primary)' }}>
+                                {act.name}
+                              </strong>
+                              <span
+                                className={`badge badge-${tKey}`}
+                                style={{ fontSize: '0.72rem', textTransform: 'capitalize', padding: '0.15rem 0.5rem', display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}
+                              >
+                                <span>{timeIcons[tKey] || '🕒'}</span>
+                                <span>{timeLabel}</span>
+                              </span>
+                              <span style={{ fontSize: '0.76rem', color: 'var(--text-muted)', display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
+                                <Clock size={11} /> {act.durationMinutes} mins
+                              </span>
+                            </div>
 
                           <div style={{ fontSize: '0.78rem', color: 'var(--accent-sunset-light)', display: 'flex', alignItems: 'center', gap: '0.35rem', marginBottom: '0.25rem' }}>
                             <MapPin size={12} color="var(--accent-sunset)" />
@@ -497,7 +511,8 @@ export const AITemplateModal: React.FC<AITemplateModalProps> = ({
                           )}
                         </div>
                       </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 </div>
               ))}
@@ -590,7 +605,7 @@ export const AITemplateModal: React.FC<AITemplateModalProps> = ({
                 Budget:
               </span>
               <strong style={{ color: 'var(--accent-sunset-light)', fontSize: '0.98rem', fontWeight: 800 }}>
-                {formatBudgetINR(targetBudget)}
+                {formatCurrency(targetBudget, currency)}
               </strong>
             </div>
           </div>
@@ -706,7 +721,7 @@ export const AITemplateModal: React.FC<AITemplateModalProps> = ({
                       <Wallet size={13} color="var(--accent-sunset)" /> Est. Budget:
                     </span>
                     <strong style={{ color: 'var(--text-primary)', fontWeight: 800, fontSize: '0.9rem' }}>
-                      {formatBudgetINR(tpl.budget)}
+                      {formatCurrency(tpl.budget, currency)}
                     </strong>
                   </div>
                 )}

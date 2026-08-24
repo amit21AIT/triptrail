@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { Compass, Sparkles, X } from 'lucide-react';
-import { formatBudgetINR } from '../types/trip';
+import { formatCurrency } from '../types/trip';
 
 interface AIGenerationLoadingModalProps {
   isOpen: boolean;
@@ -8,6 +8,7 @@ interface AIGenerationLoadingModalProps {
   daysCount: number;
   partyType: string;
   budget?: number;
+  currency?: string;
   specialInstructions?: string;
   onCancel?: () => void;
 }
@@ -49,6 +50,7 @@ export const AIGenerationLoadingModal: React.FC<AIGenerationLoadingModalProps> =
   daysCount,
   partyType,
   budget = 75000,
+  currency = 'INR',
   specialInstructions,
   onCancel
 }) => {
@@ -60,42 +62,74 @@ export const AIGenerationLoadingModal: React.FC<AIGenerationLoadingModalProps> =
   if (!isOpen) return null;
 
   return (
-    <div className="modal-backdrop" style={{ zIndex: 1200, backdropFilter: 'blur(12px)' }}>
+    <div
+      style={{
+        position: 'fixed',
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 0,
+        zIndex: 9999,
+        background: 'rgba(5, 8, 16, 0.82)',
+        backdropFilter: 'blur(12px)',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: '1.5rem',
+        animation: 'fadeIn 0.25s ease-out forwards'
+      }}
+    >
       <div
-        className="modal-content"
+        className="glass-card"
         style={{
-          maxWidth: '490px',
-          width: '90%',
+          maxWidth: '480px',
+          width: '100%',
+          padding: '2.5rem 2rem 2rem',
           textAlign: 'center',
-          padding: '2.6rem 2.2rem 2rem',
-          borderRadius: 'var(--radius-xl)',
-          background: 'var(--bg-surface)',
-          border: '1px solid var(--border-medium)',
-          boxShadow: '0 25px 60px -15px rgba(0, 0, 0, 0.6), 0 0 35px rgba(255, 107, 74, 0.12)',
+          border: '1px solid rgba(255, 107, 74, 0.25)',
+          boxShadow: '0 24px 64px rgba(0,0,0,0.6), 0 0 40px rgba(255, 107, 74, 0.15)',
           position: 'relative',
-          overflow: 'hidden'
+          background: 'var(--bg-surface)',
+          borderRadius: 'var(--radius-xl)'
         }}
       >
-        {/* Top Close / Cancel 'X' Button */}
         {onCancel && (
           <button
-            className="modal-close-btn"
             onClick={onCancel}
-            title="Cancel AI Generation"
+            title="Cancel Generation"
             style={{
               position: 'absolute',
-              top: '1.2rem',
-              right: '1.2rem',
-              zIndex: 10
+              top: '1rem',
+              right: '1rem',
+              background: 'rgba(255, 255, 255, 0.06)',
+              border: '1px solid var(--border-subtle)',
+              borderRadius: '50%',
+              width: '32px',
+              height: '32px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              color: 'var(--text-muted)',
+              cursor: 'pointer',
+              transition: 'all 0.2s ease'
             }}
           >
             <X size={16} />
           </button>
         )}
 
-        {/* Animated Top Orbital Compass */}
-        <div style={{ position: 'relative', width: '90px', height: '90px', margin: '0 auto 1.6rem' }}>
-          {/* Outer Rotating Conic Gradient Ring */}
+        {/* Animated Icon Ring */}
+        <div
+          style={{
+            position: 'relative',
+            width: '84px',
+            height: '84px',
+            margin: '0 auto 1.75rem',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center'
+          }}
+        >
           <div
             style={{
               position: 'absolute',
@@ -170,7 +204,7 @@ export const AIGenerationLoadingModal: React.FC<AIGenerationLoadingModalProps> =
             <span>•</span>
             <span style={{ textTransform: 'capitalize' }}>{partyType}</span>
             <span>•</span>
-            <span style={{ color: 'var(--accent-sunset-light)', fontWeight: 700 }}>{formatBudgetINR(budget)}</span>
+            <span style={{ color: 'var(--accent-sunset-light)', fontWeight: 700 }}>{formatCurrency(budget, currency)}</span>
           </div>
         </div>
 

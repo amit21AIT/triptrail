@@ -620,9 +620,12 @@ export const MyAtlas: React.FC<MyAtlasProps> = ({
 
     const currentYear = new Date().getFullYear();
     const targetStatus = activeCountry.status || 'visited';
+    const rawVal = activeCountry.yearVisited;
+    const num = typeof rawVal === 'number' && !isNaN(rawVal) ? rawVal : parseInt(String(rawVal || ''), 10);
+    const validYear = isNaN(num) || num < 1900 ? currentYear : num;
     const finalYear = targetStatus === 'bucket_list'
-      ? Math.max(currentYear, activeCountry.yearVisited || currentYear)
-      : (activeCountry.yearVisited || currentYear);
+      ? Math.max(currentYear, validYear)
+      : Math.min(currentYear, validYear);
 
     const countryToSave: TrackedCountry = {
       countryCode: activeCountry.countryCode,
@@ -674,9 +677,12 @@ export const MyAtlas: React.FC<MyAtlasProps> = ({
 
     const currentYear = new Date().getFullYear();
     const targetStatus = activeState.status || 'visited';
+    const rawVal = activeState.yearVisited;
+    const num = typeof rawVal === 'number' && !isNaN(rawVal) ? rawVal : parseInt(String(rawVal || ''), 10);
+    const validYear = isNaN(num) || num < 1900 ? currentYear : num;
     const finalYear = targetStatus === 'bucket_list'
-      ? Math.max(currentYear, activeState.yearVisited || currentYear)
-      : (activeState.yearVisited || currentYear);
+      ? Math.max(currentYear, validYear)
+      : Math.min(currentYear, validYear);
 
     const stateToSave: TrackedState = {
       countryCode: activeState.countryCode || homeCountryCode,
@@ -1080,9 +1086,26 @@ export const MyAtlas: React.FC<MyAtlasProps> = ({
                       type="button"
                       className={`nav-segment-btn ${(activeCountry?.status || activeState?.status) === 'visited' ? 'active' : ''}`}
                       onClick={() => {
+                        const currentYear = new Date().getFullYear();
                         const nextColor = SOLID_VISITED_PALETTES[0].hex;
-                        if (activeCountry) setActiveCountry({ ...activeCountry, status: 'visited', color: activeCountry.color || nextColor });
-                        if (activeState) setActiveState({ ...activeState, status: 'visited', color: activeState.color || nextColor });
+                        if (activeCountry) {
+                          const prev = activeCountry.yearVisited || currentYear;
+                          setActiveCountry({
+                            ...activeCountry,
+                            status: 'visited',
+                            color: activeCountry.color || nextColor,
+                            yearVisited: prev > currentYear ? currentYear : prev
+                          });
+                        }
+                        if (activeState) {
+                          const prev = activeState.yearVisited || currentYear;
+                          setActiveState({
+                            ...activeState,
+                            status: 'visited',
+                            color: activeState.color || nextColor,
+                            yearVisited: prev > currentYear ? currentYear : prev
+                          });
+                        }
                       }}
                       style={{ flex: 1, justifyContent: 'center', padding: '0.45rem 0.5rem' }}
                     >
@@ -1097,19 +1120,21 @@ export const MyAtlas: React.FC<MyAtlasProps> = ({
                         const currentYear = new Date().getFullYear();
                         const nextColor = LIGHT_BUCKET_PALETTES[0].hex;
                         if (activeCountry) {
+                          const prev = activeCountry.yearVisited || currentYear;
                           setActiveCountry({
                             ...activeCountry,
                             status: 'bucket_list',
                             color: activeCountry.color || nextColor,
-                            yearVisited: Math.max(currentYear, activeCountry.yearVisited || currentYear)
+                            yearVisited: prev < currentYear ? currentYear : prev
                           });
                         }
                         if (activeState) {
+                          const prev = activeState.yearVisited || currentYear;
                           setActiveState({
                             ...activeState,
                             status: 'bucket_list',
                             color: activeState.color || nextColor,
-                            yearVisited: Math.max(currentYear, activeState.yearVisited || currentYear)
+                            yearVisited: prev < currentYear ? currentYear : prev
                           });
                         }
                       }}
@@ -1129,26 +1154,137 @@ export const MyAtlas: React.FC<MyAtlasProps> = ({
                   {(() => {
                     const currentYear = new Date().getFullYear();
                     const isBucket = (activeCountry?.status || activeState?.status) === 'bucket_list';
-                    const rawYear = (activeCountry ? activeCountry.yearVisited : activeState?.yearVisited) || currentYear;
-                    const displayYear = isBucket ? Math.max(currentYear, rawYear) : rawYear;
+                    const rawVal = activeCountry ? activeCountry.yearVisited : activeState?.yearVisited;
+                    const valueStr = rawVal === undefined || rawVal === null ? '' : String(rawVal);
+
+                    const quickPills = isBucket
+                      ? [currentYear, currentYear + 1, currentYear + 2, currentYear + 5]
+                      : [currentYear, currentYear - 1, currentYear - 2, 2020];
+
+                    const handleStep = (delta: number) => {
+                      const base = (typeof rawVal === 'number' && !isNaN(rawVal)) ? rawVal : currentYear;
+                      let nextVal = base + delta;
+                      if (isBucket) nextVal = Math.max(currentYear, nextVal);
+                      else nextVal = Math.min(currentYear, Math.max(1900, nextVal));
+
+                      if (activeCountry) setActiveCountry({ ...activeCountry, yearVisited: nextVal });
+                      if (activeState) setActiveState({ ...activeState, yearVisited: nextVal });
+                    };
+
+                    const handleSelectYear = (yr: number) => {
+                      if (activeCountry) setActiveCountry({ ...activeCountry, yearVisited: yr });
+                      if (activeState) setActiveState({ ...activeState, yearVisited: yr });
+                    };
 
                     return (
-                      <input
-                        type="number"
-                        className="input-field"
-                        min={isBucket ? currentYear : 1970}
-                        max={2050}
-                        value={displayYear}
-                        onChange={(e) => {
-                          let val = parseInt(e.target.value) || currentYear;
-                          if (isBucket) {
-                            val = Math.max(currentYear, val);
-                          }
-                          if (activeCountry) setActiveCountry({ ...activeCountry, yearVisited: val });
-                          if (activeState) setActiveState({ ...activeState, yearVisited: val });
-                        }}
-                        style={{ padding: '0.5rem 0.85rem', fontSize: '0.88rem' }}
-                      />
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                          <button
+                            type="button"
+                            onClick={() => handleStep(-1)}
+                            disabled={isBucket && (rawVal ?? currentYear) <= currentYear}
+                            style={{
+                              background: 'var(--bg-surface-hover)',
+                              border: '1px solid var(--border-subtle)',
+                              borderRadius: 'var(--radius-md)',
+                              width: '34px',
+                              height: '34px',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              color: 'var(--text-primary)',
+                              cursor: (isBucket && (rawVal ?? currentYear) <= currentYear) ? 'not-allowed' : 'pointer',
+                              opacity: (isBucket && (rawVal ?? currentYear) <= currentYear) ? 0.4 : 1,
+                              fontSize: '1.1rem',
+                              fontWeight: 700
+                            }}
+                            title="Previous Year"
+                          >
+                            −
+                          </button>
+                          <input
+                            type="number"
+                            className="input-field"
+                            min={isBucket ? currentYear : 1900}
+                            max={isBucket ? 2099 : currentYear}
+                            placeholder={isBucket ? `e.g. ${currentYear}` : `e.g. ${currentYear}`}
+                            value={valueStr}
+                            onChange={(e) => {
+                              const text = e.target.value;
+                              if (text === '') {
+                                if (activeCountry) setActiveCountry({ ...activeCountry, yearVisited: undefined as any });
+                                if (activeState) setActiveState({ ...activeState, yearVisited: undefined as any });
+                                return;
+                              }
+                              const parsed = parseInt(text, 10);
+                              if (!isNaN(parsed)) {
+                                if (activeCountry) setActiveCountry({ ...activeCountry, yearVisited: parsed });
+                                if (activeState) setActiveState({ ...activeState, yearVisited: parsed });
+                              }
+                            }}
+                            onBlur={() => {
+                              let num = typeof rawVal === 'number' && !isNaN(rawVal) ? rawVal : parseInt(String(rawVal || ''), 10);
+                              if (isNaN(num) || num < 1900) {
+                                num = currentYear;
+                              } else if (isBucket && num < currentYear) {
+                                num = currentYear;
+                              } else if (!isBucket && num > currentYear) {
+                                num = currentYear;
+                              }
+                              if (activeCountry) setActiveCountry({ ...activeCountry, yearVisited: num });
+                              if (activeState) setActiveState({ ...activeState, yearVisited: num });
+                            }}
+                            style={{ padding: '0.45rem 0.75rem', fontSize: '0.9rem', textAlign: 'center', fontWeight: 600 }}
+                          />
+                          <button
+                            type="button"
+                            onClick={() => handleStep(1)}
+                            disabled={!isBucket && (rawVal ?? currentYear) >= currentYear}
+                            style={{
+                              background: 'var(--bg-surface-hover)',
+                              border: '1px solid var(--border-subtle)',
+                              borderRadius: 'var(--radius-md)',
+                              width: '34px',
+                              height: '34px',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              color: 'var(--text-primary)',
+                              cursor: (!isBucket && (rawVal ?? currentYear) >= currentYear) ? 'not-allowed' : 'pointer',
+                              opacity: (!isBucket && (rawVal ?? currentYear) >= currentYear) ? 0.4 : 1,
+                              fontSize: '1.1rem',
+                              fontWeight: 700
+                            }}
+                            title="Next Year"
+                          >
+                            +
+                          </button>
+                        </div>
+
+                        {/* Quick Presets */}
+                        <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap' }}>
+                          {quickPills.map(yr => (
+                            <button
+                              key={yr}
+                              type="button"
+                              onClick={() => handleSelectYear(yr)}
+                              style={{
+                                background: (rawVal === yr || (!rawVal && yr === currentYear)) ? 'var(--accent-sunset)' : 'var(--bg-surface-hover)',
+                                color: (rawVal === yr || (!rawVal && yr === currentYear)) ? '#ffffff' : 'var(--text-secondary)',
+                                border: '1px solid var(--border-subtle)',
+                                borderRadius: 'var(--radius-full)',
+                                padding: '0.2rem 0.55rem',
+                                fontSize: '0.74rem',
+                                fontWeight: (rawVal === yr || (!rawVal && yr === currentYear)) ? 700 : 500,
+                                cursor: 'pointer',
+                                transition: 'all 0.15s ease'
+                              }}
+                            >
+                              {yr === currentYear ? `This Year (${yr})` : yr}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
                     );
                   })()}
                 </div>

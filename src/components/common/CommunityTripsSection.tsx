@@ -128,7 +128,7 @@ export const CommunityTripsSection: React.FC<CommunityTripsSectionProps> = ({
           </div>
 
           <div className="community-vibe-filter">
-            {['all', 'Relaxing & Slow', 'Food & Culinary', 'Connect with Nature', 'History & Culture'].map((v) => (
+            {['all', 'Beach & Coastal', 'Food & Culinary', 'Connect with Nature', 'History & Culture'].map((v) => (
               <button
                 key={v}
                 type="button"
