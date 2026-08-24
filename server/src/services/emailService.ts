@@ -6,7 +6,11 @@ interface SendOtpEmailOptions {
   recipientName?: string;
 }
 
-function getTransporter(): nodemailer.Transporter | null {
+interface MailTransporter {
+  sendMail(mailOptions: any): Promise<any>;
+}
+
+function getTransporter(): MailTransporter | null {
   const host = process.env.SMTP_HOST;
   const port = process.env.SMTP_PORT ? parseInt(process.env.SMTP_PORT, 10) : 587;
   const user = process.env.SMTP_USER;
