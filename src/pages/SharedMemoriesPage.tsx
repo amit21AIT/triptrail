@@ -3,11 +3,12 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { Navbar } from '../components/Navbar';
-import { TripMemoriesView } from '../components/TripMemoriesView';
+import { ScrapbookView } from '../components/ScrapbookView';
 import { ShareCreatorBanner } from '../components/common/ShareCreatorBanner';
 import { ShareModal } from '../components/ShareModal';
 import { UserProfileModal } from '../components/UserProfileModal';
-import { findTripForSharing, fetchTripForSharing, canViewMemories } from '../services/shareService';
+import { cloneTripToWorkspace, findTripForSharing, fetchTripForSharing, canViewMemories } from '../services/shareService';
+import { useToast } from '../components/Toast';
 import { useTrip } from '../context/TripContext';
 import { getTrackedCountries } from '../services/travelTrackerStorage';
 import { Lock, Compass, ArrowLeft, Globe, Loader2 } from 'lucide-react';
@@ -155,6 +156,19 @@ export const SharedMemoriesPage: React.FC = () => {
     );
   }
 
+  const toast = useToast();
+
+  const handleCloneTrip = () => {
+    if (!currentUser?.id) {
+      toast.warning('Please sign in to clone this trip to your workspace.', 'Sign In Required');
+      navigate('/auth');
+      return;
+    }
+    const cloned = cloneTripToWorkspace(activeTrip, currentUser.id);
+    toast.success(`Cloned "${cloned.title}" to your workspace! 🎉`, 'Trip Cloned');
+    navigate(`/plan/${cloned.id}`);
+  };
+
   const handleUpdateTrip = (updated: Trip) => {
     setActiveTrip(updated);
     saveTrip(updated);
@@ -163,8 +177,6 @@ export const SharedMemoriesPage: React.FC = () => {
   const handlePrint = () => {
     window.print();
   };
-
-  const isOwner = Boolean(currentUser?.id && activeTrip.userId && currentUser.id === activeTrip.userId);
 
   return (
     <div className="app-layout">
@@ -197,16 +209,12 @@ export const SharedMemoriesPage: React.FC = () => {
             onOpenShareModal={() => setIsShareModalOpen(true)}
           />
 
-          {/* Full Polaroid Scrapbook Memories View (Strictly View-Only on public shared link) */}
-          <TripMemoriesView
+          {/* 3D Animated Physical Travel Scrapbook */}
+          <ScrapbookView
             trip={activeTrip}
-            hideHeaderToolbar={true}
-            readOnly={true}
-            onUpdateTrip={handleUpdateTrip}
-            onNavigatePlanner={isOwner ? () => navigate(`/plan/${activeTrip.id}`) : undefined}
-            onNavigateLanding={() => navigate('/')}
-            onPrintMemories={handlePrint}
             onOpenShareModal={() => setIsShareModalOpen(true)}
+            onCloneTrip={handleCloneTrip}
+            onPrint={handlePrint}
           />
         </div>
       </main>

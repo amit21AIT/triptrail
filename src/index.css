@@ -1,3 +1,5 @@
+@import './styles/scrapbook.css';
+
 :root {
   /* Dark Mode Default Theme (Luxury Slate & Sunset) */
   --bg-primary: #0b0f17;

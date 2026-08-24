@@ -5,10 +5,12 @@ import { useTrip } from '../context/TripContext';
 import { useTheme } from '../context/ThemeContext';
 import { Navbar } from '../components/Navbar';
 import { TripMemoriesView } from '../components/TripMemoriesView';
+import { ScrapbookView } from '../components/ScrapbookView';
 import { ShareModal } from '../components/ShareModal';
 import { UserProfileModal } from '../components/UserProfileModal';
 import { useToast } from '../components/Toast';
 import { getTrackedCountries } from '../services/travelTrackerStorage';
+import { BookOpen, Edit3 } from 'lucide-react';
 import type { Trip } from '../types/trip';
 
 export const MemoriesPage: React.FC = () => {
@@ -21,6 +23,7 @@ export const MemoriesPage: React.FC = () => {
 
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   const [isShareModalOpen, setIsShareModalOpen] = useState(false);
+  const [scrapbookPreview, setScrapbookPreview] = useState(false);
 
   useEffect(() => {
     if (tripId) {
@@ -90,20 +93,60 @@ export const MemoriesPage: React.FC = () => {
       />
 
       <main className="main-content">
-        <TripMemoriesView
-          trip={activeTrip}
-          onUpdateTrip={handleUpdateTrip}
-          onNavigatePlanner={() => {
-            if (activeTrip.status === 'completed') {
-              handleUpdateTrip({ ...activeTrip, status: 'draft', updatedAt: new Date().toISOString() });
-            }
-            navigate(`/plan/${activeTrip.id}`);
-          }}
-          onNavigateLanding={() => navigate('/')}
-          onToggleTripStatus={handleToggleTripStatus}
-          onPrintMemories={handlePrint}
-          onOpenShareModal={() => setIsShareModalOpen(true)}
-        />
+        {/* Scrapbook Mode Switcher (Studio Editor vs 3D Animated Physical Preview) */}
+        <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '1.5rem' }}>
+          <div style={{
+            display: 'inline-flex',
+            background: 'var(--bg-surface-elevated)',
+            padding: '4px',
+            borderRadius: '9999px',
+            border: '1px solid var(--border-subtle)',
+            gap: '4px',
+            boxShadow: '0 4px 14px rgba(0, 0, 0, 0.25)'
+          }}>
+            <button
+              type="button"
+              className={`btn btn-sm ${!scrapbookPreview ? 'btn-primary' : 'btn-ghost'}`}
+              onClick={() => setScrapbookPreview(false)}
+              style={{ borderRadius: '9999px', padding: '6px 16px' }}
+            >
+              <Edit3 size={14} />
+              <span>Scrapbook Studio (Upload & Edit)</span>
+            </button>
+            <button
+              type="button"
+              className={`btn btn-sm ${scrapbookPreview ? 'btn-primary' : 'btn-ghost'}`}
+              onClick={() => setScrapbookPreview(true)}
+              style={{ borderRadius: '9999px', padding: '6px 16px' }}
+            >
+              <BookOpen size={14} />
+              <span>3D Animated Scrapbook Preview ✨</span>
+            </button>
+          </div>
+        </div>
+
+        {scrapbookPreview ? (
+          <ScrapbookView
+            trip={activeTrip}
+            onOpenShareModal={() => setIsShareModalOpen(true)}
+            onPrint={handlePrint}
+          />
+        ) : (
+          <TripMemoriesView
+            trip={activeTrip}
+            onUpdateTrip={handleUpdateTrip}
+            onNavigatePlanner={() => {
+              if (activeTrip.status === 'completed') {
+                handleUpdateTrip({ ...activeTrip, status: 'draft', updatedAt: new Date().toISOString() });
+              }
+              navigate(`/plan/${activeTrip.id}`);
+            }}
+            onNavigateLanding={() => navigate('/')}
+            onToggleTripStatus={handleToggleTripStatus}
+            onPrintMemories={handlePrint}
+            onOpenShareModal={() => setIsShareModalOpen(true)}
+          />
+        )}
       </main>
 
       {isShareModalOpen && activeTrip && (
