@@ -4,7 +4,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Sparkles,
-  X,
   Image as ImageIcon,
   Loader2
 } from 'lucide-react';
@@ -24,7 +23,6 @@ export const ScrapbookView: React.FC<ScrapbookViewProps> = ({
 
   const [currentPage, setCurrentPage] = useState<number>(0);
   const [totalPages, setTotalPages] = useState<number>(0);
-  const [selectedPhoto, setSelectedPhoto] = useState<MemoryPhoto | null>(null);
   const [isBookReady, setIsBookReady] = useState<boolean>(false);
 
   // Normalize day memories
@@ -123,10 +121,6 @@ export const ScrapbookView: React.FC<ScrapbookViewProps> = ({
   // Keyboard navigation
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (selectedPhoto) {
-        if (e.key === 'Escape') setSelectedPhoto(null);
-        return;
-      }
       if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') {
         e.preventDefault();
         handleNext();
@@ -138,7 +132,7 @@ export const ScrapbookView: React.FC<ScrapbookViewProps> = ({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [handleNext, handlePrev, selectedPhoto]);
+  }, [handleNext, handlePrev]);
 
   // Dropdown options matching the application luxury CustomDropdown style
   const pageDropdownOptions = useMemo<DropdownOption<number>[]>(() => {
@@ -183,8 +177,6 @@ export const ScrapbookView: React.FC<ScrapbookViewProps> = ({
           <div
             className="scrapbook-polaroid"
             style={{ transform: 'rotate(-1.5deg)' }}
-            onClick={() => setSelectedPhoto(photo)}
-            title="Click to zoom in"
           >
             <div className="polaroid-img-wrapper">
               <img
@@ -215,8 +207,6 @@ export const ScrapbookView: React.FC<ScrapbookViewProps> = ({
                 key={photo.id}
                 className="scrapbook-polaroid"
                 style={{ transform: `rotate(${rot})` }}
-                onClick={() => setSelectedPhoto(photo)}
-                title="Click to zoom in"
               >
                 <div className="polaroid-img-wrapper">
                   <img
@@ -247,8 +237,6 @@ export const ScrapbookView: React.FC<ScrapbookViewProps> = ({
             <div
               className="scrapbook-polaroid"
               style={{ transform: 'rotate(-1.5deg)' }}
-              onClick={() => setSelectedPhoto(topPhoto)}
-              title="Click to zoom in"
             >
               <div className="polaroid-img-wrapper">
                 <img
@@ -274,8 +262,6 @@ export const ScrapbookView: React.FC<ScrapbookViewProps> = ({
                   key={photo.id}
                   className="scrapbook-polaroid"
                   style={{ transform: `rotate(${rot})` }}
-                  onClick={() => setSelectedPhoto(photo)}
-                  title="Click to zoom in"
                 >
                   <div className="polaroid-img-wrapper">
                     <img
@@ -310,8 +296,6 @@ export const ScrapbookView: React.FC<ScrapbookViewProps> = ({
                 key={photo.id}
                 className="scrapbook-polaroid"
                 style={{ transform: `rotate(${rot})` }}
-                onClick={() => setSelectedPhoto(photo)}
-                title="Click to zoom in"
               >
                 <div className="polaroid-img-wrapper">
                   <img
@@ -347,8 +331,6 @@ export const ScrapbookView: React.FC<ScrapbookViewProps> = ({
                 key={photo.id}
                 className="scrapbook-polaroid"
                 style={{ transform: `rotate(${rot})` }}
-                onClick={() => setSelectedPhoto(photo)}
-                title="Click to zoom in"
               >
                 <div className="polaroid-img-wrapper">
                   <img
@@ -377,8 +359,6 @@ export const ScrapbookView: React.FC<ScrapbookViewProps> = ({
                 key={photo.id}
                 className="scrapbook-polaroid"
                 style={{ transform: `rotate(${rot})` }}
-                onClick={() => setSelectedPhoto(photo)}
-                title="Click to zoom in"
               >
                 <div className="polaroid-img-wrapper">
                   <img
@@ -441,7 +421,7 @@ export const ScrapbookView: React.FC<ScrapbookViewProps> = ({
               <div className="cover-gold-border">
                 {/* Vintage Gold Eiffel Tower (Top-Left inside border) */}
                 <div className="cover-corner-emboss cover-emboss-top-left" title="Eiffel Tower • Wanderlust">
-                  <svg width="34" height="46" viewBox="0 0 34 46" fill="none">
+                  <svg width="42" height="56" viewBox="0 0 34 46" fill="none">
                     <defs>
                       <linearGradient id="goldFoilEiffel" x1="0%" y1="0%" x2="100%" y2="100%">
                         <stop offset="0%" stopColor="#fef08a" />
@@ -466,7 +446,7 @@ export const ScrapbookView: React.FC<ScrapbookViewProps> = ({
 
                 {/* Vintage Gold Compass (Top-Right inside border) */}
                 <div className="cover-corner-emboss cover-emboss-top-right" title="Navigator Compass">
-                  <svg width="40" height="40" viewBox="0 0 40 40" fill="none">
+                  <svg width="50" height="50" viewBox="0 0 40 40" fill="none">
                     <defs>
                       <linearGradient id="goldFoilCompass" x1="0%" y1="0%" x2="100%" y2="100%">
                         <stop offset="0%" stopColor="#fef08a" />
@@ -698,7 +678,7 @@ export const ScrapbookView: React.FC<ScrapbookViewProps> = ({
               <div className="cover-gold-border">
                 {/* Vintage Gold Airplane (Top-Left inside border) */}
                 <div className="cover-corner-emboss cover-emboss-top-left" title="Voyage Airplane">
-                  <svg width="34" height="34" viewBox="0 0 24 24" fill="url(#goldFoilAirplane)">
+                  <svg width="42" height="42" viewBox="0 0 24 24" fill="url(#goldFoilAirplane)">
                     <defs>
                       <linearGradient id="goldFoilAirplane" x1="0%" y1="0%" x2="100%" y2="100%">
                         <stop offset="0%" stopColor="#fef08a" />
@@ -712,7 +692,7 @@ export const ScrapbookView: React.FC<ScrapbookViewProps> = ({
 
                 {/* Vintage Gold Globe (Top-Right inside border) */}
                 <div className="cover-corner-emboss cover-emboss-top-right" title="Global Passport">
-                  <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="url(#goldFoilGlobe)" strokeWidth="1.6">
+                  <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="url(#goldFoilGlobe)" strokeWidth="1.6">
                     <defs>
                       <linearGradient id="goldFoilGlobe" x1="0%" y1="0%" x2="100%" y2="100%">
                         <stop offset="0%" stopColor="#fef08a" />
@@ -797,39 +777,6 @@ export const ScrapbookView: React.FC<ScrapbookViewProps> = ({
           <ChevronRight size={19} />
         </button>
       </nav>
-
-      {/* Lightbox for Full-Size Polaroids */}
-      {selectedPhoto && (
-        <div
-          className="scrapbook-lightbox-overlay"
-          onClick={() => setSelectedPhoto(null)}
-        >
-          <div
-            className="scrapbook-lightbox-card"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <button
-              type="button"
-              className="lightbox-close-btn"
-              onClick={() => setSelectedPhoto(null)}
-              title="Close Preview (Escape)"
-            >
-              <X size={19} />
-            </button>
-            <div className="lightbox-img-box">
-              <img
-                src={selectedPhoto.url}
-                alt={selectedPhoto.caption || 'Polaroid Memory'}
-              />
-            </div>
-            {selectedPhoto.caption && (
-              <div className="lightbox-caption-text">
-                {selectedPhoto.caption}
-              </div>
-            )}
-          </div>
-        </div>
-      )}
     </div>
   );
 };
