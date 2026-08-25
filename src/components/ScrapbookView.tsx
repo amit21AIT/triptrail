@@ -438,39 +438,60 @@ export const ScrapbookView: React.FC<ScrapbookViewProps> = ({
                 <div className="brass-corner brass-br" />
               </div>
 
-              {/* Photorealistic Dangle Travel Charms (Brass Compass & Golden Airplane) */}
-              <div className="cover-charm-dangle" title="Travel Charm Keepsake">
-                <div className="charm-brass-eyelet" />
-                <div className="charm-leather-cord" />
-                <div className="charm-split-ring" />
-                <div className="charm-items-cluster">
-                  {/* Vintage Compass */}
-                  <div className="brass-compass-charm">
-                    <div className="compass-glass-shine" />
-                    <div className="brass-compass-inner">
-                      <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-                        <polygon points="12,2 14,10 12,8 10,10" fill="#dc2626" />
-                        <polygon points="12,22 14,14 12,16 10,14" fill="#475569" />
-                        <polygon points="2,12 10,10 8,12 10,14" fill="#b45309" />
-                        <polygon points="22,12 14,10 16,12 14,14" fill="#b45309" />
-                        <circle cx="12" cy="12" r="2" fill="#d97706" />
-                        <text x="12" y="7" textAnchor="middle" fontSize="4.5" fontWeight="900" fill="#dc2626" fontFamily="sans-serif">N</text>
-                      </svg>
-                    </div>
-                  </div>
-
-                  {/* Golden Airplane Charm */}
-                  <div className="brass-airplane-charm">
-                    <div className="mini-airplane-metal">
-                      <svg width="20" height="20" viewBox="0 0 24 24" fill="#78350f">
-                        <path d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z" />
-                      </svg>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
               <div className="cover-gold-border">
+                {/* Vintage Gold Eiffel Tower (Top-Left inside border) */}
+                <div className="cover-corner-emboss cover-emboss-top-left" title="Eiffel Tower • Wanderlust">
+                  <svg width="34" height="46" viewBox="0 0 34 46" fill="none">
+                    <defs>
+                      <linearGradient id="goldFoilEiffel" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stopColor="#fef08a" />
+                        <stop offset="50%" stopColor="#f59e0b" />
+                        <stop offset="100%" stopColor="#b45309" />
+                      </linearGradient>
+                    </defs>
+                    <line x1="17" y1="2" x2="17" y2="8" stroke="url(#goldFoilEiffel)" strokeWidth="1.8" strokeLinecap="round" />
+                    <circle cx="17" cy="2" r="1.2" fill="url(#goldFoilEiffel)" />
+                    <path d="M15.5 8h3l-0.5 7h-2z" fill="url(#goldFoilEiffel)" />
+                    <rect x="14.5" y="15" width="5" height="2" rx="0.5" fill="url(#goldFoilEiffel)" />
+                    <path d="M15 17h4l1.5 11h-7z" fill="url(#goldFoilEiffel)" opacity="0.9" />
+                    <path d="M15 17l4 11M19 17l-4 11" stroke="#1b263b" strokeWidth="0.8" />
+                    <rect x="11.5" y="28" width="11" height="2.5" rx="0.8" fill="url(#goldFoilEiffel)" />
+                    <line x1="10" y1="30.5" x2="24" y2="30.5" stroke="url(#goldFoilEiffel)" strokeWidth="1" />
+                    <path d="M12.5 30.5L7 44h4l3-10h6l3 10h4l-5.5-13.5z" fill="url(#goldFoilEiffel)" />
+                    <path d="M12 44c0-3.5 2.2-6.5 5-6.5s5 3 5 6.5" stroke="#1b263b" strokeWidth="1.6" fill="none" />
+                    <path d="M11 44c0-4.5 2.7-8 6-8s6 3.5 6 8" stroke="url(#goldFoilEiffel)" strokeWidth="1" fill="none" />
+                    <line x1="5" y1="44" x2="29" y2="44" stroke="url(#goldFoilEiffel)" strokeWidth="1.5" strokeLinecap="round" />
+                  </svg>
+                </div>
+
+                {/* Vintage Gold Compass (Top-Right inside border) */}
+                <div className="cover-corner-emboss cover-emboss-top-right" title="Navigator Compass">
+                  <svg width="40" height="40" viewBox="0 0 40 40" fill="none">
+                    <defs>
+                      <linearGradient id="goldFoilCompass" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stopColor="#fef08a" />
+                        <stop offset="50%" stopColor="#f59e0b" />
+                        <stop offset="100%" stopColor="#b45309" />
+                      </linearGradient>
+                    </defs>
+                    <circle cx="20" cy="20" r="18" stroke="url(#goldFoilCompass)" strokeWidth="1.5" />
+                    <circle cx="20" cy="20" r="15.5" stroke="url(#goldFoilCompass)" strokeWidth="0.8" strokeDasharray="1.5 2" />
+                    <circle cx="20" cy="20" r="13" stroke="url(#goldFoilCompass)" strokeWidth="0.6" />
+                    <polygon points="20,4 22.5,17.5 20,15 17.5,17.5" fill="#ef4444" />
+                    <polygon points="20,4 20,15 17.5,17.5" fill="#f87171" />
+                    <polygon points="20,36 22.5,22.5 20,25 17.5,22.5" fill="url(#goldFoilCompass)" />
+                    <polygon points="36,20 22.5,22.5 25,20 22.5,17.5" fill="url(#goldFoilCompass)" />
+                    <polygon points="4,20 17.5,22.5 15,20 17.5,17.5" fill="url(#goldFoilCompass)" />
+                    <polygon points="30,10 21,17 24,16" fill="url(#goldFoilCompass)" opacity="0.7" />
+                    <polygon points="30,30 21,23 24,24" fill="url(#goldFoilCompass)" opacity="0.7" />
+                    <polygon points="10,30 19,23 16,24" fill="url(#goldFoilCompass)" opacity="0.7" />
+                    <polygon points="10,10 19,17 16,16" fill="url(#goldFoilCompass)" opacity="0.7" />
+                    <circle cx="20" cy="20" r="2.2" fill="url(#goldFoilCompass)" />
+                    <circle cx="20" cy="20" r="1" fill="#1b263b" />
+                    <text x="20" y="3.5" textAnchor="middle" fontSize="4" fontWeight="900" fill="#ef4444" fontFamily="sans-serif">N</text>
+                  </svg>
+                </div>
+
                 <div className="cover-content-box">
                   {/* Vintage Top Badges */}
                   <div style={{ display: 'flex', gap: '0.65rem', flexWrap: 'wrap', justifyContent: 'center', marginBottom: '1.25rem' }}>
@@ -674,36 +695,37 @@ export const ScrapbookView: React.FC<ScrapbookViewProps> = ({
                 <div className="brass-corner brass-br" />
               </div>
 
-              {/* Photorealistic Back Cover Travel Charm (Antique Skeleton Key & Explorer Medallion) */}
-              <div className="cover-charm-dangle back-cover-charm" title="Explorer's Key to the World">
-                <div className="charm-brass-eyelet" />
-                <div className="charm-leather-cord" />
-                <div className="charm-split-ring" />
-                <div className="charm-items-cluster">
-                  {/* Antique Skeleton Key */}
-                  <div className="brass-key-charm">
-                    <div className="key-handle-ring">
-                      <svg width="12" height="12" viewBox="0 0 24 24" fill="#92400e">
-                        <polygon points="12,2 15,9 22,9 17,14 19,21 12,17 5,21 7,14 2,9 9,9" />
-                      </svg>
-                    </div>
-                    <div className="key-stem-shaft">
-                      <div className="key-teeth-bit" />
-                    </div>
-                  </div>
-
-                  {/* Stamped Explorer Medallion */}
-                  <div className="globe-medallion-charm">
-                    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#78350f" strokeWidth="1.6">
-                      <circle cx="12" cy="12" r="10" />
-                      <line x1="2" y1="12" x2="22" y2="12" />
-                      <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
-                    </svg>
-                  </div>
-                </div>
-              </div>
-
               <div className="cover-gold-border">
+                {/* Vintage Gold Airplane (Top-Left inside border) */}
+                <div className="cover-corner-emboss cover-emboss-top-left" title="Voyage Airplane">
+                  <svg width="34" height="34" viewBox="0 0 24 24" fill="url(#goldFoilAirplane)">
+                    <defs>
+                      <linearGradient id="goldFoilAirplane" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stopColor="#fef08a" />
+                        <stop offset="50%" stopColor="#f59e0b" />
+                        <stop offset="100%" stopColor="#b45309" />
+                      </linearGradient>
+                    </defs>
+                    <path d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z" />
+                  </svg>
+                </div>
+
+                {/* Vintage Gold Globe (Top-Right inside border) */}
+                <div className="cover-corner-emboss cover-emboss-top-right" title="Global Passport">
+                  <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="url(#goldFoilGlobe)" strokeWidth="1.6">
+                    <defs>
+                      <linearGradient id="goldFoilGlobe" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stopColor="#fef08a" />
+                        <stop offset="50%" stopColor="#f59e0b" />
+                        <stop offset="100%" stopColor="#b45309" />
+                      </linearGradient>
+                    </defs>
+                    <circle cx="12" cy="12" r="10" />
+                    <line x1="2" y1="12" x2="22" y2="12" />
+                    <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+                  </svg>
+                </div>
+
                 <div className="cover-content-box" style={{ maxWidth: '520px' }}>
                   <div style={{ fontSize: '3.2rem', marginBottom: '0.65rem' }}>🌍</div>
                   <h2 style={{ fontSize: '2.4rem', fontWeight: 900, color: '#ffffff', textTransform: 'uppercase', letterSpacing: '0.05em', margin: '0 0 0.5rem' }}>
