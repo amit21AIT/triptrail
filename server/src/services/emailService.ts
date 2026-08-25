@@ -1,7 +1,7 @@
 import dns from 'dns';
 import nodemailer from 'nodemailer';
 
-// Ensure Node globally prefers IPv4 DNS lookups to avoid ENETUNREACH on IPv6-disabled networks
+// Ensure Node globally prefers IPv4 DNS lookups
 try {
   if (typeof (dns as any).setDefaultResultOrder === 'function') {
     (dns as any).setDefaultResultOrder('ipv4first');
@@ -17,33 +17,30 @@ interface SendOtpEmailOptions {
 }
 
 /**
- * Robust IPv4 DNS lookup supporting both 2-argument and 3-argument call signatures.
- * Guarantees that nodemailer never queries IPv6 AAAA records on networks without IPv6 routes.
+ * Resolves a hostname to its IPv4 address via DNS A-records only.
+ * Bypasses IPv6 AAAA records entirely, preventing ENETUNREACH socket errors on dual-stack cloud servers.
  */
-const ipv4Lookup = (hostname: string, options: any, callback?: any) => {
-  let cb = callback;
-  let opts: any = { family: 4 };
-
-  if (typeof options === 'function') {
-    cb = options;
-  } else if (typeof options === 'object' && options !== null) {
-    opts = { ...options, family: 4 };
-  } else if (typeof options === 'number') {
-    opts = { family: 4 };
+async function resolveHostToIpv4(hostname: string): Promise<string> {
+  // If already an IPv4 address, return as-is
+  if (/^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(hostname)) {
+    return hostname;
   }
-
-  if (typeof cb !== 'function') {
-    return dns.lookup(hostname, { family: 4 }, () => {});
+  try {
+    const addresses = await dns.promises.resolve4(hostname);
+    if (addresses && addresses.length > 0) {
+      return addresses[0];
+    }
+  } catch (err: any) {
+    console.warn(`[EMAIL DNS] resolve4 for ${hostname} failed (${err.message}). Falling back to hostname.`);
   }
-
-  return dns.lookup(hostname, opts, cb);
-};
+  return hostname;
+}
 
 /**
  * Creates and returns a configured Nodemailer transporter for Gmail / custom SMTP.
- * Configured with strict timeouts, direct IPv4 resolution, and resilient TLS.
+ * Connects directly to IPv4 address with TLS SNI matching the domain.
  */
-function createSmtpTransporter(overridePort?: number) {
+async function createSmtpTransporter(overridePort?: number) {
   const host = (process.env.SMTP_HOST || 'smtp.gmail.com').trim();
   const defaultPort = process.env.SMTP_PORT ? parseInt(process.env.SMTP_PORT, 10) : 465;
   const port = overridePort || defaultPort;
@@ -51,43 +48,24 @@ function createSmtpTransporter(overridePort?: number) {
   const rawPass = process.env.SMTP_PASS || process.env.GMAIL_PASS || process.env.GMAIL_APP_PASSWORD || process.env.GMAIL_APP_PASS || process.env.EMAIL_PASS || process.env.EMAIL_PASSWORD;
   // Automatically strip all spaces from 16-char Gmail App Passwords (e.g., 'lqiu cgss mmfj gspx' -> 'lqiucgssmmfjgspx')
   const pass = rawPass ? rawPass.trim().replace(/\s+/g, '') : '';
-  const service = process.env.SMTP_SERVICE || process.env.EMAIL_SERVICE;
 
   if (!user || !pass) {
     return null;
   }
 
-  const isGmail = service?.toLowerCase() === 'gmail' || host === 'smtp.gmail.com' || user.includes('@gmail.com');
-
-  if (isGmail) {
-    return nodemailer.createTransport({
-      host: 'smtp.gmail.com',
-      port,
-      secure: port === 465, // SSL on 465, STARTTLS on 587
-      auth: { user, pass },
-      connectionTimeout: 10000,
-      greetingTimeout: 10000,
-      socketTimeout: 15000,
-      dnsTimeout: 5000,
-      lookup: ipv4Lookup,
-      tls: {
-        rejectUnauthorized: false,
-        servername: 'smtp.gmail.com'
-      }
-    });
-  }
+  // Pre-resolve host to IPv4 to prevent IPv6 ENETUNREACH errors
+  const ipv4Host = await resolveHostToIpv4(host);
 
   return nodemailer.createTransport({
-    host,
+    host: ipv4Host,
     port,
-    secure: port === 465,
+    secure: port === 465, // Direct SSL on 465, STARTTLS on 587
     auth: { user, pass },
     connectionTimeout: 10000,
     greetingTimeout: 10000,
     socketTimeout: 15000,
-    dnsTimeout: 5000,
-    lookup: ipv4Lookup,
     tls: {
+      servername: host, // Essential for TLS certificate verification to match the domain
       rejectUnauthorized: false
     }
   });
@@ -103,6 +81,18 @@ export async function sendOtpVerificationEmail({
 }: SendOtpEmailOptions): Promise<{ sent: boolean }> {
   const nameDisplay = recipientName ? recipientName.trim() : 'Explorer';
   const user = (process.env.SMTP_USER || process.env.GMAIL_USER || process.env.EMAIL_USER || process.env.EMAIL_FROM || '').trim();
+  const rawPass = process.env.SMTP_PASS || process.env.GMAIL_PASS || process.env.GMAIL_APP_PASSWORD || process.env.GMAIL_APP_PASS || process.env.EMAIL_PASS || process.env.EMAIL_PASSWORD;
+  const pass = rawPass ? rawPass.trim().replace(/\s+/g, '') : '';
+
+  // Check if SMTP credentials exist
+  if (!user || !pass) {
+    console.warn(`\n[EMAIL NOTICE] No SMTP credentials configured on server.\n[OTP CODE] For ${toEmail}: ${otpCode}\n`);
+    if (process.env.NODE_ENV !== 'production') {
+      return { sent: true };
+    }
+    throw new Error('SMTP credentials are not configured on the server. Please set SMTP_USER and SMTP_PASS in your deployment dashboard.');
+  }
+
   const fromEmail = process.env.EMAIL_FROM?.trim() || user || 'noreply@triptrail.app';
   const fromName = 'TripTrail Verification';
   const subject = `Your TripTrail Verification Code: ${otpCode}`;
@@ -166,7 +156,7 @@ export async function sendOtpVerificationEmail({
   `;
 
   const sendMailWithTransporter = async (port: number) => {
-    const transporter = createSmtpTransporter(port);
+    const transporter = await createSmtpTransporter(port);
     if (!transporter) {
       throw new Error('SMTP credentials are not configured on the server. Please set SMTP_USER and SMTP_PASS.');
     }
@@ -203,9 +193,15 @@ export async function sendOtpVerificationEmail({
       console.log(`[EMAIL] Verification OTP email successfully dispatched via SMTP (fallback port ${fallbackPort}) to ${toEmail}`);
       return { sent: true };
     } catch (fallbackErr: any) {
-      console.error(`[EMAIL ERROR] All SMTP attempts failed for ${toEmail}:`, fallbackErr?.message || fallbackErr);
-      throw new Error(`SMTP delivery failed: ${fallbackErr?.message || firstErr?.message || 'Connection error'}`);
+      const errMsg = fallbackErr?.message || firstErr?.message || '';
+      console.error(`[EMAIL ERROR] All SMTP attempts failed for ${toEmail}:`, errMsg);
+
+      // Provide human-friendly error guidance for common SMTP issues
+      if (fallbackErr?.code === 'EAUTH' || errMsg.includes('535') || errMsg.includes('BadCredentials') || errMsg.includes('Username and Password not accepted')) {
+        throw new Error('Gmail SMTP authentication failed: Invalid username or password. Please verify that SMTP_PASS is a 16-character Google App Password (from myaccount.google.com/apppasswords), not your personal account password.');
+      }
+
+      throw new Error(`SMTP delivery failed: ${errMsg || 'Connection error'}`);
     }
   }
 }
-

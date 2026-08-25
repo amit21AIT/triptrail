@@ -163,18 +163,27 @@ export const Navbar: React.FC<NavbarProps> = ({
           {theme === 'dark' ? <Sun size={18} color="#f59e0b" /> : <Moon size={18} color="#6366f1" />}
         </button>
 
-        {/* Buy Me a Coffee Support Button (Visible on desktop / large viewports) */}
-        <a
-          href="https://buymeacoffee.com/singhamit18"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="nav-buymeacoffee-btn"
-          title="☕ Support TripTrail on Buy Me a Coffee — Help keep this DIY Trip Studio 100% free & open for all explorers!"
-          aria-label="Support TripTrail on Buy Me a Coffee"
-        >
-          <span className="nav-buymeacoffee-icon">☕</span>
-          <span className="nav-buymeacoffee-text">Buy Coffee</span>
-        </a>
+        {/* Buy Me a Coffee Support Icon Button with Yellow Highlight Border & Hover Tooltip */}
+        <div className="nav-buymeacoffee-wrapper">
+          <a
+            href="https://buymeacoffee.com/singhamit18"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="nav-buymeacoffee-icon-btn"
+            aria-label="Buy me a coffee"
+          >
+            <span className="nav-buymeacoffee-emoji">☕</span>
+          </a>
+
+          {/* Hover / Focus Tooltip Popup */}
+          <div className="nav-buymeacoffee-popup" role="tooltip">
+            <div className="nav-buymeacoffee-popup-arrow" />
+            <div className="nav-buymeacoffee-popup-content">
+              <div className="nav-buymeacoffee-popup-title">☕ Buy me a coffee</div>
+              <div className="nav-buymeacoffee-popup-link">buymeacoffee.com/singhamit18 ↗</div>
+            </div>
+          </div>
+        </div>
 
         {/* User Profile Avatar or Sign In CTA */}
         {currentUser ? (
