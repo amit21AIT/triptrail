@@ -1,23 +1,50 @@
 import dns from 'dns';
 import nodemailer from 'nodemailer';
 
+// Ensure Node globally prefers IPv4 DNS lookups to avoid ENETUNREACH on IPv6-disabled networks
+try {
+  if (typeof (dns as any).setDefaultResultOrder === 'function') {
+    (dns as any).setDefaultResultOrder('ipv4first');
+  }
+} catch {
+  // Safe on older engines
+}
+
 interface SendOtpEmailOptions {
   toEmail: string;
   otpCode: string;
   recipientName?: string;
 }
 
-// Force IPv4 lookup to eliminate ENETUNREACH errors caused by IPv6 routing issues
-const ipv4Lookup = (hostname: string, options: any, callback: any) => {
-  return dns.lookup(hostname, { family: 4 }, callback);
+/**
+ * Robust IPv4 DNS lookup supporting both 2-argument and 3-argument call signatures.
+ * Guarantees that nodemailer never queries IPv6 AAAA records on networks without IPv6 routes.
+ */
+const ipv4Lookup = (hostname: string, options: any, callback?: any) => {
+  let cb = callback;
+  let opts: any = { family: 4 };
+
+  if (typeof options === 'function') {
+    cb = options;
+  } else if (typeof options === 'object' && options !== null) {
+    opts = { ...options, family: 4 };
+  } else if (typeof options === 'number') {
+    opts = { family: 4 };
+  }
+
+  if (typeof cb !== 'function') {
+    return dns.lookup(hostname, { family: 4 }, () => {});
+  }
+
+  return dns.lookup(hostname, opts, cb);
 };
 
 /**
- * Creates and returns a configured Nodemailer transporter for Gmail / SMTP.
- * Configured with strict timeouts and IPv4 forcing to prevent hanging.
+ * Creates and returns a configured Nodemailer transporter for Gmail / custom SMTP.
+ * Configured with strict timeouts, direct IPv4 resolution, and resilient TLS.
  */
 function createSmtpTransporter(overridePort?: number) {
-  const host = process.env.SMTP_HOST || 'smtp.gmail.com';
+  const host = (process.env.SMTP_HOST || 'smtp.gmail.com').trim();
   const defaultPort = process.env.SMTP_PORT ? parseInt(process.env.SMTP_PORT, 10) : 465;
   const port = overridePort || defaultPort;
   const user = (process.env.SMTP_USER || process.env.GMAIL_USER || process.env.EMAIL_USER || '').trim();
@@ -38,13 +65,14 @@ function createSmtpTransporter(overridePort?: number) {
       port,
       secure: port === 465, // SSL on 465, STARTTLS on 587
       auth: { user, pass },
-      connectionTimeout: 8000,
-      greetingTimeout: 8000,
-      socketTimeout: 12000,
+      connectionTimeout: 10000,
+      greetingTimeout: 10000,
+      socketTimeout: 15000,
       dnsTimeout: 5000,
       lookup: ipv4Lookup,
       tls: {
-        rejectUnauthorized: false
+        rejectUnauthorized: false,
+        servername: 'smtp.gmail.com'
       }
     });
   }
@@ -54,11 +82,14 @@ function createSmtpTransporter(overridePort?: number) {
     port,
     secure: port === 465,
     auth: { user, pass },
-    connectionTimeout: 8000,
-    greetingTimeout: 8000,
-    socketTimeout: 12000,
+    connectionTimeout: 10000,
+    greetingTimeout: 10000,
+    socketTimeout: 15000,
     dnsTimeout: 5000,
-    lookup: ipv4Lookup
+    lookup: ipv4Lookup,
+    tls: {
+      rejectUnauthorized: false
+    }
   });
 }
 
@@ -137,7 +168,7 @@ export async function sendOtpVerificationEmail({
   const sendMailWithTransporter = async (port: number) => {
     const transporter = createSmtpTransporter(port);
     if (!transporter) {
-      throw new Error('SMTP is not configured on the server.');
+      throw new Error('SMTP credentials are not configured on the server. Please set SMTP_USER and SMTP_PASS.');
     }
 
     const sendPromise = transporter.sendMail({
@@ -151,7 +182,7 @@ export async function sendOtpVerificationEmail({
     const timeoutPromise = new Promise<never>((_, reject) => {
       setTimeout(() => {
         reject(new Error(`SMTP connection timed out on port ${port}`));
-      }, 9000);
+      }, 12000);
     });
 
     return Promise.race([sendPromise, timeoutPromise]);
@@ -161,7 +192,7 @@ export async function sendOtpVerificationEmail({
 
   try {
     await sendMailWithTransporter(initialPort);
-    console.log(`[EMAIL] Verification OTP email successfully dispatched via Gmail SMTP (port ${initialPort}) to ${toEmail}`);
+    console.log(`[EMAIL] Verification OTP email successfully dispatched via SMTP (port ${initialPort}) to ${toEmail}`);
     return { sent: true };
   } catch (firstErr: any) {
     console.warn(`[EMAIL WARNING] SMTP delivery on port ${initialPort} failed (${firstErr?.message}). Retrying on alternate port...`);
@@ -169,7 +200,7 @@ export async function sendOtpVerificationEmail({
     const fallbackPort = initialPort === 465 ? 587 : 465;
     try {
       await sendMailWithTransporter(fallbackPort);
-      console.log(`[EMAIL] Verification OTP email successfully dispatched via Gmail SMTP (fallback port ${fallbackPort}) to ${toEmail}`);
+      console.log(`[EMAIL] Verification OTP email successfully dispatched via SMTP (fallback port ${fallbackPort}) to ${toEmail}`);
       return { sent: true };
     } catch (fallbackErr: any) {
       console.error(`[EMAIL ERROR] All SMTP attempts failed for ${toEmail}:`, fallbackErr?.message || fallbackErr);

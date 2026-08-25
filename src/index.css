@@ -315,26 +315,27 @@ h6 {
   transform: scale(1.05);
 }
 
-/* Buy Me a Coffee Navbar Button */
+/* Buy Me a Coffee Navbar Button (Outline Themed) */
 .nav-buymeacoffee-btn {
   display: none;
   align-items: center;
-  gap: 0.45rem;
+  justify-content: center;
+  gap: 0.5rem;
   height: 38px;
   min-height: 38px;
   max-height: 38px;
   box-sizing: border-box;
-  padding: 0 0.95rem 0 0.65rem;
+  padding: 0 0.85rem 0 0.55rem;
+  background: var(--bg-surface-elevated);
+  border: 1px solid var(--border-subtle);
   border-radius: var(--radius-full);
-  background: linear-gradient(135deg, #ffdd00 0%, #fbb034 100%);
-  color: #111827;
-  font-size: 0.82rem;
-  font-weight: 800;
+  color: var(--text-primary);
+  font-size: 0.85rem;
+  font-weight: 700;
+  font-family: var(--font-body);
   text-decoration: none;
-  border: 1px solid rgba(255, 255, 255, 0.45);
-  box-shadow: 0 2px 8px rgba(251, 176, 52, 0.32);
-  transition: all var(--transition-fast);
   cursor: pointer;
+  transition: all var(--transition-fast);
   white-space: nowrap;
   flex-shrink: 0;
 }
@@ -346,32 +347,28 @@ h6 {
 }
 
 .nav-buymeacoffee-btn:hover {
-  background: linear-gradient(135deg, #ffe433 0%, #fca311 100%);
-  transform: translateY(-1px) scale(1.03);
-  box-shadow: 0 4px 16px rgba(251, 176, 52, 0.6);
-  color: #000000;
+  background: var(--bg-surface-hover);
+  border-color: #f59e0b;
+  color: #fbbf24;
+  transform: translateY(-1px);
+  box-shadow: 0 2px 10px rgba(245, 158, 11, 0.2);
 }
 
 .nav-buymeacoffee-icon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.9);
-  font-size: 0.92rem;
+  font-size: 1.05rem;
   line-height: 1;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
   transition: transform var(--transition-fast);
 }
 
 .nav-buymeacoffee-btn:hover .nav-buymeacoffee-icon {
-  transform: rotate(-10deg) scale(1.1);
+  transform: rotate(-12deg) scale(1.15);
 }
 
 .nav-buymeacoffee-text {
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: -0.01em;
 }
 
