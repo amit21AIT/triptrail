@@ -5,7 +5,6 @@ import { useTheme } from '../context/ThemeContext';
 import { Navbar } from '../components/Navbar';
 import { ItineraryView } from '../components/ItineraryView';
 import { ShareCreatorBanner } from '../components/common/ShareCreatorBanner';
-import { ShareModal } from '../components/ShareModal';
 import { UserProfileModal } from '../components/UserProfileModal';
 import { findTripForSharing, fetchTripForSharing, canViewItinerary } from '../services/shareService';
 import { useTrip } from '../context/TripContext';
@@ -17,10 +16,9 @@ export const SharedItineraryPage: React.FC = () => {
   const { tripId } = useParams<{ tripId: string }>();
   const navigate = useNavigate();
   const { currentUser, signOut, updateProfile } = useAuth();
-  const { saveTrip, userTrips } = useTrip();
+  const { userTrips } = useTrip();
   const { theme, toggleTheme } = useTheme();
 
-  const [isShareModalOpen, setIsShareModalOpen] = useState(false);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -155,11 +153,6 @@ export const SharedItineraryPage: React.FC = () => {
     );
   }
 
-  const handleUpdateTrip = (updated: Trip) => {
-    setActiveTrip(updated);
-    saveTrip(updated);
-  };
-
   const handlePrint = () => {
     window.print();
   };
@@ -194,7 +187,6 @@ export const SharedItineraryPage: React.FC = () => {
               }
             }}
             onNavigateHome={() => navigate('/')}
-            onOpenShareModal={() => setIsShareModalOpen(true)}
           />
 
           {/* Full Lookbook Magazine View */}
@@ -205,22 +197,9 @@ export const SharedItineraryPage: React.FC = () => {
             onViewMemories={() => navigate(`/share/memories/${activeTrip.memoriesShareSlug || activeTrip.shareSlug || activeTrip.id}`)}
             onNavigateLanding={() => navigate('/')}
             onPrint={handlePrint}
-            onOpenShareModal={() => setIsShareModalOpen(true)}
           />
         </div>
       </main>
-
-      {/* Share & Privacy Studio Modal */}
-      {isShareModalOpen && (
-        <ShareModal
-          isOpen={isShareModalOpen}
-          trip={activeTrip}
-          shareType="itinerary"
-          onClose={() => setIsShareModalOpen(false)}
-          onUpdateTrip={handleUpdateTrip}
-          onExportPDF={handlePrint}
-        />
-      )}
 
       {/* Profile Modal */}
       {isProfileModalOpen && currentUser && (

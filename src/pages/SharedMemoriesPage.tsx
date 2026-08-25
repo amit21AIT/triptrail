@@ -5,7 +5,6 @@ import { useTheme } from '../context/ThemeContext';
 import { Navbar } from '../components/Navbar';
 import { ScrapbookView } from '../components/ScrapbookView';
 import { ShareCreatorBanner } from '../components/common/ShareCreatorBanner';
-import { ShareModal } from '../components/ShareModal';
 import { UserProfileModal } from '../components/UserProfileModal';
 import { findTripForSharing, fetchTripForSharing, canViewMemories } from '../services/shareService';
 import { useTrip } from '../context/TripContext';
@@ -17,10 +16,9 @@ export const SharedMemoriesPage: React.FC = () => {
   const { tripId } = useParams<{ tripId: string }>();
   const navigate = useNavigate();
   const { currentUser, signOut, updateProfile } = useAuth();
-  const { saveTrip, userTrips } = useTrip();
+  const { userTrips } = useTrip();
   const { theme, toggleTheme } = useTheme();
 
-  const [isShareModalOpen, setIsShareModalOpen] = useState(false);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -155,15 +153,6 @@ export const SharedMemoriesPage: React.FC = () => {
     );
   }
 
-  const handleUpdateTrip = (updated: Trip) => {
-    setActiveTrip(updated);
-    saveTrip(updated);
-  };
-
-  const handlePrint = () => {
-    window.print();
-  };
-
   return (
     <div className="app-layout">
       <Navbar
@@ -192,7 +181,6 @@ export const SharedMemoriesPage: React.FC = () => {
               }
             }}
             onNavigateHome={() => navigate('/')}
-            onOpenShareModal={() => setIsShareModalOpen(true)}
           />
 
           {/* 3D Animated Physical Travel Scrapbook */}
@@ -201,18 +189,6 @@ export const SharedMemoriesPage: React.FC = () => {
           />
         </div>
       </main>
-
-      {/* Share & Privacy Studio Modal */}
-      {isShareModalOpen && (
-        <ShareModal
-          isOpen={isShareModalOpen}
-          trip={activeTrip}
-          shareType="memories"
-          onClose={() => setIsShareModalOpen(false)}
-          onUpdateTrip={handleUpdateTrip}
-          onExportPDF={handlePrint}
-        />
-      )}
 
       {/* Profile Modal */}
       {isProfileModalOpen && currentUser && (

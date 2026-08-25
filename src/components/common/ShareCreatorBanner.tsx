@@ -5,7 +5,6 @@ import {
   BookOpen,
   Camera,
   ArrowLeft,
-  Share2,
   CheckCircle2
 } from 'lucide-react';
 import type { Trip } from '../../types/trip';
@@ -20,15 +19,13 @@ interface ShareCreatorBannerProps {
   currentMode: 'itinerary' | 'memories';
   onSwitchMode: (mode: 'itinerary' | 'memories') => void;
   onNavigateHome: () => void;
-  onOpenShareModal: () => void;
 }
 
 export const ShareCreatorBanner: React.FC<ShareCreatorBannerProps> = ({
   trip,
   currentMode,
   onSwitchMode,
-  onNavigateHome,
-  onOpenShareModal
+  onNavigateHome
 }) => {
   const { currentUser } = useAuth();
   const toast = useToast();
@@ -114,43 +111,30 @@ export const ShareCreatorBanner: React.FC<ShareCreatorBannerProps> = ({
           <span>My Trips Studio</span>
         </button>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap' }}>
-          {/* Mode Switcher Tabs between Itinerary and Memories only if BOTH are public */}
-          {canSwitchBetweenBoth && (
-            <div className="share-view-switcher">
-              <button
-                type="button"
-                className={`share-view-btn ${currentMode === 'itinerary' ? 'active' : ''}`}
-                onClick={() => onSwitchMode('itinerary')}
-                title="View Itinerary Magazine"
-              >
-                <BookOpen size={14} />
-                <span>Itinerary Magazine</span>
-              </button>
+        {/* Mode Switcher Tabs between Itinerary and Memories only if BOTH are public */}
+        {canSwitchBetweenBoth && (
+          <div className="share-view-switcher">
+            <button
+              type="button"
+              className={`share-view-btn ${currentMode === 'itinerary' ? 'active' : ''}`}
+              onClick={() => onSwitchMode('itinerary')}
+              title="View Itinerary Magazine"
+            >
+              <BookOpen size={14} />
+              <span>Itinerary Magazine</span>
+            </button>
 
-              <button
-                type="button"
-                className={`share-view-btn ${currentMode === 'memories' ? 'active' : ''}`}
-                onClick={() => onSwitchMode('memories')}
-                title="View Trip Memories & Polaroids"
-              >
-                <Camera size={14} />
-                <span>Trip Memories</span>
-              </button>
-            </div>
-          )}
-
-          {/* Share & Privacy Button */}
-          <button
-            type="button"
-            className="btn btn-sm btn-secondary"
-            onClick={onOpenShareModal}
-            title="Share & Privacy Settings"
-          >
-            <Share2 size={14} />
-            <span>Share & Privacy</span>
-          </button>
-        </div>
+            <button
+              type="button"
+              className={`share-view-btn ${currentMode === 'memories' ? 'active' : ''}`}
+              onClick={() => onSwitchMode('memories')}
+              title="View Trip Memories & Polaroids"
+            >
+              <Camera size={14} />
+              <span>Trip Memories</span>
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Main Creator Showcase Header Card */}

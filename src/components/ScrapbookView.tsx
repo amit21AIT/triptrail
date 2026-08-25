@@ -420,17 +420,17 @@ export const ScrapbookView: React.FC<ScrapbookViewProps> = ({
                 <div className="cover-content-box">
                   {/* Vintage Top Badges */}
                   <div style={{ display: 'flex', gap: '0.65rem', flexWrap: 'wrap', justifyContent: 'center', marginBottom: '1.25rem' }}>
-                    <span className="stamp-badge stamp-badge-gold">
+                    <span className="stamp-badge stamp-badge-sunset">
                       ★ OFFICIAL TRAVEL SCRAPBOOK ★
                     </span>
-                    <span className="stamp-badge stamp-badge-teal">
+                    <span className="stamp-badge stamp-badge-coral">
                       AIR MAIL • EXPEDITION
                     </span>
                   </div>
 
                   {/* Subtitle & Destination */}
                   <div style={{ margin: '0.75rem 0' }}>
-                    <span style={{ fontSize: '0.85rem', letterSpacing: '0.24em', textTransform: 'uppercase', color: '#fde68a', fontWeight: 800 }}>
+                    <span style={{ fontSize: '0.85rem', letterSpacing: '0.24em', textTransform: 'uppercase', color: '#ffc5b3', fontWeight: 800 }}>
                       {trip.daysCount} DAYS OF CANDID MOMENTS
                     </span>
                     <h1 className="cover-destination-title">
@@ -449,15 +449,15 @@ export const ScrapbookView: React.FC<ScrapbookViewProps> = ({
                       <img
                         src={trip.creatorAvatar}
                         alt={trip.creatorName || 'Traveler'}
-                        style={{ width: '42px', height: '42px', borderRadius: '50%', border: '2px solid #f6c86e', objectFit: 'cover' }}
+                        style={{ width: '42px', height: '42px', borderRadius: '50%', border: '2px solid #ff6b4a', objectFit: 'cover' }}
                       />
                     ) : (
-                      <div style={{ width: '42px', height: '42px', borderRadius: '50%', background: '#f6c86e', color: '#0f172a', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900, fontSize: '1.15rem' }}>
+                      <div style={{ width: '42px', height: '42px', borderRadius: '50%', background: 'linear-gradient(135deg, #ff7347 0%, #ea580c 100%)', color: '#ffffff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900, fontSize: '1.15rem' }}>
                         {(trip.creatorName || 'T')[0]}
                       </div>
                     )}
                     <div style={{ textAlign: 'left' }}>
-                      <div style={{ fontSize: '0.7rem', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.08em', fontWeight: 700 }}>Curated & Documented By</div>
+                      <div style={{ fontSize: '0.7rem', color: '#ffb299', textTransform: 'uppercase', letterSpacing: '0.08em', fontWeight: 700 }}>Curated & Documented By</div>
                       <div style={{ fontSize: '1.05rem', fontWeight: 900, color: '#ffffff' }}>{trip.creatorName || 'Adventurer'}</div>
                     </div>
                   </div>
@@ -506,7 +506,7 @@ export const ScrapbookView: React.FC<ScrapbookViewProps> = ({
 
                   {/* Top Header */}
                   <div className="page-header-row">
-                    <span className="stamp-badge stamp-badge-rose">
+                    <span className="stamp-badge stamp-badge-sunset">
                       ✈️ DAY {dayNumber < 10 ? `0${dayNumber}` : dayNumber} • EXPEDITION
                     </span>
                     <span className="page-destination-tag">
@@ -564,10 +564,10 @@ export const ScrapbookView: React.FC<ScrapbookViewProps> = ({
                   <div className="page-spine-shadow-right" />
 
                   <div className="page-header-row" style={{ justifyContent: 'space-between' }}>
-                    <span className="stamp-badge stamp-badge-gold">
+                    <span className="stamp-badge stamp-badge-sunset">
                       ★ SOUVENIR POLAROIDS
                     </span>
-                    <span className="stamp-badge stamp-badge-teal">
+                    <span className="stamp-badge stamp-badge-coral">
                       📍 {trip.destination.toUpperCase()}
                     </span>
                   </div>
@@ -576,7 +576,7 @@ export const ScrapbookView: React.FC<ScrapbookViewProps> = ({
                   <div className="page-photos-container">
                     {rightPhotos.length === 0 && leftPhotos.length === 0 ? (
                       <div className="page-empty-seal-box">
-                        <ImageIcon size={40} color="#f59e0b" style={{ margin: '0 auto 0.5rem', opacity: 0.8 }} />
+                        <ImageIcon size={40} color="#ff6b4a" style={{ margin: '0 auto 0.5rem', opacity: 0.9 }} />
                         <h4 style={{ fontSize: '1.15rem', color: '#0f172a', margin: '0 0 0.2rem 0', fontWeight: 800 }}>
                           Day {dayNumber} Snapshots
                         </h4>
@@ -590,7 +590,7 @@ export const ScrapbookView: React.FC<ScrapbookViewProps> = ({
                         <h4 style={{ fontSize: '1.25rem', color: '#0f172a', margin: '0 0 0.2rem 0', fontWeight: 900 }}>
                           {trip.destination}
                         </h4>
-                        <p style={{ fontSize: '0.88rem', color: '#d97706', margin: 0, fontStyle: 'italic', fontFamily: 'var(--scrapbook-font-hand)' }}>
+                        <p style={{ fontSize: '0.88rem', color: '#ea580c', margin: 0, fontStyle: 'italic', fontFamily: 'var(--scrapbook-font-hand)' }}>
                           Unforgettable memory from Day {dayNumber}
                         </p>
                       </div>
@@ -626,7 +626,7 @@ export const ScrapbookView: React.FC<ScrapbookViewProps> = ({
                   <h2 style={{ fontSize: '2.4rem', fontWeight: 900, color: '#ffffff', textTransform: 'uppercase', letterSpacing: '0.05em', margin: '0 0 0.5rem' }}>
                     Journey Complete
                   </h2>
-                  <p style={{ color: '#fde68a', fontFamily: 'var(--scrapbook-font-hand)', fontSize: '1.45rem', margin: '0 0 2.2rem' }}>
+                  <p style={{ color: '#ffb299', fontFamily: 'var(--scrapbook-font-hand)', fontSize: '1.45rem', margin: '0 0 2.2rem' }}>
                     {trip.daysCount} Days across {trip.destination} • Documented with candid polaroids
                   </p>
 
