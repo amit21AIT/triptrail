@@ -137,6 +137,22 @@ h6 {
   letter-spacing: -0.02em;
 }
 
+/* Smooth Page & View Transitions */
+.main-content {
+  animation: mainContentFadeIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes mainContentFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 /* Minimalist Travel Vector Line Art / Graffiti Background */
 .hero-graffiti-wrapper {
   position: absolute;

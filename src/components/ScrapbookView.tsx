@@ -438,6 +438,38 @@ export const ScrapbookView: React.FC<ScrapbookViewProps> = ({
                 <div className="brass-corner brass-br" />
               </div>
 
+              {/* Photorealistic Dangle Travel Charms (Brass Compass & Golden Airplane) */}
+              <div className="cover-charm-dangle" title="Travel Charm Keepsake">
+                <div className="charm-brass-eyelet" />
+                <div className="charm-leather-cord" />
+                <div className="charm-split-ring" />
+                <div className="charm-items-cluster">
+                  {/* Vintage Compass */}
+                  <div className="brass-compass-charm">
+                    <div className="compass-glass-shine" />
+                    <div className="brass-compass-inner">
+                      <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                        <polygon points="12,2 14,10 12,8 10,10" fill="#dc2626" />
+                        <polygon points="12,22 14,14 12,16 10,14" fill="#475569" />
+                        <polygon points="2,12 10,10 8,12 10,14" fill="#b45309" />
+                        <polygon points="22,12 14,10 16,12 14,14" fill="#b45309" />
+                        <circle cx="12" cy="12" r="2" fill="#d97706" />
+                        <text x="12" y="7" textAnchor="middle" fontSize="4.5" fontWeight="900" fill="#dc2626" fontFamily="sans-serif">N</text>
+                      </svg>
+                    </div>
+                  </div>
+
+                  {/* Golden Airplane Charm */}
+                  <div className="brass-airplane-charm">
+                    <div className="mini-airplane-metal">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="#78350f">
+                        <path d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z" />
+                      </svg>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
               <div className="cover-gold-border">
                 <div className="cover-content-box">
                   {/* Vintage Top Badges */}
@@ -640,6 +672,35 @@ export const ScrapbookView: React.FC<ScrapbookViewProps> = ({
                 <div className="brass-corner brass-tr" />
                 <div className="brass-corner brass-bl" />
                 <div className="brass-corner brass-br" />
+              </div>
+
+              {/* Photorealistic Back Cover Travel Charm (Antique Skeleton Key & Explorer Medallion) */}
+              <div className="cover-charm-dangle back-cover-charm" title="Explorer's Key to the World">
+                <div className="charm-brass-eyelet" />
+                <div className="charm-leather-cord" />
+                <div className="charm-split-ring" />
+                <div className="charm-items-cluster">
+                  {/* Antique Skeleton Key */}
+                  <div className="brass-key-charm">
+                    <div className="key-handle-ring">
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="#92400e">
+                        <polygon points="12,2 15,9 22,9 17,14 19,21 12,17 5,21 7,14 2,9 9,9" />
+                      </svg>
+                    </div>
+                    <div className="key-stem-shaft">
+                      <div className="key-teeth-bit" />
+                    </div>
+                  </div>
+
+                  {/* Stamped Explorer Medallion */}
+                  <div className="globe-medallion-charm">
+                    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#78350f" strokeWidth="1.6">
+                      <circle cx="12" cy="12" r="10" />
+                      <line x1="2" y1="12" x2="22" y2="12" />
+                      <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+                    </svg>
+                  </div>
+                </div>
               </div>
 
               <div className="cover-gold-border">
