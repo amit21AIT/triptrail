@@ -15,7 +15,15 @@ import { NotFoundPage } from '../pages/NotFoundPage';
 
 const SmartShareRedirect: React.FC = () => {
   const { tripId } = useParams<{ tripId: string }>();
-  return <Navigate to={`/share/itinerary/${tripId}`} replace />;
+  if (!tripId) return <Navigate to="/" replace />;
+  const clean = decodeURIComponent(tripId).trim();
+  if (clean.startsWith('mem_')) {
+    return <Navigate to={`/share/memories/${encodeURIComponent(clean)}`} replace />;
+  }
+  if (clean.startsWith('at_')) {
+    return <Navigate to={`/share/atlas/${encodeURIComponent(clean)}`} replace />;
+  }
+  return <Navigate to={`/share/itinerary/${encodeURIComponent(clean)}`} replace />;
 };
 
 export const AppRoutes: React.FC = () => {

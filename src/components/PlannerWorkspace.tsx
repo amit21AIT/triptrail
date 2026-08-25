@@ -21,7 +21,9 @@ import {
   GripVertical,
   Receipt,
   Map as MapIcon,
-  List as ListIcon
+  List as ListIcon,
+  Check,
+  X
 } from 'lucide-react';
 import {
   type Trip,
@@ -354,6 +356,31 @@ export const PlannerWorkspace: React.FC<PlannerWorkspaceProps> = ({
     onViewMemories();
   };
 
+  const [isEditingTitle, setIsEditingTitle] = useState(false);
+  const [editedTitle, setEditedTitle] = useState(trip.title);
+
+  useEffect(() => {
+    setEditedTitle(trip.title);
+  }, [trip.title]);
+
+  const handleSaveTitle = () => {
+    const trimmed = editedTitle.trim();
+    if (trimmed && trimmed !== trip.title) {
+      onUpdateTrip({
+        ...trip,
+        title: trimmed,
+        updatedAt: new Date().toISOString()
+      });
+      toast.success('Trip title updated!', 'Saved');
+    }
+    setIsEditingTitle(false);
+  };
+
+  const handleCancelTitleEdit = () => {
+    setEditedTitle(trip.title);
+    setIsEditingTitle(false);
+  };
+
   return (
     <div
       className={`workspace-layout ${isResizing ? 'resizing' : ''} mobile-view-${mobileViewMode}`}
@@ -361,9 +388,9 @@ export const PlannerWorkspace: React.FC<PlannerWorkspaceProps> = ({
     >
       {/* Left Pane: Interactive Day Timeline */}
       <div className="planner-pane">
-        {/* Status & All Trips Unified Banner (All Trips button in same line as Trip status) */}
+        {/* Status & All Trips Unified Banner (All Trips button in same line as Trip title & status) */}
         <div className="status-toggle-banner">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '1.1rem', flexWrap: 'wrap', flex: 1, minWidth: 0 }}>
             {/* Highlighted Orange All Trips Button */}
             <button
               className="btn btn-sm btn-primary all-trips-btn"
@@ -374,6 +401,59 @@ export const PlannerWorkspace: React.FC<PlannerWorkspaceProps> = ({
               <ArrowLeft size={16} />
               <span className="all-trips-btn-text">All Trips</span>
             </button>
+
+            {/* Editable Trip Title with Small Edit Button in front */}
+            {isEditingTitle ? (
+              <div className="planner-trip-title-edit-form">
+                <input
+                  type="text"
+                  className="input-field planner-title-input"
+                  value={editedTitle}
+                  onChange={(e) => setEditedTitle(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') handleSaveTitle();
+                    if (e.key === 'Escape') handleCancelTitleEdit();
+                  }}
+                  autoFocus
+                  placeholder="Enter trip title..."
+                />
+                <button
+                  type="button"
+                  className="btn btn-sm btn-primary"
+                  onClick={handleSaveTitle}
+                  title="Save title"
+                >
+                  <Check size={14} />
+                  <span>Save</span>
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-sm btn-secondary"
+                  onClick={handleCancelTitleEdit}
+                  title="Cancel"
+                >
+                  <X size={14} />
+                </button>
+              </div>
+            ) : (
+              <div className="planner-trip-title-display">
+                <button
+                  type="button"
+                  className="planner-title-edit-btn"
+                  onClick={() => {
+                    setEditedTitle(trip.title);
+                    setIsEditingTitle(true);
+                  }}
+                  title="Edit trip title"
+                  aria-label="Edit trip title"
+                >
+                  <Edit3 size={14} />
+                </button>
+                <h2 className="planner-trip-heading" title={trip.title}>
+                  {trip.title}
+                </h2>
+              </div>
+            )}
 
             {/* Trip Status & Action Button */}
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>

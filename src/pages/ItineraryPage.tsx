@@ -101,6 +101,7 @@ export const ItineraryPage: React.FC = () => {
           onViewMemories={() => navigate(`/memories/${activeTrip.id}`)}
           onNavigateLanding={() => navigate('/')}
           onToggleTripStatus={handleToggleTripStatus}
+          onUpdateTrip={handleUpdateTrip}
           onPrint={handlePrint}
           onOpenShareModal={() => setIsShareModalOpen(true)}
         />

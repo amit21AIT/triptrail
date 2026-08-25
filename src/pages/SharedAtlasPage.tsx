@@ -56,7 +56,8 @@ export const SharedAtlasPage: React.FC = () => {
     }
 
     setIsLoading(true);
-    fetchPublicAtlasProfile(username, currentUser).then(data => {
+    const cleanUsername = decodeURIComponent(username).trim();
+    fetchPublicAtlasProfile(cleanUsername, currentUser).then(data => {
       if (isMounted) {
         setProfile(data);
         setIsLoading(false);
@@ -87,9 +88,9 @@ export const SharedAtlasPage: React.FC = () => {
     }
   }, [homeConfig?.file]);
 
-  // Initialize and render static snapshot Leaflet Map matching My Atlas dark theme
+  // Initialize Leaflet Map lifecycle
   useEffect(() => {
-    if (!mapContainerRef.current || !profile) return;
+    if (!mapContainerRef.current) return;
 
     if (!mapInstanceRef.current) {
       const map = L.map(mapContainerRef.current, {
@@ -106,7 +107,26 @@ export const SharedAtlasPage: React.FC = () => {
     }
 
     const map = mapInstanceRef.current;
-    if (!map) return;
+    const resizeObserver = new ResizeObserver(() => {
+      map.invalidateSize();
+    });
+    if (mapContainerRef.current) {
+      resizeObserver.observe(mapContainerRef.current);
+    }
+
+    return () => {
+      resizeObserver.disconnect();
+      if (mapInstanceRef.current) {
+        mapInstanceRef.current.remove();
+        mapInstanceRef.current = null;
+      }
+    };
+  }, [isLoading]);
+
+  // Render static snapshot Leaflet Map matching My Atlas dark theme
+  useEffect(() => {
+    if (!mapContainerRef.current || !profile || !mapInstanceRef.current) return;
+    const map = mapInstanceRef.current;
 
     if (geoLayerRef.current) {
       map.removeLayer(geoLayerRef.current);

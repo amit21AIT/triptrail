@@ -44,10 +44,14 @@ export const ShareAtlasModal: React.FC<ShareAtlasModalProps> = ({
 
   if (!isOpen) return null;
 
-  // Ensure latest state is synced
-  syncAtlasToPublicRegistry(effectiveUserId, currentUser);
+  React.useEffect(() => {
+    if (isOpen) {
+      syncAtlasToPublicRegistry(effectiveUserId, currentUser);
+    }
+  }, [isOpen, effectiveUserId]);
 
   const handleCopyLink = () => {
+    syncAtlasToPublicRegistry(effectiveUserId, currentUser);
     navigator.clipboard.writeText(currentShareUrl);
     setCopiedLink(true);
     toast.success('Atlas scrapbook link copied to clipboard!', 'Link Copied');

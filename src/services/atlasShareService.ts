@@ -373,7 +373,8 @@ export function syncAtlasToPublicRegistry(userId: string, currentUser?: User | n
 export function getPublicAtlasProfile(usernameOrUserId: string, currentUser?: User | null): SharedAtlasProfile | null {
   if (!usernameOrUserId) return null;
 
-  const normalized = usernameOrUserId.toLowerCase().trim().replace(/^@/, '');
+  const decoded = decodeURIComponent(usernameOrUserId).trim();
+  const normalized = decoded.toLowerCase().replace(/^@/, '');
   const activeUser = currentUser || getCurrentUser();
 
   // 1. If looking at own profile while logged in
@@ -394,9 +395,12 @@ export function getPublicAtlasProfile(usernameOrUserId: string, currentUser?: Us
   const profiles = getAllPublicAtlasProfiles();
   const found = profiles.find(p =>
     (p.atlasShareHash && p.atlasShareHash.toLowerCase() === normalized) ||
-    p.username.toLowerCase() === normalized ||
-    p.userId.toLowerCase() === normalized ||
-    p.name.toLowerCase().replace(/[^a-z0-9]/g, '_') === normalized
+    (p.username && p.username.toLowerCase() === normalized) ||
+    (p.userId && p.userId.toLowerCase() === normalized) ||
+    (p.name && p.name.toLowerCase().replace(/[^a-z0-9]/g, '_') === normalized) ||
+    p.atlasShareHash === decoded ||
+    p.username === decoded ||
+    p.userId === decoded
   );
 
   if (found) {
@@ -427,8 +431,8 @@ export function getPublicAtlasProfile(usernameOrUserId: string, currentUser?: Us
   // 4. Check demo user profiles
   const demoFound = INITIAL_DEMO_PROFILES.find(p =>
     (p.atlasShareHash && p.atlasShareHash.toLowerCase() === normalized) ||
-    p.username.toLowerCase() === normalized ||
-    p.userId.toLowerCase() === normalized
+    (p.username && p.username.toLowerCase() === normalized) ||
+    (p.userId && p.userId.toLowerCase() === normalized)
   );
 
   if (demoFound) return demoFound;
@@ -441,14 +445,15 @@ export function getPublicAtlasProfile(usernameOrUserId: string, currentUser?: Us
  */
 export async function fetchPublicAtlasProfile(usernameOrHashOrId: string, currentUser?: User | null): Promise<SharedAtlasProfile | null> {
   if (!usernameOrHashOrId) return null;
+  const cleanId = decodeURIComponent(usernameOrHashOrId).trim();
 
   // 1. Check local cache first
-  const local = getPublicAtlasProfile(usernameOrHashOrId, currentUser);
+  const local = getPublicAtlasProfile(cleanId, currentUser);
   if (local) return local;
 
   // 2. Query backend API public tracker endpoint
   try {
-    const res = await api.getPublicAtlasProfile(usernameOrHashOrId);
+    const res = await api.getPublicAtlasProfile(cleanId);
     if (res.success && res.data?.profile) {
       const p = res.data.profile;
       // Also calculate stats if not present
@@ -472,7 +477,7 @@ export function getAtlasShareUrl(userOrHash?: User | string | null): string {
   if (!userOrHash) return `${origin}/share/atlas/at_elena_voyage`;
 
   if (typeof userOrHash === 'string') {
-    const clean = userOrHash.toLowerCase().trim().replace(/^@/, '');
+    const clean = decodeURIComponent(userOrHash).toLowerCase().trim().replace(/^@/, '');
     if (clean.startsWith('at_')) {
       return `${origin}/share/atlas/${encodeURIComponent(clean)}`;
     }

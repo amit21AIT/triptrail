@@ -100,6 +100,25 @@ export function saveTrip(trip: Trip, userId?: string): void {
       window.dispatchEvent(new Event('roamcanvas_trips_updated'));
     }
 
+    // Keep public community registry in sync if trip is public
+    if (trip.isItineraryPublic || trip.isMemoriesPublic || trip.publishToCommunity) {
+      try {
+        const rawPublic = localStorage.getItem('roamcanvas_shared_community_trips');
+        if (rawPublic) {
+          const publicList: Trip[] = JSON.parse(rawPublic);
+          if (Array.isArray(publicList)) {
+            const pIdx = publicList.findIndex(t => t.id === trip.id);
+            if (pIdx >= 0) {
+              publicList[pIdx] = { ...publicList[pIdx], ...tripWithUser };
+              localStorage.setItem('roamcanvas_shared_community_trips', JSON.stringify(publicList));
+            }
+          }
+        }
+      } catch {
+        // Safe fallback
+      }
+    }
+
     // Asynchronously sync with backend database if authenticated
     if (activeUserId !== 'guest') {
       api.saveTrip(tripWithUser).catch(err => {
@@ -123,6 +142,20 @@ export function deleteTrip(tripId: string, userId?: string): void {
     localStorage.setItem(key, JSON.stringify(filtered));
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new Event('roamcanvas_trips_updated'));
+    }
+
+    // Remove from public community registry if present
+    try {
+      const rawPublic = localStorage.getItem('roamcanvas_shared_community_trips');
+      if (rawPublic) {
+        const publicList: Trip[] = JSON.parse(rawPublic);
+        if (Array.isArray(publicList)) {
+          const filteredPublic = publicList.filter(t => t.id !== tripId);
+          localStorage.setItem('roamcanvas_shared_community_trips', JSON.stringify(filteredPublic));
+        }
+      }
+    } catch {
+      // Safe fallback
     }
 
     // Asynchronously delete from backend database if authenticated

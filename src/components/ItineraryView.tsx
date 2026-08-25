@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Printer,
   Edit3,
@@ -18,7 +18,9 @@ import {
   Camera,
   ArrowLeft,
   Receipt,
-  Share2
+  Share2,
+  Check,
+  X
 } from 'lucide-react';
 import {
   type Trip,
@@ -41,6 +43,7 @@ interface ItineraryViewProps {
   onViewMemories?: () => void;
   onNavigateLanding?: () => void;
   onToggleTripStatus?: (newStatus: 'draft' | 'completed') => void;
+  onUpdateTrip?: (updatedTrip: Trip) => void;
   onPrint: () => void;
   onOpenShareModal?: () => void;
   hideHeaderToolbar?: boolean;
@@ -52,12 +55,37 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
   onViewMemories,
   onNavigateLanding,
   onToggleTripStatus,
+  onUpdateTrip,
   onPrint,
   onOpenShareModal,
   hideHeaderToolbar = false
 }) => {
   const { currentUser } = useAuth();
   const currency = currentUser?.preferredCurrency || 'INR';
+
+  const [isEditingTitle, setIsEditingTitle] = useState(false);
+  const [editedTitle, setEditedTitle] = useState(trip.title);
+
+  useEffect(() => {
+    setEditedTitle(trip.title);
+  }, [trip.title]);
+
+  const handleSaveTitle = () => {
+    const trimmed = editedTitle.trim();
+    if (trimmed && trimmed !== trip.title && onUpdateTrip) {
+      onUpdateTrip({
+        ...trip,
+        title: trimmed,
+        updatedAt: new Date().toISOString()
+      });
+    }
+    setIsEditingTitle(false);
+  };
+
+  const handleCancelTitleEdit = () => {
+    setEditedTitle(trip.title);
+    setIsEditingTitle(false);
+  };
 
   // Compute total trip statistics
   const totalActivities = trip.days.reduce((sum, d) => sum + d.activities.length, 0);
@@ -212,9 +240,71 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
             })}
           </div>
 
-          <h1 style={{ fontSize: 'clamp(2rem, 5vw, 3.4rem)', color: '#ffffff', marginBottom: '0.4rem', textShadow: '0 2px 14px rgba(0,0,0,0.7)', lineHeight: '1.15' }}>
-            {trip.title}
-          </h1>
+          {isEditingTitle ? (
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '0.6rem', flexWrap: 'wrap' }}>
+              <input
+                type="text"
+                className="input-field"
+                style={{
+                  fontSize: 'clamp(1.4rem, 3vw, 2rem)',
+                  fontWeight: 800,
+                  maxWidth: '480px',
+                  background: 'rgba(15, 23, 42, 0.88)',
+                  border: '1.5px solid var(--accent-sunset)',
+                  color: '#ffffff',
+                  padding: '0.4rem 0.85rem',
+                  borderRadius: 'var(--radius-md)'
+                }}
+                value={editedTitle}
+                onChange={(e) => setEditedTitle(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') handleSaveTitle();
+                  if (e.key === 'Escape') handleCancelTitleEdit();
+                }}
+                autoFocus
+                placeholder="Enter trip title..."
+              />
+              <button
+                type="button"
+                className="btn btn-sm btn-primary"
+                onClick={handleSaveTitle}
+                title="Save title"
+                style={{ padding: '0.5rem 0.9rem' }}
+              >
+                <Check size={16} />
+                <span>Save</span>
+              </button>
+              <button
+                type="button"
+                className="btn btn-sm btn-secondary"
+                onClick={handleCancelTitleEdit}
+                title="Cancel"
+                style={{ padding: '0.5rem 0.9rem' }}
+              >
+                <X size={16} />
+              </button>
+            </div>
+          ) : (
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '0.4rem', flexWrap: 'wrap' }}>
+              {onUpdateTrip && (
+                <button
+                  type="button"
+                  className="itinerary-title-edit-btn"
+                  onClick={() => {
+                    setEditedTitle(trip.title);
+                    setIsEditingTitle(true);
+                  }}
+                  title="Edit trip title"
+                  aria-label="Edit trip title"
+                >
+                  <Edit3 size={18} />
+                </button>
+              )}
+              <h1 style={{ fontSize: 'clamp(2rem, 5vw, 3.4rem)', color: '#ffffff', margin: 0, textShadow: '0 2px 14px rgba(0,0,0,0.7)', lineHeight: '1.15' }}>
+                {trip.title}
+              </h1>
+            </div>
+          )}
 
           <div style={{ fontSize: '1.15rem', color: '#e2e8f0', display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 600 }}>
             <MapPin size={18} color="#ff8b70" />

@@ -265,22 +265,6 @@ export const AIGenerationLoadingModal: React.FC<AIGenerationLoadingModalProps> =
           </span>
         </div>
 
-        {/* Status Text with Shimmering Star */}
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: '0.45rem',
-            fontSize: '0.78rem',
-            color: 'var(--text-muted)',
-            marginBottom: onCancel ? '1.25rem' : '0'
-          }}
-        >
-          <Sparkles size={13} color="var(--accent-sunset)" style={{ animation: 'pulse 1.4s infinite' }} />
-          <span>Generating routes, boutique stays & morning-to-night flow...</span>
-        </div>
-
         {/* Explicit Cancel Button */}
         {onCancel && (
           <button

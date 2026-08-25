@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 import type { Trip } from '../types/trip';
 import { useAuth } from '../context/AuthContext';
-import { getTripShareUrl, syncTripToPublicRegistry, generateTripShareHash } from '../services/shareService';
+import { syncTripToPublicRegistry, generateTripShareHash } from '../services/shareService';
 import { generateQRCodeSvg } from '../services/qrCodeUtils';
 import { useToast } from './Toast';
 import confetti from 'canvas-confetti';
@@ -51,17 +51,19 @@ export const ShareModal: React.FC<ShareModalProps> = ({
   const [copiedLink, setCopiedLink] = useState(false);
   const [showQRCode, setShowQRCode] = useState(false);
 
+  const effectiveShareSlug = trip.shareSlug || generateTripShareHash('tr');
+  const effectiveMemoriesShareSlug = trip.memoriesShareSlug || generateTripShareHash('mem');
+  const activeSlug = isItineraryMode ? effectiveShareSlug : effectiveMemoriesShareSlug;
+  const currentShareUrl = `${window.location.origin}/share/${currentMode}/${encodeURIComponent(activeSlug)}`;
+
   // Ensure the trip has unique share hashes and is synced to public registry when modal opens
   React.useEffect(() => {
     if (!isOpen) return;
 
-    const shareSlug = trip.shareSlug || generateTripShareHash('tr');
-    const memoriesShareSlug = trip.memoriesShareSlug || generateTripShareHash('mem');
-
     const syncedTrip: Trip = {
       ...trip,
-      shareSlug,
-      memoriesShareSlug,
+      shareSlug: effectiveShareSlug,
+      memoriesShareSlug: effectiveMemoriesShareSlug,
       creatorName: trip.creatorName || currentUser?.name || 'Traveler',
       creatorAvatar: trip.creatorAvatar || currentUser?.avatarUrl || '',
       creatorBio: trip.creatorBio || currentUser?.bio || '',
@@ -69,10 +71,12 @@ export const ShareModal: React.FC<ShareModalProps> = ({
       updatedAt: new Date().toISOString()
     };
 
-    if (trip.shareSlug !== shareSlug || trip.memoriesShareSlug !== memoriesShareSlug) {
+    if (trip.shareSlug !== effectiveShareSlug || trip.memoriesShareSlug !== effectiveMemoriesShareSlug) {
       onUpdateTrip(syncedTrip);
     }
-    syncTripToPublicRegistry(syncedTrip, currentUser);
+    if (syncedTrip.isItineraryPublic || syncedTrip.isMemoriesPublic || syncedTrip.publishToCommunity) {
+      syncTripToPublicRegistry(syncedTrip, currentUser);
+    }
   }, [isOpen, trip.id]);
 
   if (!isOpen) return null;
@@ -81,16 +85,11 @@ export const ShareModal: React.FC<ShareModalProps> = ({
     ? Boolean(trip.isItineraryPublic)
     : Boolean(trip.isMemoriesPublic);
 
-  const currentShareUrl = getTripShareUrl(trip, currentMode);
-
   const handleTogglePrivacy = (newPublicState: boolean) => {
-    const shareSlug = trip.shareSlug || generateTripShareHash('tr');
-    const memoriesShareSlug = trip.memoriesShareSlug || generateTripShareHash('mem');
-
     const updated: Trip = {
       ...trip,
-      shareSlug,
-      memoriesShareSlug,
+      shareSlug: effectiveShareSlug,
+      memoriesShareSlug: effectiveMemoriesShareSlug,
       [isItineraryMode ? 'isItineraryPublic' : 'isMemoriesPublic']: newPublicState,
       creatorName: trip.creatorName || currentUser?.name || 'Traveler',
       creatorAvatar: trip.creatorAvatar || currentUser?.avatarUrl || '',
@@ -124,14 +123,16 @@ export const ShareModal: React.FC<ShareModalProps> = ({
     }
   };
 
-  const handleCopyLink = () => {
-    // If not public, auto-enable public access so the link works for anyone immediately
+  const ensurePublicForSharing = () => {
     if (!isPublic) {
       handleTogglePrivacy(true);
     } else {
       syncTripToPublicRegistry(trip, currentUser);
     }
+  };
 
+  const handleCopyLink = () => {
+    ensurePublicForSharing();
     navigator.clipboard.writeText(currentShareUrl);
     setCopiedLink(true);
     toast.success('Sharable link copied to clipboard!', 'Link Copied');
@@ -143,21 +144,25 @@ export const ShareModal: React.FC<ShareModalProps> = ({
     : `Explore my ${trip.destination} Polaroid scrapbook & travel memories on TripTrail! 📸✨`;
 
   const handleShareWhatsApp = () => {
-    const url = `https://api.whatsapp.com/send?text=${encodeURIComponent(`${shareText} \n${currentShareUrl}`)}`;
+    ensurePublicForSharing();
+    const url = `https://api.whatsapp.com/send?text=${encodeURIComponent(`${shareText}\n${currentShareUrl}`)}`;
     window.open(url, '_blank');
   };
 
   const handleShareTwitter = () => {
+    ensurePublicForSharing();
     const url = `https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(currentShareUrl)}`;
     window.open(url, '_blank');
   };
 
   const handleShareTelegram = () => {
+    ensurePublicForSharing();
     const url = `https://t.me/share/url?url=${encodeURIComponent(currentShareUrl)}&text=${encodeURIComponent(shareText)}`;
     window.open(url, '_blank');
   };
 
   const handleShareEmail = () => {
+    ensurePublicForSharing();
     const subject = encodeURIComponent(`My ${trip.destination} Trip ${isItineraryMode ? 'Itinerary' : 'Memories'}`);
     const body = encodeURIComponent(`Hey!\n\nCheck out my trip:\n${shareText}\n\n${currentShareUrl}`);
     window.location.href = `mailto:?subject=${subject}&body=${body}`;
@@ -396,8 +401,8 @@ export const ShareModal: React.FC<ShareModalProps> = ({
           </button>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-            <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-              🔒 Requires sign-in to view
+            <span style={{ fontSize: '0.75rem', color: isPublic ? 'var(--accent-emerald)' : 'var(--text-muted)', fontWeight: 600 }}>
+              {isPublic ? '🌐 Publicly accessible' : '🔒 Currently private'}
             </span>
             <button
               type="button"

@@ -397,24 +397,70 @@ export const TripExpensesView: React.FC<TripExpensesViewProps> = ({
           <div className="expenses-filter-controls">
             <div className="input-wrapper expenses-search-box">
               <Search className="input-icon" size={16} />
-              <input type="text" className="input-field" placeholder="Search expenses..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
+              <input
+                type="text"
+                className="input-field"
+                placeholder="Search expenses..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
             </div>
             <div className="expenses-dropdowns-row">
-              <CustomDropdown<string | number> options={dayFilterOptions} value={selectedDayFilter} onChange={(val) => setSelectedDayFilter(val as any)} minWidth="135px" className="expenses-day-dropdown" />
-              <CustomDropdown<string | number> options={categoryFilterOptions} value={selectedCategoryFilter} onChange={(val) => setSelectedCategoryFilter(val as any)} minWidth="160px" className="expenses-category-dropdown" />
+              <CustomDropdown<string | number>
+                options={dayFilterOptions}
+                value={selectedDayFilter}
+                onChange={(val) => setSelectedDayFilter(val as any)}
+                minWidth="130px"
+                className="expenses-day-dropdown"
+              />
+              <CustomDropdown<string | number>
+                options={categoryFilterOptions}
+                value={selectedCategoryFilter}
+                onChange={(val) => setSelectedCategoryFilter(val as any)}
+                minWidth="175px"
+                className="expenses-category-dropdown"
+              />
             </div>
           </div>
         </div>
 
         {filteredExpenses.length === 0 ? (
           <div className="expenses-empty-state">
-            <div className="expenses-empty-icon-wrap"><Receipt size={26} color="var(--accent-sunset)" /></div>
-            <h4 className="expenses-empty-title">{expenses.length === 0 ? 'No Expenses Logged Yet' : 'No Matching Expenses Found'}</h4>
+            <div className="expenses-empty-icon-wrap">
+              <Receipt size={28} color="var(--accent-sunset)" />
+            </div>
+            <h4 className="expenses-empty-title">
+              {expenses.length === 0 ? 'No Expenses Logged Yet' : 'No Matching Expenses Found'}
+            </h4>
             <p className="expenses-empty-desc">
-              {expenses.length === 0 ? 'Track dining, sightseeing tickets, cabs, stays, and shopping splits across each day of your journey.' : 'Try adjusting your search query or day/category dropdown filters.'}
+              {expenses.length === 0
+                ? 'Track dining, sightseeing tickets, cabs, stays, and shopping splits across each day of your journey.'
+                : 'Try adjusting your search query or day/category dropdown filters.'}
             </p>
-            {expenses.length === 0 && (
-              <button type="button" className="btn btn-primary" onClick={() => { setExpenseToEdit(null); setIsExpenseModalOpen(true); }}><Plus size={16} /> <span>Log Your First Expense</span></button>
+            {expenses.length === 0 ? (
+              <button
+                type="button"
+                className="btn btn-primary expenses-empty-btn"
+                onClick={() => {
+                  setExpenseToEdit(null);
+                  setIsExpenseModalOpen(true);
+                }}
+              >
+                <Plus size={16} />
+                <span>Log Your First Expense</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="btn btn-secondary expenses-empty-btn"
+                onClick={() => {
+                  setSearchQuery('');
+                  setSelectedDayFilter('all');
+                  setSelectedCategoryFilter('all');
+                }}
+              >
+                <span>Reset Filters</span>
+              </button>
             )}
           </div>
         ) : (

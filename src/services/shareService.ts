@@ -87,38 +87,39 @@ export function generateTripShareHash(prefix: 'tr' | 'mem'): string {
  */
 export function findTripForSharing(tripIdOrSlug: string, currentUserId?: string): Trip | null {
   if (!tripIdOrSlug) return null;
-  const normalized = tripIdOrSlug.trim();
+  const decoded = decodeURIComponent(tripIdOrSlug).trim();
+  const normalized = decoded.toLowerCase();
+
+  // Helper matcher
+  const isMatch = (t: Trip) => {
+    if (!t) return false;
+    return (
+      (t.id && t.id.toLowerCase() === normalized) ||
+      (t.shareSlug && t.shareSlug.toLowerCase() === normalized) ||
+      (t.memoriesShareSlug && t.memoriesShareSlug.toLowerCase() === normalized) ||
+      (t.shareCode && t.shareCode.toLowerCase() === normalized) ||
+      (t.id && t.id === decoded) ||
+      (t.shareSlug && t.shareSlug === decoded) ||
+      (t.memoriesShareSlug && t.memoriesShareSlug === decoded) ||
+      (t.shareCode && t.shareCode === decoded)
+    );
+  };
 
   // 1. Check in user's own saved trips first
   if (currentUserId) {
     const myTrips = getSavedTrips(currentUserId);
-    const foundMy = myTrips.find(t =>
-      t.id === normalized ||
-      t.shareSlug === normalized ||
-      t.memoriesShareSlug === normalized ||
-      t.shareCode === normalized
-    );
+    const foundMy = myTrips.find(isMatch);
     if (foundMy) return foundMy;
   }
 
   // 2. Check in global public trips registry
   const publicTrips = getPublicTrips();
-  const foundPublic = publicTrips.find(t =>
-    t.id === normalized ||
-    t.shareSlug === normalized ||
-    t.memoriesShareSlug === normalized ||
-    t.shareCode === normalized
-  );
+  const foundPublic = publicTrips.find(isMatch);
   if (foundPublic) return foundPublic;
 
   // 3. Check guest trips
   const guestTrips = getSavedTrips('guest');
-  const foundGuest = guestTrips.find(t =>
-    t.id === normalized ||
-    t.shareSlug === normalized ||
-    t.memoriesShareSlug === normalized ||
-    t.shareCode === normalized
-  );
+  const foundGuest = guestTrips.find(isMatch);
   if (foundGuest) return foundGuest;
 
   // 4. Scan all local storage trip buckets on this machine
@@ -130,12 +131,7 @@ export function findTripForSharing(tripIdOrSlug: string, currentUserId?: string)
         if (data) {
           const list: Trip[] = JSON.parse(data);
           if (Array.isArray(list)) {
-            const match = list.find(t =>
-              t.id === normalized ||
-              t.shareSlug === normalized ||
-              t.memoriesShareSlug === normalized ||
-              t.shareCode === normalized
-            );
+            const match = list.find(isMatch);
             if (match) return match;
           }
         }
@@ -146,12 +142,7 @@ export function findTripForSharing(tripIdOrSlug: string, currentUserId?: string)
   }
 
   // 5. Fallback: Check demo trips
-  const foundDemo = (DEMO_USER_TRIPS as Trip[]).find(t =>
-    t.id === normalized ||
-    t.shareSlug === normalized ||
-    t.memoriesShareSlug === normalized ||
-    t.shareCode === normalized
-  );
+  const foundDemo = (DEMO_USER_TRIPS as Trip[]).find(isMatch);
   if (foundDemo) return foundDemo;
 
   return null;
@@ -162,14 +153,15 @@ export function findTripForSharing(tripIdOrSlug: string, currentUserId?: string)
  */
 export async function fetchTripForSharing(tripIdOrSlug: string, currentUserId?: string): Promise<Trip | null> {
   if (!tripIdOrSlug) return null;
+  const cleanId = decodeURIComponent(tripIdOrSlug).trim();
 
   // 1. Check local cache first
-  const local = findTripForSharing(tripIdOrSlug, currentUserId);
+  const local = findTripForSharing(cleanId, currentUserId);
   if (local) return local;
 
   // 2. Fetch from backend API public endpoint
   try {
-    const res = await api.getPublicTrip(tripIdOrSlug);
+    const res = await api.getPublicTrip(cleanId);
     if (res.success && res.data?.trip) {
       syncTripToPublicRegistry(res.data.trip);
       return res.data.trip;
@@ -180,7 +172,7 @@ export async function fetchTripForSharing(tripIdOrSlug: string, currentUserId?: 
 
   // 3. Fallback to direct getTrip endpoint
   try {
-    const res2 = await api.getTrip(tripIdOrSlug);
+    const res2 = await api.getTrip(cleanId);
     if (res2.success && res2.data?.trip) {
       syncTripToPublicRegistry(res2.data.trip);
       return res2.data.trip;
@@ -268,8 +260,8 @@ export function canViewItinerary(trip: Trip, viewerUserId?: string): boolean {
   if (viewerUserId && trip.userId && viewerUserId === trip.userId) {
     return true;
   }
-  // Publicly accessible if marked isItineraryPublic or has shareSlug
-  return Boolean(trip.isItineraryPublic || trip.publishToCommunity || trip.shareSlug);
+  // Publicly accessible if marked isItineraryPublic or publishToCommunity
+  return Boolean(trip.isItineraryPublic || trip.publishToCommunity);
 }
 
 /**
@@ -280,8 +272,8 @@ export function canViewMemories(trip: Trip, viewerUserId?: string): boolean {
   if (viewerUserId && trip.userId && viewerUserId === trip.userId) {
     return true;
   }
-  // Publicly accessible if marked isMemoriesPublic or has memoriesShareSlug
-  return Boolean(trip.isMemoriesPublic || trip.publishToCommunity || trip.memoriesShareSlug);
+  // Publicly accessible if marked isMemoriesPublic or publishToCommunity
+  return Boolean(trip.isMemoriesPublic || trip.publishToCommunity);
 }
 
 /**
