@@ -21,7 +21,6 @@ interface SendOtpEmailOptions {
  * Bypasses IPv6 AAAA records entirely, preventing ENETUNREACH socket errors on dual-stack cloud servers.
  */
 async function resolveHostToIpv4(hostname: string): Promise<string> {
-  // If already an IPv4 address, return as-is
   if (/^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(hostname)) {
     return hostname;
   }
@@ -37,6 +36,146 @@ async function resolveHostToIpv4(hostname: string): Promise<string> {
 }
 
 /**
+ * Sends email via HTTP REST APIs (Port 443 HTTPS).
+ * Cloud hosts (Render, Vercel, Railway, AWS, DigitalOcean) NEVER block HTTPS port 443.
+ */
+async function sendViaHttpApi(options: {
+  toEmail: string;
+  fromEmail: string;
+  fromName: string;
+  subject: string;
+  htmlContent: string;
+  textContent: string;
+  recipientName: string;
+}): Promise<{ sent: boolean } | null> {
+  const resendApiKey = process.env.RESEND_API_KEY?.trim();
+  const brevoApiKey = (process.env.BREVO_API_KEY || process.env.SENDINBLUE_API_KEY)?.trim();
+  const sendgridApiKey = process.env.SENDGRID_API_KEY?.trim();
+  const postmarkApiKey = process.env.POSTMARK_API_KEY?.trim();
+
+  // 1. Resend HTTP API (https://resend.com - Free 100 emails/day)
+  if (resendApiKey) {
+    try {
+      const fromFormatted = options.fromEmail.includes('@resend.dev') || options.fromEmail.includes('<')
+        ? options.fromEmail
+        : `${options.fromName} <onboarding@resend.dev>`;
+
+      const res = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${resendApiKey}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          from: fromFormatted,
+          to: [options.toEmail],
+          subject: options.subject,
+          html: options.htmlContent,
+          text: options.textContent
+        })
+      });
+
+      if (res.ok) {
+        console.log(`[EMAIL HTTP] Verification OTP email dispatched via Resend API (HTTPS) to ${options.toEmail}`);
+        return { sent: true };
+      }
+      const errBody = await res.text();
+      console.warn(`[EMAIL HTTP WARNING] Resend API responded with ${res.status}:`, errBody);
+    } catch (e: any) {
+      console.warn(`[EMAIL HTTP ERROR] Resend API request failed:`, e?.message || e);
+    }
+  }
+
+  // 2. Brevo (Sendinblue) HTTP API (https://brevo.com - Free 300 emails/day)
+  if (brevoApiKey) {
+    try {
+      const res = await fetch('https://api.brevo.com/v3/smtp/email', {
+        method: 'POST',
+        headers: {
+          'api-key': brevoApiKey,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          sender: { name: options.fromName, email: options.fromEmail.replace(/.*<(.+)>.*/, '$1') || 'noreply@triptrail.app' },
+          to: [{ email: options.toEmail, name: options.recipientName }],
+          subject: options.subject,
+          htmlContent: options.htmlContent,
+          textContent: options.textContent
+        })
+      });
+
+      if (res.ok) {
+        console.log(`[EMAIL HTTP] Verification OTP email dispatched via Brevo API (HTTPS) to ${options.toEmail}`);
+        return { sent: true };
+      }
+      const errBody = await res.text();
+      console.warn(`[EMAIL HTTP WARNING] Brevo API responded with ${res.status}:`, errBody);
+    } catch (e: any) {
+      console.warn(`[EMAIL HTTP ERROR] Brevo API request failed:`, e?.message || e);
+    }
+  }
+
+  // 3. SendGrid HTTP API (https://sendgrid.com)
+  if (sendgridApiKey) {
+    try {
+      const res = await fetch('https://api.sendgrid.com/v3/mail/send', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${sendgridApiKey}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          personalizations: [{ to: [{ email: options.toEmail }] }],
+          from: { email: options.fromEmail.replace(/.*<(.+)>.*/, '$1') || 'noreply@triptrail.app', name: options.fromName },
+          subject: options.subject,
+          content: [{ type: 'text/html', value: options.htmlContent }]
+        })
+      });
+
+      if (res.status >= 200 && res.status < 300) {
+        console.log(`[EMAIL HTTP] Verification OTP email dispatched via SendGrid API (HTTPS) to ${options.toEmail}`);
+        return { sent: true };
+      }
+      const errBody = await res.text();
+      console.warn(`[EMAIL HTTP WARNING] SendGrid API responded with ${res.status}:`, errBody);
+    } catch (e: any) {
+      console.warn(`[EMAIL HTTP ERROR] SendGrid API request failed:`, e?.message || e);
+    }
+  }
+
+  // 4. Postmark HTTP API (https://postmarkapp.com)
+  if (postmarkApiKey) {
+    try {
+      const res = await fetch('https://api.postmarkapp.com/email', {
+        method: 'POST',
+        headers: {
+          'X-Postmark-Server-Token': postmarkApiKey,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          From: options.fromEmail,
+          To: options.toEmail,
+          Subject: options.subject,
+          HtmlBody: options.htmlContent,
+          TextBody: options.textContent
+        })
+      });
+
+      if (res.ok) {
+        console.log(`[EMAIL HTTP] Verification OTP email dispatched via Postmark API (HTTPS) to ${options.toEmail}`);
+        return { sent: true };
+      }
+      const errBody = await res.text();
+      console.warn(`[EMAIL HTTP WARNING] Postmark API responded with ${res.status}:`, errBody);
+    } catch (e: any) {
+      console.warn(`[EMAIL HTTP ERROR] Postmark API request failed:`, e?.message || e);
+    }
+  }
+
+  return null;
+}
+
+/**
  * Creates and returns a configured Nodemailer transporter for Gmail / custom SMTP.
  * Connects directly to IPv4 address with TLS SNI matching the domain.
  */
@@ -46,7 +185,6 @@ async function createSmtpTransporter(overridePort?: number) {
   const port = overridePort || defaultPort;
   const user = (process.env.SMTP_USER || process.env.GMAIL_USER || process.env.EMAIL_USER || '').trim();
   const rawPass = process.env.SMTP_PASS || process.env.GMAIL_PASS || process.env.GMAIL_APP_PASSWORD || process.env.GMAIL_APP_PASS || process.env.EMAIL_PASS || process.env.EMAIL_PASSWORD;
-  // Automatically strip all spaces from 16-char Gmail App Passwords (e.g., 'lqiu cgss mmfj gspx' -> 'lqiucgssmmfjgspx')
   const pass = rawPass ? rawPass.trim().replace(/\s+/g, '') : '';
 
   if (!user || !pass) {
@@ -61,9 +199,9 @@ async function createSmtpTransporter(overridePort?: number) {
     port,
     secure: port === 465, // Direct SSL on 465, STARTTLS on 587
     auth: { user, pass },
-    connectionTimeout: 10000,
-    greetingTimeout: 10000,
-    socketTimeout: 15000,
+    connectionTimeout: 4500, // Short timeout to avoid hanging if cloud host blocks outbound ports
+    greetingTimeout: 4500,
+    socketTimeout: 8000,
     tls: {
       servername: host, // Essential for TLS certificate verification to match the domain
       rejectUnauthorized: false
@@ -72,7 +210,7 @@ async function createSmtpTransporter(overridePort?: number) {
 }
 
 /**
- * Dispatches verification OTP code to the recipient via SMTP / Gmail.
+ * Dispatches verification OTP code to the recipient via HTTP API or SMTP / Gmail.
  */
 export async function sendOtpVerificationEmail({
   toEmail,
@@ -81,18 +219,6 @@ export async function sendOtpVerificationEmail({
 }: SendOtpEmailOptions): Promise<{ sent: boolean }> {
   const nameDisplay = recipientName ? recipientName.trim() : 'Explorer';
   const user = (process.env.SMTP_USER || process.env.GMAIL_USER || process.env.EMAIL_USER || process.env.EMAIL_FROM || '').trim();
-  const rawPass = process.env.SMTP_PASS || process.env.GMAIL_PASS || process.env.GMAIL_APP_PASSWORD || process.env.GMAIL_APP_PASS || process.env.EMAIL_PASS || process.env.EMAIL_PASSWORD;
-  const pass = rawPass ? rawPass.trim().replace(/\s+/g, '') : '';
-
-  // Check if SMTP credentials exist
-  if (!user || !pass) {
-    console.warn(`\n[EMAIL NOTICE] No SMTP credentials configured on server.\n[OTP CODE] For ${toEmail}: ${otpCode}\n`);
-    if (process.env.NODE_ENV !== 'production') {
-      return { sent: true };
-    }
-    throw new Error('SMTP credentials are not configured on the server. Please set SMTP_USER and SMTP_PASS in your deployment dashboard.');
-  }
-
   const fromEmail = process.env.EMAIL_FROM?.trim() || user || 'noreply@triptrail.app';
   const fromName = 'TripTrail Verification';
   const subject = `Your TripTrail Verification Code: ${otpCode}`;
@@ -155,53 +281,89 @@ export async function sendOtpVerificationEmail({
 </html>
   `;
 
-  const sendMailWithTransporter = async (port: number) => {
-    const transporter = await createSmtpTransporter(port);
-    if (!transporter) {
-      throw new Error('SMTP credentials are not configured on the server. Please set SMTP_USER and SMTP_PASS.');
-    }
+  const textContent = `Hello ${nameDisplay},\n\nYour TripTrail verification code is: ${otpCode}\n\nThis code will expire in 10 minutes.\n\nHappy travels!`;
 
-    const sendPromise = transporter.sendMail({
-      from: `"${fromName}" <${fromEmail}>`,
-      to: toEmail,
-      subject,
-      text: `Hello ${nameDisplay},\n\nYour TripTrail verification code is: ${otpCode}\n\nThis code will expire in 10 minutes.\n\nHappy travels!`,
-      html: htmlContent
-    });
+  // --- Step 1: Try HTTP REST API delivery (Resend, Brevo, SendGrid, Postmark) ---
+  // Port 443 is NEVER blocked by cloud provider firewalls.
+  const httpResult = await sendViaHttpApi({
+    toEmail,
+    fromEmail,
+    fromName,
+    subject,
+    htmlContent,
+    textContent,
+    recipientName: nameDisplay
+  });
 
-    const timeoutPromise = new Promise<never>((_, reject) => {
-      setTimeout(() => {
-        reject(new Error(`SMTP connection timed out on port ${port}`));
-      }, 12000);
-    });
-
-    return Promise.race([sendPromise, timeoutPromise]);
-  };
-
-  const initialPort = process.env.SMTP_PORT ? parseInt(process.env.SMTP_PORT, 10) : 465;
-
-  try {
-    await sendMailWithTransporter(initialPort);
-    console.log(`[EMAIL] Verification OTP email successfully dispatched via SMTP (port ${initialPort}) to ${toEmail}`);
+  if (httpResult?.sent) {
     return { sent: true };
-  } catch (firstErr: any) {
-    console.warn(`[EMAIL WARNING] SMTP delivery on port ${initialPort} failed (${firstErr?.message}). Retrying on alternate port...`);
+  }
 
-    const fallbackPort = initialPort === 465 ? 587 : 465;
-    try {
-      await sendMailWithTransporter(fallbackPort);
-      console.log(`[EMAIL] Verification OTP email successfully dispatched via SMTP (fallback port ${fallbackPort}) to ${toEmail}`);
-      return { sent: true };
-    } catch (fallbackErr: any) {
-      const errMsg = fallbackErr?.message || firstErr?.message || '';
-      console.error(`[EMAIL ERROR] All SMTP attempts failed for ${toEmail}:`, errMsg);
+  // --- Step 2: Try SMTP Delivery (Gmail / Custom SMTP) ---
+  const rawPass = process.env.SMTP_PASS || process.env.GMAIL_PASS || process.env.GMAIL_APP_PASSWORD || process.env.GMAIL_APP_PASS || process.env.EMAIL_PASS || process.env.EMAIL_PASSWORD;
+  const pass = rawPass ? rawPass.trim().replace(/\s+/g, '') : '';
 
-      // Provide human-friendly error guidance for common SMTP issues
-      if (fallbackErr?.code === 'EAUTH' || errMsg.includes('535') || errMsg.includes('BadCredentials') || errMsg.includes('Username and Password not accepted')) {
-        throw new Error('Gmail SMTP authentication failed: Invalid username or password. Please verify that SMTP_PASS is a 16-character Google App Password (from myaccount.google.com/apppasswords), not your personal account password.');
+  if (user && pass) {
+    const sendMailWithTransporter = async (port: number) => {
+      const transporter = await createSmtpTransporter(port);
+      if (!transporter) {
+        throw new Error('SMTP credentials are not configured on the server.');
       }
 
-      throw new Error(`SMTP delivery failed: ${errMsg || 'Connection error'}`);
+      const sendPromise = transporter.sendMail({
+        from: `"${fromName}" <${fromEmail}>`,
+        to: toEmail,
+        subject,
+        text: textContent,
+        html: htmlContent
+      });
+
+      const timeoutPromise = new Promise<never>((_, reject) => {
+        setTimeout(() => {
+          reject(new Error(`SMTP socket connection timed out on port ${port} (likely blocked by cloud host firewall)`));
+        }, 5000);
+      });
+
+      return Promise.race([sendPromise, timeoutPromise]);
+    };
+
+    const initialPort = process.env.SMTP_PORT ? parseInt(process.env.SMTP_PORT, 10) : 465;
+
+    try {
+      await sendMailWithTransporter(initialPort);
+      console.log(`[EMAIL] Verification OTP email successfully dispatched via SMTP (port ${initialPort}) to ${toEmail}`);
+      return { sent: true };
+    } catch (firstErr: any) {
+      console.warn(`[EMAIL WARNING] SMTP delivery on port ${initialPort} failed (${firstErr?.message}). Retrying on alternate port...`);
+
+      const fallbackPort = initialPort === 465 ? 587 : 465;
+      try {
+        await sendMailWithTransporter(fallbackPort);
+        console.log(`[EMAIL] Verification OTP email successfully dispatched via SMTP (fallback port ${fallbackPort}) to ${toEmail}`);
+        return { sent: true };
+      } catch (fallbackErr: any) {
+        const errMsg = fallbackErr?.message || firstErr?.message || '';
+        console.error(`[EMAIL ERROR] All SMTP attempts failed for ${toEmail}:`, errMsg);
+
+        if (fallbackErr?.code === 'EAUTH' || errMsg.includes('535') || errMsg.includes('BadCredentials') || errMsg.includes('Username and Password not accepted')) {
+          throw new Error('Gmail SMTP authentication failed: Invalid username or password. Please verify that SMTP_PASS is a 16-character Google App Password (from myaccount.google.com/apppasswords), not your personal account password.');
+        }
+
+        if (errMsg.includes('timed out') || errMsg.includes('ETIMEDOUT') || errMsg.includes('ENETUNREACH')) {
+          throw new Error('Outbound SMTP ports (465/587) are blocked by your cloud hosting provider firewall. To send emails reliably via HTTPS (Port 443), please add a free RESEND_API_KEY (from resend.com) or BREVO_API_KEY (from brevo.com) to your deployment environment variables.');
+        }
+
+        throw new Error(`SMTP delivery failed: ${errMsg || 'Connection error'}`);
+      }
     }
   }
+
+  // --- Step 3: No Email Provider Configured ---
+  console.warn(`\n[EMAIL NOTICE] No email provider (HTTP API or SMTP) configured on server.\n[OTP CODE] For ${toEmail}: ${otpCode}\n`);
+  
+  if (process.env.NODE_ENV !== 'production' || process.env.ALLOW_DEV_OTP_FALLBACK === 'true') {
+    return { sent: true };
+  }
+
+  throw new Error('No email provider configured. Please set RESEND_API_KEY (recommended) or SMTP_USER & SMTP_PASS in your deployment dashboard.');
 }
