@@ -1,7 +1,17 @@
+import dns from 'dns';
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
+
+// Ensure IPv4 is preferred globally to prevent ENETUNREACH errors on cloud/local networks
+try {
+  if (typeof (dns as any).setDefaultResultOrder === 'function') {
+    (dns as any).setDefaultResultOrder('ipv4first');
+  }
+} catch {
+  // Ignore on older runtimes
+}
 import { env } from './config/env.js';
 import { apiLimiter } from './middleware/rateLimiters.js';
 import { errorHandler } from './middleware/errorHandler.js';
