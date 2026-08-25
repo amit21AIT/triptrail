@@ -39,6 +39,8 @@ app.use(cors({
       origin.includes('localhost') ||
       origin.includes('127.0.0.1') ||
       origin.endsWith('.vercel.app') ||
+      origin.endsWith('triptrail.site') ||
+      origin.includes('triptrail.site') ||
       env.CORS_ORIGIN.some(allowed => allowed === '*' || allowed === origin || origin.startsWith(allowed));
 
     if (isAllowed) {
