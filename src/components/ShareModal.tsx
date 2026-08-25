@@ -124,11 +124,19 @@ export const ShareModal: React.FC<ShareModalProps> = ({
   };
 
   const ensurePublicForSharing = () => {
-    if (!isPublic) {
-      handleTogglePrivacy(true);
-    } else {
-      syncTripToPublicRegistry(trip, currentUser);
-    }
+    const updated: Trip = {
+      ...trip,
+      shareSlug: effectiveShareSlug,
+      memoriesShareSlug: effectiveMemoriesShareSlug,
+      [isItineraryMode ? 'isItineraryPublic' : 'isMemoriesPublic']: true,
+      creatorName: trip.creatorName || currentUser?.name || 'Traveler',
+      creatorAvatar: trip.creatorAvatar || currentUser?.avatarUrl || '',
+      creatorBio: trip.creatorBio || currentUser?.bio || '',
+      creatorHomeCountry: trip.creatorHomeCountry || currentUser?.homeCountry || '',
+      updatedAt: new Date().toISOString()
+    };
+    onUpdateTrip(updated);
+    syncTripToPublicRegistry(updated, currentUser);
   };
 
   const handleCopyLink = () => {

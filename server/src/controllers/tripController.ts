@@ -317,8 +317,8 @@ export async function saveTrip(req: Request, res: Response): Promise<void> {
         centerLng,
         isItineraryPublic: tripData.isItineraryPublic,
         isMemoriesPublic: tripData.isMemoriesPublic,
-        shareSlug: existing?.shareSlug || effectiveShareSlug,
-        memoriesShareSlug: existing?.memoriesShareSlug || effectiveMemoriesShareSlug
+        shareSlug: tripData.shareSlug || existing?.shareSlug || effectiveShareSlug,
+        memoriesShareSlug: tripData.memoriesShareSlug || existing?.memoriesShareSlug || effectiveMemoriesShareSlug
       },
       update: {
         title: tripData.title,
@@ -337,8 +337,8 @@ export async function saveTrip(req: Request, res: Response): Promise<void> {
         centerLng,
         isItineraryPublic: tripData.isItineraryPublic,
         isMemoriesPublic: tripData.isMemoriesPublic,
-        shareSlug: existing?.shareSlug || effectiveShareSlug,
-        memoriesShareSlug: existing?.memoriesShareSlug || effectiveMemoriesShareSlug,
+        shareSlug: tripData.shareSlug || existing?.shareSlug || effectiveShareSlug,
+        memoriesShareSlug: tripData.memoriesShareSlug || existing?.memoriesShareSlug || effectiveMemoriesShareSlug,
         updatedAt: new Date()
       }
     });
