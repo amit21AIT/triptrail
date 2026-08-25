@@ -12,29 +12,33 @@ interface MailTransporter {
 
 function getSmtpTransporter(): MailTransporter | null {
   const host = process.env.SMTP_HOST;
-  const port = process.env.SMTP_PORT ? parseInt(process.env.SMTP_PORT, 10) : 587;
-  const user = process.env.SMTP_USER || process.env.GMAIL_USER || process.env.EMAIL_USER;
-  const pass = process.env.SMTP_PASS || process.env.GMAIL_PASS || process.env.GMAIL_APP_PASSWORD || process.env.GMAIL_APP_PASS || process.env.EMAIL_PASS || process.env.EMAIL_PASSWORD;
+  const port = process.env.SMTP_PORT ? parseInt(process.env.SMTP_PORT, 10) : 465;
+  const user = (process.env.SMTP_USER || process.env.GMAIL_USER || process.env.EMAIL_USER || '').trim();
+  const rawPass = process.env.SMTP_PASS || process.env.GMAIL_PASS || process.env.GMAIL_APP_PASSWORD || process.env.GMAIL_APP_PASS || process.env.EMAIL_PASS || process.env.EMAIL_PASSWORD;
+  // Automatically strip all spaces from Gmail 16-char app passwords (e.g. 'lqiu cgss mmfj gspx' -> 'lqiucgssmmfjgspx')
+  const pass = rawPass ? rawPass.trim().replace(/\s+/g, '') : '';
   const service = process.env.SMTP_SERVICE || process.env.EMAIL_SERVICE;
 
-  if (service && user && pass) {
+  if (!user || !pass) {
+    return null;
+  }
+
+  // Direct Gmail Service or Gmail Host (Port 465 SSL or Port 587 TLS)
+  if (service?.toLowerCase() === 'gmail' || host === 'smtp.gmail.com' || user.includes('@gmail.com')) {
+    return nodemailer.createTransport({
+      service: 'gmail',
+      auth: { user, pass }
+    });
+  }
+
+  if (service) {
     return nodemailer.createTransport({
       service,
       auth: { user, pass }
     });
   }
 
-  // Direct Gmail configuration (Port 465 SSL for high reliability on cloud hosts)
-  if ((host === 'smtp.gmail.com' || (user && user.includes('@gmail.com'))) && user && pass) {
-    return nodemailer.createTransport({
-      host: 'smtp.gmail.com',
-      port: 465,
-      secure: true,
-      auth: { user, pass }
-    });
-  }
-
-  if (host && user && pass) {
+  if (host) {
     return nodemailer.createTransport({
       host,
       port,
@@ -209,7 +213,27 @@ export async function sendOtpVerificationEmail({
 
   let lastError: Error | null = null;
 
-  // 1. Resend API
+  // 1. Nodemailer SMTP / Gmail App Password (Prioritized for direct, unrestricted delivery)
+  const transporter = getSmtpTransporter();
+  if (transporter) {
+    try {
+      const senderEmail = (process.env.SMTP_USER || process.env.GMAIL_USER || fromEmail).trim();
+      await transporter.sendMail({
+        from: `"${fromName}" <${senderEmail}>`,
+        to: toEmail,
+        subject,
+        text: `Hello ${nameDisplay},\n\nYour TripTrail verification code is: ${otpCode}\n\nThis code will expire in 10 minutes.\n\nHappy travels!`,
+        html: htmlContent
+      });
+      console.log(`[EMAIL] Verification OTP email successfully dispatched via Gmail SMTP to ${toEmail}`);
+      return { sent: true };
+    } catch (err: any) {
+      console.error(`[EMAIL ERROR] SMTP delivery failed to ${toEmail}:`, err?.message || err);
+      lastError = new Error(`SMTP delivery failed: ${err?.message || 'Connection error'}`);
+    }
+  }
+
+  // 2. Resend API
   const resendKey = process.env.RESEND_API_KEY;
   if (resendKey) {
     try {
@@ -218,25 +242,6 @@ export async function sendOtpVerificationEmail({
     } catch (err: any) {
       console.error(`[EMAIL DISPATCH] Resend failed:`, err?.message);
       lastError = err;
-    }
-  }
-
-  // 2. Nodemailer SMTP / Gmail App Password
-  const transporter = getSmtpTransporter();
-  if (transporter) {
-    try {
-      await transporter.sendMail({
-        from: `"${fromName}" <${fromEmail}>`,
-        to: toEmail,
-        subject,
-        text: `Hello ${nameDisplay},\n\nYour TripTrail verification code is: ${otpCode}\n\nThis code will expire in 10 minutes.\n\nHappy travels!`,
-        html: htmlContent
-      });
-      console.log(`[EMAIL] Verification OTP email successfully dispatched via SMTP to ${toEmail}`);
-      return { sent: true };
-    } catch (err: any) {
-      console.error(`[EMAIL ERROR] SMTP delivery failed to ${toEmail}:`, err?.message || err);
-      lastError = new Error(`SMTP delivery failed: ${err?.message || 'Connection error'}`);
     }
   }
 
