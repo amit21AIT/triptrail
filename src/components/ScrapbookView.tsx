@@ -5,7 +5,8 @@ import {
   ChevronRight,
   Sparkles,
   X,
-  Image as ImageIcon
+  Image as ImageIcon,
+  Loader2
 } from 'lucide-react';
 import type { Trip, DayMemory, MemoryPhoto } from '../types/trip';
 import { getRandomPlacePhoto } from '../services/destinationsData';
@@ -24,6 +25,7 @@ export const ScrapbookView: React.FC<ScrapbookViewProps> = ({
   const [currentPage, setCurrentPage] = useState<number>(0);
   const [totalPages, setTotalPages] = useState<number>(0);
   const [selectedPhoto, setSelectedPhoto] = useState<MemoryPhoto | null>(null);
+  const [isBookReady, setIsBookReady] = useState<boolean>(false);
 
   // Normalize day memories
   const dayMemories: { dayNumber: number; title: string; theme?: string; memory: DayMemory }[] = trip.days.map(d => {
@@ -50,6 +52,8 @@ export const ScrapbookView: React.FC<ScrapbookViewProps> = ({
     let flipInstance: PageFlip | null = null;
     const container = bookContainerRef.current;
     if (!container) return;
+
+    setIsBookReady(false);
 
     // Small delay to ensure DOM nodes are fully painted
     const timer = setTimeout(() => {
@@ -83,9 +87,12 @@ export const ScrapbookView: React.FC<ScrapbookViewProps> = ({
           flipInstance.on('flip', (e: { data: number }) => {
             setCurrentPage(e.data);
           });
+
+          setIsBookReady(true);
         }
       } catch (err) {
         console.error('Failed to initialize PageFlip:', err);
+        setIsBookReady(true);
       }
     }, 120);
 
@@ -401,8 +408,23 @@ export const ScrapbookView: React.FC<ScrapbookViewProps> = ({
       <div className="scrapbook-wooden-desk">
         {/* 3D Realistic PageFlip Stage */}
         <div className="scrapbook-stage-wrapper">
+          {/* FOUC Loading Shield */}
+          {!isBookReady && (
+            <div className="scrapbook-loading-skeleton" aria-label="Loading scrapbook...">
+              <div className="scrapbook-loading-cover-preview">
+                <Loader2 className="animate-spin" size={36} color="#f59e0b" />
+                <span style={{ color: 'rgba(255, 255, 255, 0.85)', fontSize: '0.92rem', fontWeight: 700, letterSpacing: '0.04em' }}>
+                  Opening Travel Scrapbook...
+                </span>
+              </div>
+            </div>
+          )}
+
           {/* PageFlip Container */}
-          <div ref={bookContainerRef} className="scrapbook-flip-container">
+          <div
+            ref={bookContainerRef}
+            className={`scrapbook-flip-container ${isBookReady ? 'pageflip-ready' : 'pageflip-initializing'}`}
+          >
             
             {/* ================================================================
                 PAGE 0: FRONT HARDCOVER (data-density="hard")
@@ -646,12 +668,12 @@ export const ScrapbookView: React.FC<ScrapbookViewProps> = ({
       </div>
 
       {/* Floating Bottom Control Dock */}
-      <nav className="scrapbook-dock-bar no-print" aria-label="Scrapbook navigation">
+      <nav className="scrapbook-dock-bar no-print" aria-label="Scrapbook navigation" style={{ opacity: isBookReady ? 1 : 0.6, pointerEvents: isBookReady ? 'auto' : 'none', transition: 'opacity 0.25s ease' }}>
         <button
           type="button"
           className="dock-circle-btn"
           onClick={handlePrev}
-          disabled={currentPage === 0}
+          disabled={!isBookReady || currentPage === 0}
           title="Previous Page (Left Arrow)"
           aria-label="Previous page"
         >
@@ -660,7 +682,9 @@ export const ScrapbookView: React.FC<ScrapbookViewProps> = ({
 
         <div className="dock-page-meta">
           <span className="dock-page-text">
-            {currentPage === 0
+            {!isBookReady
+              ? 'Loading...'
+              : currentPage === 0
               ? 'Front Cover'
               : currentPage >= totalPages - 1
               ? 'Back Cover'
@@ -683,7 +707,7 @@ export const ScrapbookView: React.FC<ScrapbookViewProps> = ({
           type="button"
           className="dock-circle-btn"
           onClick={handleNext}
-          disabled={currentPage >= totalPages - 1}
+          disabled={!isBookReady || currentPage >= totalPages - 1}
           title="Next Page (Right Arrow)"
           aria-label="Next page"
         >
