@@ -53,7 +53,7 @@ async function sendViaHttpApi(options: {
   const sendgridApiKey = process.env.SENDGRID_API_KEY?.trim();
   const postmarkApiKey = process.env.POSTMARK_API_KEY?.trim();
 
-  // 1. Resend HTTP API (https://resend.com - Free 100 emails/day)
+  // 1. Resend HTTP API (https://resend.com)
   if (resendApiKey) {
     try {
       const fromFormatted = options.fromEmail.includes('@resend.dev') || options.fromEmail.includes('<')
@@ -79,16 +79,26 @@ async function sendViaHttpApi(options: {
         console.log(`[EMAIL HTTP] Verification OTP email dispatched via Resend API (HTTPS) to ${options.toEmail}`);
         return { sent: true };
       }
+
       const errBody = await res.text();
-      console.warn(`[EMAIL HTTP WARNING] Resend API responded with ${res.status}:`, errBody);
+      console.warn(`[EMAIL HTTP WARNING] Resend API error (${res.status}):`, errBody);
+
+      // Handle Resend Sandbox limitation (without custom domain, Resend only allows sending to the account owner's email)
+      if (res.status === 403 && errBody.includes('only send testing emails to your own email address')) {
+        throw new Error(`Resend Sandbox restriction: Without a custom domain verified at resend.com/domains, Resend only sends emails to your Resend account email. To send to any recipient, add a verified domain to Resend or use Brevo (brevo.com with BREVO_API_KEY - 300 free emails/day to any recipient with no domain needed).`);
+      }
     } catch (e: any) {
+      if (e?.message?.includes('Resend Sandbox restriction')) {
+        throw e;
+      }
       console.warn(`[EMAIL HTTP ERROR] Resend API request failed:`, e?.message || e);
     }
   }
 
-  // 2. Brevo (Sendinblue) HTTP API (https://brevo.com - Free 300 emails/day)
+  // 2. Brevo (Sendinblue) HTTP API (https://brevo.com - Free 300 emails/day to ANY email with no domain required)
   if (brevoApiKey) {
     try {
+      const senderEmail = (process.env.BREVO_SENDER_EMAIL || process.env.SMTP_USER || options.fromEmail.replace(/.*<(.+)>.*/, '$1') || 'amitc3348@gmail.com').trim();
       const res = await fetch('https://api.brevo.com/v3/smtp/email', {
         method: 'POST',
         headers: {
@@ -96,7 +106,7 @@ async function sendViaHttpApi(options: {
           'Content-Type': 'application/json'
         },
         body: JSON.stringify({
-          sender: { name: options.fromName, email: options.fromEmail.replace(/.*<(.+)>.*/, '$1') || 'noreply@triptrail.app' },
+          sender: { name: options.fromName, email: senderEmail },
           to: [{ email: options.toEmail, name: options.recipientName }],
           subject: options.subject,
           htmlContent: options.htmlContent,
@@ -199,9 +209,9 @@ async function createSmtpTransporter(overridePort?: number) {
     port,
     secure: port === 465, // Direct SSL on 465, STARTTLS on 587
     auth: { user, pass },
-    connectionTimeout: 4500, // Short timeout to avoid hanging if cloud host blocks outbound ports
-    greetingTimeout: 4500,
-    socketTimeout: 8000,
+    connectionTimeout: 3500, // Short timeout to fail fast if cloud host blocks outbound ports
+    greetingTimeout: 3500,
+    socketTimeout: 5000,
     tls: {
       servername: host, // Essential for TLS certificate verification to match the domain
       rejectUnauthorized: false
@@ -320,8 +330,8 @@ export async function sendOtpVerificationEmail({
 
       const timeoutPromise = new Promise<never>((_, reject) => {
         setTimeout(() => {
-          reject(new Error(`SMTP socket connection timed out on port ${port} (likely blocked by cloud host firewall)`));
-        }, 5000);
+          reject(new Error(`SMTP socket connection timed out on port ${port} (cloud host blocked outbound SMTP port)`));
+        }, 4000);
       });
 
       return Promise.race([sendPromise, timeoutPromise]);
@@ -350,7 +360,7 @@ export async function sendOtpVerificationEmail({
         }
 
         if (errMsg.includes('timed out') || errMsg.includes('ETIMEDOUT') || errMsg.includes('ENETUNREACH')) {
-          throw new Error('Outbound SMTP ports (465/587) are blocked by your cloud hosting provider firewall. To send emails reliably via HTTPS (Port 443), please add a free RESEND_API_KEY (from resend.com) or BREVO_API_KEY (from brevo.com) to your deployment environment variables.');
+          throw new Error('Outbound SMTP ports (465/587) are blocked by Render cloud firewall. Please add a BREVO_API_KEY (free at brevo.com - 300 emails/day to any recipient) or verify a domain on Resend.');
         }
 
         throw new Error(`SMTP delivery failed: ${errMsg || 'Connection error'}`);
@@ -365,5 +375,5 @@ export async function sendOtpVerificationEmail({
     return { sent: true };
   }
 
-  throw new Error('No email provider configured. Please set RESEND_API_KEY (recommended) or SMTP_USER & SMTP_PASS in your deployment dashboard.');
+  throw new Error('No email provider configured. Please set BREVO_API_KEY (recommended) or verify a custom domain on Resend in your deployment dashboard.');
 }

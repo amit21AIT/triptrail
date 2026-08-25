@@ -138,6 +138,8 @@ export async function sendOtp(req: Request, res: Response): Promise<void> {
     }
   });
 
+  console.log(`\n========================================\n[AUTH OTP DISPATCH] Recipient: ${cleanEmail} | OTP Code: ${otpCode}\n========================================\n`);
+
   try {
     await sendOtpVerificationEmail({
       toEmail: cleanEmail,
