@@ -49,11 +49,71 @@ async function sendViaHttpApi(options: {
   recipientName: string;
 }): Promise<{ sent: boolean } | null> {
   const resendApiKey = process.env.RESEND_API_KEY?.trim();
+  const plunkApiKey = process.env.PLUNK_API_KEY?.trim();
+  const mailersendApiKey = process.env.MAILERSEND_API_KEY?.trim();
   const brevoApiKey = (process.env.BREVO_API_KEY || process.env.SENDINBLUE_API_KEY)?.trim();
   const sendgridApiKey = process.env.SENDGRID_API_KEY?.trim();
   const postmarkApiKey = process.env.POSTMARK_API_KEY?.trim();
 
-  // 1. Resend HTTP API (https://resend.com)
+  // 1. Plunk HTTP API (https://useplunk.com - 3,000 Free emails/month, instant setup)
+  if (plunkApiKey) {
+    try {
+      const res = await fetch('https://api.useplunk.com/v1/send', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${plunkApiKey}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          to: options.toEmail,
+          subject: options.subject,
+          body: options.htmlContent,
+          name: options.fromName
+        })
+      });
+
+      if (res.ok) {
+        console.log(`[EMAIL HTTP] Verification OTP email dispatched via Plunk API (HTTPS) to ${options.toEmail}`);
+        return { sent: true };
+      }
+      const errBody = await res.text();
+      console.warn(`[EMAIL HTTP WARNING] Plunk API responded with ${res.status}:`, errBody);
+    } catch (e: any) {
+      console.warn(`[EMAIL HTTP ERROR] Plunk API request failed:`, e?.message || e);
+    }
+  }
+
+  // 2. MailerSend HTTP API (https://mailersend.com - 3,000 Free emails/month)
+  if (mailersendApiKey) {
+    try {
+      const senderEmail = (process.env.MAILERSEND_FROM_EMAIL || options.fromEmail.replace(/.*<(.+)>.*/, '$1') || 'info@trial-796z8432v0kg014n.mlsender.net').trim();
+      const res = await fetch('https://api.mailersend.com/v1/email', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${mailersendApiKey}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          from: { email: senderEmail, name: options.fromName },
+          to: [{ email: options.toEmail, name: options.recipientName }],
+          subject: options.subject,
+          html: options.htmlContent,
+          text: options.textContent
+        })
+      });
+
+      if (res.status >= 200 && res.status < 300) {
+        console.log(`[EMAIL HTTP] Verification OTP email dispatched via MailerSend API (HTTPS) to ${options.toEmail}`);
+        return { sent: true };
+      }
+      const errBody = await res.text();
+      console.warn(`[EMAIL HTTP WARNING] MailerSend API responded with ${res.status}:`, errBody);
+    } catch (e: any) {
+      console.warn(`[EMAIL HTTP ERROR] MailerSend API request failed:`, e?.message || e);
+    }
+  }
+
+  // 3. Resend HTTP API (https://resend.com)
   if (resendApiKey) {
     try {
       const fromFormatted = options.fromEmail.includes('@resend.dev') || options.fromEmail.includes('<')
@@ -85,7 +145,7 @@ async function sendViaHttpApi(options: {
 
       // Handle Resend Sandbox limitation (without custom domain, Resend only allows sending to the account owner's email)
       if (res.status === 403 && errBody.includes('only send testing emails to your own email address')) {
-        throw new Error(`Resend Sandbox restriction: Without a custom domain verified at resend.com/domains, Resend only sends emails to your Resend account email. To send to any recipient, add a verified domain to Resend or use Brevo (brevo.com with BREVO_API_KEY - 300 free emails/day to any recipient with no domain needed).`);
+        throw new Error(`Resend Sandbox restriction: Without a custom domain verified at resend.com/domains, Resend only sends emails to your Resend account email. To send to any recipient, add a verified domain to Resend or use Plunk (useplunk.com with PLUNK_API_KEY) or Brevo.`);
       }
     } catch (e: any) {
       if (e?.message?.includes('Resend Sandbox restriction')) {
@@ -95,7 +155,7 @@ async function sendViaHttpApi(options: {
     }
   }
 
-  // 2. Brevo (Sendinblue) HTTP API (https://brevo.com - Free 300 emails/day to ANY email with no domain required)
+  // 4. Brevo (Sendinblue) HTTP API (https://brevo.com - Free 300 emails/day to ANY email with no domain required)
   if (brevoApiKey) {
     try {
       const senderEmail = (process.env.BREVO_SENDER_EMAIL || process.env.SMTP_USER || options.fromEmail.replace(/.*<(.+)>.*/, '$1') || 'amitc3348@gmail.com').trim();
@@ -125,7 +185,7 @@ async function sendViaHttpApi(options: {
     }
   }
 
-  // 3. SendGrid HTTP API (https://sendgrid.com)
+  // 5. SendGrid HTTP API (https://sendgrid.com)
   if (sendgridApiKey) {
     try {
       const res = await fetch('https://api.sendgrid.com/v3/mail/send', {
