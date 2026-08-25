@@ -119,8 +119,8 @@ export function saveTrip(trip: Trip, userId?: string): void {
       }
     }
 
-    // Asynchronously sync with backend database if authenticated
-    if (activeUserId !== 'guest') {
+    // Asynchronously sync with backend database if authenticated or public
+    if (activeUserId !== 'guest' || trip.isItineraryPublic || trip.isMemoriesPublic || trip.publishToCommunity) {
       api.saveTrip(tripWithUser).catch(err => {
         console.warn('[Sync] Background save to server failed (saved locally):', err);
       });
