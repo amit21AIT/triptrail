@@ -175,8 +175,9 @@ h6 {
   left: 0;
 }
 
-/* App Container */
-.app-container {
+/* App Container & Layout */
+.app-container,
+.app-layout {
   display: flex;
   flex-direction: column;
   min-height: 100vh;
@@ -184,13 +185,17 @@ h6 {
   background: radial-gradient(circle at 15% 5%, var(--accent-sunset-glow) 0%, transparent 35%),
     radial-gradient(circle at 85% 85%, rgba(56, 189, 248, 0.06) 0%, transparent 45%),
     var(--bg-primary);
+  padding-top: 72px;
 }
 
-/* Navigation Bar */
+/* Navigation Bar (Fixed at the top of the viewport) */
 .navbar {
-  position: sticky;
+  position: fixed;
   top: 0;
-  z-index: 100;
+  left: 0;
+  right: 0;
+  width: 100%;
+  z-index: 1000;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -200,6 +205,7 @@ h6 {
   -webkit-backdrop-filter: blur(20px);
   border-bottom: 1px solid var(--border-subtle);
   gap: 1.5rem;
+  box-sizing: border-box;
 }
 
 .nav-brand {
@@ -6854,6 +6860,11 @@ select.input-field option,
    4. Tablet Portrait & Large Phablet Breakpoint (<= 960px)
    -------------------------------------------------------------------------- */
 @media (max-width: 960px) {
+  .app-container,
+  .app-layout {
+    padding-top: 66px;
+  }
+
   .navbar {
     padding: 0.75rem 1.25rem;
     gap: 0.75rem;
@@ -6917,6 +6928,10 @@ select.input-field option,
    5. Mobile & Phablet Breakpoint (<= 768px)
    -------------------------------------------------------------------------- */
 @media (max-width: 768px) {
+  .app-container,
+  .app-layout {
+    padding-top: 60px;
+  }
 
   /* Navigation Bar Adaptations */
   .navbar {

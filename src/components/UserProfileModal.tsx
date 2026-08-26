@@ -359,8 +359,8 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                 <span>☕</span>
                 <span>Enjoying TripTrail?</span>
               </div>
-              <p style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', margin: '2px 0 0' }}>
-                TripTrail is 100% free & ad-free. Support hosting & AI development!
+              <p style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', margin: '2px 0 0', lineHeight: 1.35 }}>
+                TripTrail is built & maintained by a solo creator. Help keep it 100% ad-free, fuel new enhancements, and grow our traveler community with a coffee!
               </p>
             </div>
             <a
