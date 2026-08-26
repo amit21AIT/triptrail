@@ -1786,58 +1786,71 @@ select.input-field option,
 }
 
 .trip-card-badge {
-  font-size: 0.72rem;
+  font-size: 0.74rem;
   font-weight: 700;
-  padding: 0.3rem 0.65rem;
+  padding: 0.32rem 0.72rem;
   border-radius: var(--radius-full);
   display: inline-flex;
   align-items: center;
-  gap: 0.3rem;
-  letter-spacing: 0.02em;
-  text-transform: capitalize;
+  gap: 0.4rem;
+  letter-spacing: 0.015em;
   line-height: 1;
   white-space: nowrap;
+  background: rgba(15, 23, 42, 0.75);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
 }
 
-.trip-card-badge--info {
-  background: rgba(0, 0, 0, 0.5);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  color: rgba(255, 255, 255, 0.95);
-  border: 1px solid rgba(255, 255, 255, 0.15);
+.trip-badge-emoji {
+  font-size: 0.82rem;
+  line-height: 1;
 }
 
-.trip-card-badge--completed {
-  background: rgba(16, 185, 129, 0.2);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  color: #6ee7b7;
-  border: 1px solid rgba(16, 185, 129, 0.35);
+/* Status indicator dot styling */
+.status-indicator-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
 }
 
-.trip-card-badge--draft {
-  background: rgba(245, 158, 11, 0.2);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  color: #fcd34d;
-  border: 1px solid rgba(245, 158, 11, 0.35);
+.trip-card-badge--status.status-completed .status-indicator-dot {
+  background: #10b981;
+  box-shadow: 0 0 8px #10b981;
 }
 
-[data-theme="light"] .trip-card-badge--info {
-  background: rgba(255, 255, 255, 0.75);
+.trip-card-badge--status.status-completed {
+  border-color: rgba(16, 185, 129, 0.35);
+  color: #ffffff;
+}
+
+.trip-card-badge--status.status-draft .status-indicator-dot {
+  background: #f59e0b;
+  box-shadow: 0 0 8px #f59e0b;
+}
+
+.trip-card-badge--status.status-draft {
+  border-color: rgba(245, 158, 11, 0.35);
+  color: #ffffff;
+}
+
+[data-theme="light"] .trip-card-badge {
+  background: rgba(255, 255, 255, 0.92);
   color: #0f172a;
-  border-color: rgba(15, 23, 42, 0.1);
+  border-color: rgba(15, 23, 42, 0.14);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
 }
 
-[data-theme="light"] .trip-card-badge--completed {
-  background: rgba(16, 185, 129, 0.15);
-  color: #059669;
+[data-theme="light"] .trip-card-badge--status.status-completed {
+  color: #065f46;
   border-color: rgba(16, 185, 129, 0.3);
 }
 
-[data-theme="light"] .trip-card-badge--draft {
-  background: rgba(245, 158, 11, 0.15);
-  color: #b45309;
+[data-theme="light"] .trip-card-badge--status.status-draft {
+  color: #92400e;
   border-color: rgba(245, 158, 11, 0.3);
 }
 
@@ -1847,7 +1860,7 @@ select.input-field option,
   bottom: 0;
   left: 0;
   right: 0;
-  padding: 0.6rem 0.85rem;
+  padding: 0.65rem 0.85rem;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1855,32 +1868,47 @@ select.input-field option,
 }
 
 .trip-card-cover-destination {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 0.3rem;
+  gap: 0.35rem;
   font-size: 0.78rem;
-  font-weight: 600;
-  color: rgba(255, 255, 255, 0.92);
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+  font-weight: 700;
+  color: #ffffff;
+  background: rgba(15, 23, 42, 0.75);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  padding: 0.3rem 0.65rem;
+  border-radius: var(--radius-full);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+
+[data-theme="light"] .trip-card-cover-destination {
+  background: rgba(255, 255, 255, 0.92);
+  color: #0f172a;
+  border-color: rgba(15, 23, 42, 0.14);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
 }
 
 .trip-card-cover-budget {
-  font-size: 0.72rem;
+  font-size: 0.76rem;
   font-weight: 800;
   color: #fbbf24;
-  background: rgba(0, 0, 0, 0.4);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  padding: 0.2rem 0.55rem;
+  background: rgba(15, 23, 42, 0.75);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  padding: 0.3rem 0.7rem;
   border-radius: var(--radius-full);
   border: 1px solid rgba(251, 191, 36, 0.3);
   letter-spacing: 0.02em;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
 }
 
 [data-theme="light"] .trip-card-cover-budget {
-  color: #92400e;
-  background: rgba(255, 255, 255, 0.8);
+  color: #b45309;
+  background: rgba(255, 255, 255, 0.92);
   border-color: rgba(245, 158, 11, 0.3);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
 }
 
 /* ─── Card Body ─────────────────────────────────────────────── */
@@ -1920,12 +1948,13 @@ select.input-field option,
   color: var(--accent-sunset);
 }
 
-/* Details row (stops + privacy) */
+/* Details row (stops + budget + privacy) */
 .trip-card-details {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.65rem;
   margin-bottom: 0.65rem;
+  flex-wrap: wrap;
 }
 
 .trip-card-stops {
@@ -1935,6 +1964,26 @@ select.input-field option,
   font-size: 0.75rem;
   font-weight: 600;
   color: var(--text-secondary);
+}
+
+.trip-card-detail-budget {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 0.15rem 0.5rem;
+  border-radius: var(--radius-full);
+  background: rgba(100, 116, 139, 0.1);
+  color: var(--text-secondary);
+  border: 1px solid rgba(100, 116, 139, 0.18);
+  letter-spacing: 0.01em;
+}
+
+[data-theme="light"] .trip-card-detail-budget {
+  background: rgba(15, 23, 42, 0.05);
+  color: var(--text-secondary);
+  border-color: rgba(15, 23, 42, 0.12);
 }
 
 .trip-card-privacy-dot {

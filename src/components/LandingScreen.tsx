@@ -19,7 +19,8 @@ import {
   Share2,
   Globe,
   Lock,
-  Calendar
+  Calendar,
+  Wallet
 } from 'lucide-react';
 import type { Trip, PartyType } from '../types/trip';
 import { formatCurrency, formatBudgetCompact, formatDateRange, getSeasonFromDate, getCurrencyBudgetConfig } from '../types/trip';
@@ -784,11 +785,12 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
                       {/* Top badges */}
                       <div className="trip-card-badges">
                         <span className="trip-card-badge trip-card-badge--info">
-                          <span>{trip.partyType === 'solo' ? '🎒' : trip.partyType === 'couple' ? '💑' : trip.partyType === 'family' ? '👨‍👩‍👧‍👦' : '👯‍♂️'}</span>
+                          <span className="trip-badge-emoji">{trip.partyType === 'solo' ? '🎒' : trip.partyType === 'couple' ? '💑' : trip.partyType === 'family' ? '👨‍👩‍👧‍👦' : '👯‍♂️'}</span>
                           <span>{trip.partyType} • {trip.daysCount} {trip.daysCount === 1 ? 'Day' : 'Days'}</span>
                         </span>
-                        <span className={`trip-card-badge ${isCompleted ? 'trip-card-badge--completed' : 'trip-card-badge--draft'}`}>
-                          {isCompleted ? '✓ Completed' : '✎ Draft'}
+                        <span className={`trip-card-badge trip-card-badge--status ${isCompleted ? 'status-completed' : 'status-draft'}`}>
+                          <span className="status-indicator-dot" />
+                          <span>{isCompleted ? 'Completed' : 'Draft'}</span>
                         </span>
                       </div>
 
@@ -798,11 +800,6 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
                           <MapPin size={12} />
                           <span>{trip.destination}</span>
                         </div>
-                        {trip.budget && (
-                          <span className="trip-card-cover-budget">
-                            {formatBudgetCompact(trip.budget, currency)}
-                          </span>
-                        )}
                       </div>
                     </div>
 
@@ -820,6 +817,12 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
                           <Compass size={12} />
                           {totalActivities} stops
                         </span>
+                        {trip.budget && (
+                          <span className="trip-card-detail-budget">
+                            <Wallet size={11} />
+                            <span>{formatBudgetCompact(trip.budget, currency)}</span>
+                          </span>
+                        )}
                         <span className="trip-card-privacy-dot" title={isPublic ? 'Public' : 'Private'}>
                           {isPublic ? <Globe size={11} /> : <Lock size={11} />}
                           {isPublic ? 'Public' : 'Private'}
