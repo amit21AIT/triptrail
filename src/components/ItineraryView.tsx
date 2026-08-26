@@ -28,7 +28,6 @@ import {
   calculateDayExpenses,
   calculateActivityExpenses,
   getDefaultPartySplitCount,
-  sortActivitiesByTime,
   formatCurrency
 } from '../types/trip';
 import { useAuth } from '../context/AuthContext';
@@ -94,7 +93,7 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
   let totalCommuteMin = 0;
 
   trip.days.forEach(day => {
-    const sortedActs = sortActivitiesByTime(day.activities);
+    const sortedActs = day.activities;
     for (let i = 0; i < sortedActs.length - 1; i++) {
       const dist = calculateHaversineDistance(
         sortedActs[i].coordinates,
@@ -439,7 +438,7 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
 
               {/* Day Layout: Left timeline + Right Day Map (Screen Only) */}
               {(() => {
-                const orderedActivities = sortActivitiesByTime(day.activities);
+                const orderedActivities = day.activities;
                 return (
                   <div className={`itinerary-day-grid ${orderedActivities.length > 0 ? 'has-map' : 'no-map'}`}>
                     {/* Timeline Column */}

@@ -34,8 +34,7 @@ import {
   calculateDayExpenses,
   calculateActivityExpenses,
   getDefaultPartySplitCount,
-  formatCurrency,
-  sortActivitiesByTime
+  formatCurrency
 } from '../types/trip';
 import { useAuth } from '../context/AuthContext';
 import { useTour } from '../context/TourContext';
@@ -157,12 +156,7 @@ export const PlannerWorkspace: React.FC<PlannerWorkspaceProps> = ({
   };
 
   const currentDay = useMemo(() => {
-    const raw = trip.days.find(d => d.dayNumber === selectedDayNumber) || trip.days[0];
-    if (!raw) return raw;
-    return {
-      ...raw,
-      activities: sortActivitiesByTime(raw.activities)
-    };
+    return trip.days.find(d => d.dayNumber === selectedDayNumber) || trip.days[0];
   }, [trip.days, selectedDayNumber]);
 
   // Recalculate route commute distance & times when day activities change
@@ -192,7 +186,7 @@ export const PlannerWorkspace: React.FC<PlannerWorkspaceProps> = ({
           const updated = d.activities.map(a => a.id === editingActivity.id ? { ...a, ...actData } : a);
           return {
             ...d,
-            activities: sortActivitiesByTime(updated)
+            activities: updated
           };
         }
         return d;
@@ -215,7 +209,7 @@ export const PlannerWorkspace: React.FC<PlannerWorkspaceProps> = ({
       if (d.dayNumber === selectedDayNumber) {
         return {
           ...d,
-          activities: sortActivitiesByTime([...d.activities, newActivity])
+          activities: [...d.activities, newActivity]
         };
       }
       return d;
@@ -255,9 +249,12 @@ export const PlannerWorkspace: React.FC<PlannerWorkspaceProps> = ({
       direction
     });
 
-    const temp = activities[index];
-    activities[index] = activities[targetIndex];
-    activities[targetIndex] = temp;
+    // Swap positions and also swap their timeOfDay so slot sequence (morning/afternoon/evening/night) stays intuitive
+    const currentTimeOfDay = currentAct.timeOfDay;
+    const partnerTimeOfDay = partnerAct.timeOfDay;
+
+    activities[index] = { ...partnerAct, timeOfDay: currentTimeOfDay };
+    activities[targetIndex] = { ...currentAct, timeOfDay: partnerTimeOfDay };
 
     const updatedDays = trip.days.map(d => {
       if (d.dayNumber === selectedDayNumber) {
