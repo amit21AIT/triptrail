@@ -4,7 +4,7 @@ import {
   Compass,
   Heart,
   Sparkles,
-  ShieldCheck
+  Share2
 } from 'lucide-react';
 
 interface FooterProps {
@@ -73,13 +73,13 @@ export const Footer: React.FC<FooterProps> = ({ onOpenReviews }) => {
             </div>
 
             <p className="footer-brand-desc">
-              A friction-free visual trip planner and social memory book built for solo explorers, couples, families, and friends. 100% free and completely ad-free.
+              A friction-free visual trip planner and social memory book built for solo explorers, couples, families, and friends.
             </p>
 
             <div className="footer-trust-badges">
               <span className="footer-pill-badge">
-                <ShieldCheck size={12} color="var(--accent-emerald)" />
-                <span>100% Ad-Free</span>
+                <Share2 size={12} color="var(--accent-azure)" />
+                <span>1-Click Trip Cloning</span>
               </span>
               <span className="footer-pill-badge">
                 <Heart size={12} color="#f43f5e" />
@@ -170,7 +170,7 @@ export const Footer: React.FC<FooterProps> = ({ onOpenReviews }) => {
           <div className="footer-nav-col footer-col-philosophy">
             <h5 className="footer-col-heading">Our Promise</h5>
             <p className="footer-promise-text">
-              "We believe trip planning should ignite joy, not stress. TripTrail is handcrafted without corporate clutter, paywalls, or ads—just pure passion for travel and design."
+              "We believe trip planning should ignite joy, not stress. TripTrail is handcrafted to inspire effortless exploration, group harmony, and unforgettable travel memories."
             </p>
             <div className="footer-creator-sign">
               <span>— TripTrail Team</span>
@@ -191,7 +191,7 @@ export const Footer: React.FC<FooterProps> = ({ onOpenReviews }) => {
             <span className="footer-dot-sep">•</span>
             <Link to="/myatlas">My Atlas</Link>
             <span className="footer-dot-sep">•</span>
-            <span style={{ color: 'var(--text-muted)' }}>100% Free & Ad-Free</span>
+            <span style={{ color: 'var(--text-muted)' }}>Built for Global Explorers</span>
           </div>
         </div>
       </div>

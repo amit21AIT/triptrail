@@ -65,11 +65,11 @@ export const AboutPage: React.FC = () => {
     },
     {
       q: '👥 Can I share my live trip canvas or invite friends to view my plans?',
-      a: 'Yes! Click the Share button on any trip or atlas to copy a secure public link. Friends can view your live schedule, browse maps, and explore your photo scrapbook on any phone, tablet, or desktop browser with zero login required.'
+      a: 'Yes! Click the Share button on any trip or atlas to generate a secure public link. Friends and family can view your interactive timeline, synchronized route maps, expenses, and photo scrapbooks on mobile or desktop with zero login required.'
     },
     {
-      q: '🔒 Is TripTrail really 100% free and ad-free?',
-      a: 'Yes, 100%! TripTrail has zero banner ads, zero paywalled features, and zero paid subscription tiers. We believe travel planning should be pure and joyful. The project is maintained as a free studio supported by voluntary coffees on Buy Me a Coffee.'
+      q: '👯 Can friends clone or duplicate my shared trip to plan their own vacation?',
+      a: 'Absolutely! When anyone opens your shared public link, they can click "Clone Trip" to instantly duplicate the entire itinerary—including day-by-day stops, route commute timings, destination insights, and custom notes—directly into their own workspace and start tailoring it to their needs.'
     }
   ];
 
@@ -82,7 +82,7 @@ export const AboutPage: React.FC = () => {
         '@id': 'https://triptrail.app/about',
         'url': 'https://triptrail.app/about',
         'name': 'About TripTrail • The Joyful DIY Trip Studio',
-        'description': 'Discover how TripTrail empowers travelers with an ad-free, visual AI itinerary studio, group expense manager, Polaroid scrapbook, and interactive world atlas.',
+        'description': 'Discover how TripTrail empowers travelers with a collaborative visual AI itinerary studio, 1-click trip cloning, group expense manager, Polaroid scrapbook, and interactive world atlas.',
         'breadcrumb': {
           '@type': 'BreadcrumbList',
           'itemListElement': [
@@ -365,10 +365,10 @@ export const AboutPage: React.FC = () => {
                   <td><XCircle size={16} color="#f43f5e" /> None</td>
                 </tr>
                 <tr>
-                  <td><strong>Ad-Free & Free Forever</strong></td>
-                  <td className="highlight-col"><CheckCircle2 size={16} color="#10b981" /> 100% Free, zero popups or ads</td>
-                  <td><CheckCircle2 size={16} color="#10b981" /> Free but tedious</td>
-                  <td><XCircle size={16} color="#f43f5e" /> Paid subscriptions & ads</td>
+                  <td><strong>Instant Sharing & Trip Cloning</strong></td>
+                  <td className="highlight-col"><CheckCircle2 size={16} color="#10b981" /> 1-Click public web link & instant trip cloning</td>
+                  <td><XCircle size={16} color="#f43f5e" /> Clunky spreadsheet sharing & permission errors</td>
+                  <td><XCircle size={16} color="#f43f5e" /> Requires mandatory app downloads & logins</td>
                 </tr>
               </tbody>
             </table>

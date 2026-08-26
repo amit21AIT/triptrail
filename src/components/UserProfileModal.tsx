@@ -489,7 +489,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                   TripTrail Community
                 </div>
                 <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                  <span>100% Free & Ad-Free Studio</span>
+                  <span>Visual Travel Planning Studio</span>
                 </div>
               </div>
             </div>

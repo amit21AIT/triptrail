@@ -283,7 +283,7 @@ export const ContactPage: React.FC = () => {
                   </h3>
                 </div>
                 <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', lineHeight: 1.45, margin: '0 0 1rem' }}>
-                  TripTrail is free & ad-free! Buy a coffee to help cover server expenses and fuel new AI enhancements.
+                  Support TripTrail development to help cover AI and server infrastructure costs to fuel new features!
                 </p>
                 <a
                   href="https://buymeacoffee.com/singhamit18"
