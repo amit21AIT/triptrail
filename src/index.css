@@ -1672,7 +1672,7 @@ select.input-field option,
 
 .trips-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
   gap: 1.5rem;
 }
 
@@ -1739,7 +1739,7 @@ select.input-field option,
 
 /* ─── Cover Image ───────────────────────────────────────────── */
 .trip-card-cover {
-  height: 200px;
+  height: 235px;
   width: 100%;
   position: relative;
   overflow: hidden;
