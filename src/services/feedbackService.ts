@@ -81,14 +81,14 @@ export function saveUserReview(review: Omit<UserReview, 'id' | 'date'>): UserRev
   return newReview;
 }
 
-// Obfuscated target recipient (amitc3348@gmail.com)
-const RECIPIENT_B64 = 'YW1pdGMzMzQ4QGdtYWlsLmNvbQ==';
+// Obfuscated target recipient (triptrail.support@gmail.com)
+const RECIPIENT_B64 = 'dHJpcHRyYWlsLnN1cHBvcnRAZ21haWwuY29t';
 
 export function getRecipientEmail(): string {
   try {
     return atob(RECIPIENT_B64);
   } catch {
-    return 'amitc3348@gmail.com';
+    return 'triptrail.support@gmail.com';
   }
 }
 

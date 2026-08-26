@@ -11,6 +11,8 @@ import { SharedItineraryPage } from '../pages/SharedItineraryPage';
 import { SharedMemoriesPage } from '../pages/SharedMemoriesPage';
 import { SharedAtlasPage } from '../pages/SharedAtlasPage';
 import { MyAtlasPage } from '../pages/MyAtlasPage';
+import { AboutPage } from '../pages/AboutPage';
+import { ContactPage } from '../pages/ContactPage';
 import { NotFoundPage } from '../pages/NotFoundPage';
 
 const SmartShareRedirect: React.FC = () => {
@@ -29,6 +31,10 @@ const SmartShareRedirect: React.FC = () => {
 export const AppRoutes: React.FC = () => {
   return (
     <Routes>
+      {/* Public Standalone Pages (No login required, SEO indexed) */}
+      <Route path="/about" element={<AboutPage />} />
+      <Route path="/contact" element={<ContactPage />} />
+
       {/* Public Standalone Authentication Route */}
       <Route path="/auth" element={<AuthPage />} />
       <Route path="/login" element={<Navigate to="/auth" replace />} />

@@ -130,6 +130,7 @@ export const MemoriesPage: React.FC = () => {
             {/* 3D Animated Preview / Memories Studio Toggle - Orange Outline Form */}
             <button
               className="btn btn-sm btn-orange-outline"
+              data-tour="memories-3d-preview-btn"
               onClick={() => setScrapbookPreview(!scrapbookPreview)}
               style={{
                 display: 'inline-flex',

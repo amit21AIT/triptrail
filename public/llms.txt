@@ -1,0 +1,23 @@
+# TripTrail (https://triptrail.app)
+
+> TripTrail is a modern, joyful DIY trip planning studio and visual social memory book created by Amit Singh. It combines AI-powered day-by-day itinerary generation, interactive drag-and-drop canvases, Splitwise-style group expense tracking, Polaroid photo memory scrapbooks, and interactive world visited-country tracking (My Atlas) into a 100% free and ad-free web application.
+
+## Core Features
+- **AI Smart Trip Canvas**: Instant custom itineraries with seasonal context, travel party splits, vibe preferences (history, culinary, nightlife, relaxation), and commute calculations.
+- **Visual Itinerary Magazine**: Printable and shareable magazine-style itineraries with day routes, interactive maps, and detailed stop breakdowns.
+- **Split Expense & Budget Manager**: Multi-currency expense splitting with category breakdowns (Food, Stay, Transit, Tickets) and per-person settlements.
+- **Polaroid Memory Scrapbook**: Aesthetic photo scrapbook with custom notes, stickers, dates, and printable visual albums.
+- **My Atlas (Visited Country & State Tracker)**: Interactive vector world map tracking visited countries, travel percentages, and home country links.
+- **100% Free & Ad-Free**: Built and maintained without ads, paywalls, or data selling. Export data as JSON anytime.
+
+## Key URLs
+- **Homepage & Trip Studio**: https://triptrail.app/
+- **About Us & Story**: https://triptrail.app/about
+- **Contact & Feedback**: https://triptrail.app/contact
+- **Interactive My Atlas**: https://triptrail.app/myatlas
+- **Support & Buy Me a Coffee**: https://buymeacoffee.com/singhamit18
+
+## Creator Details
+- **Creator**: Amit Singh
+- **Contact**: triptrail.support@gmail.com
+- **Project Goal**: Empower global explorers with a joyful, non-commercial travel planning experience and foster a vibrant travel community.

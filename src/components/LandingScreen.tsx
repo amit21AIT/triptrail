@@ -31,6 +31,7 @@ import { BudgetRangeSlider } from './common/BudgetRangeSlider';
 import { useAuth } from '../context/AuthContext';
 import { DateRangePicker } from './common/DateRangePicker';
 import { ReviewsSection } from './common/ReviewsSection';
+import { Footer } from './common/Footer';
 import { ShareModal } from './ShareModal';
 import { AIQuotaExceededModal } from './AIQuotaExceededModal';
 import { api } from '../services/apiClient';
@@ -956,27 +957,8 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
       {/* Community Reviews & Ratings Section */}
       <ReviewsSection />
 
-      {/* Footer Banner */}
-      <footer
-        style={{
-          borderTop: '1px solid var(--border-subtle)',
-          padding: '2.5rem 1.5rem',
-          margin: '3rem auto 1rem',
-          maxWidth: '1280px',
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          gap: '0.75rem',
-          textAlign: 'center'
-        }}
-      >
-        <span style={{ fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
-          Crafted with ❤️ for global nomads & explorers
-        </span>
-        <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', margin: 0 }}>
-          TripTrail © 2026 • 100% Free & Open DIY Trip Studio
-        </p>
-      </footer>
+      {/* Universal Modern Application Footer */}
+      <Footer />
 
       {/* Start Choice Modal (Self-Plan vs AI Template) */}
       {showAIOptionsPrompt && (
@@ -1061,9 +1043,9 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
                     fontWeight: 800,
                     padding: '0.2rem 0.55rem',
                     borderRadius: '9999px',
-                    background: aiCredits.isLimitReached ? 'rgba(255, 107, 74, 0.15)' : 'rgba(251, 176, 52, 0.15)',
+                    background: aiCredits.isLimitReached ? 'rgba(244, 63, 94, 0.15)' : 'rgba(255, 107, 74, 0.12)',
                     color: aiCredits.isLimitReached ? '#f43f5e' : 'var(--accent-sunset-light)',
-                    border: aiCredits.isLimitReached ? '1px solid rgba(255, 107, 74, 0.3)' : '1px solid rgba(251, 176, 52, 0.3)'
+                    border: aiCredits.isLimitReached ? '1px solid rgba(244, 63, 94, 0.3)' : '1px solid rgba(255, 107, 74, 0.25)'
                   }}
                 >
                   {aiCredits.isLimitReached ? '5 / 5 Used' : `⚡ ${aiCredits.remaining} / ${aiCredits.max} Free`}

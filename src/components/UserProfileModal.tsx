@@ -1,4 +1,5 @@
 import React, { useState, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   X,
   User as UserIcon,
@@ -11,7 +12,10 @@ import {
   Trash2,
   Phone,
   Coins,
-  Loader2
+  Loader2,
+  BookOpen,
+  MessageSquare,
+  Sparkles
 } from 'lucide-react';
 import type { User, UserStats } from '../types/auth';
 import { type Trip, SUPPORTED_CURRENCIES } from '../types/trip';
@@ -40,7 +44,9 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
   onSignOut,
   onClose
 }) => {
+  const navigate = useNavigate();
   const userStats = stats || computeUserStats(trips);
+
   const [name, setName] = useState(user.name);
   const [phone, setPhone] = useState(user.phone || '');
   const [bio, setBio] = useState(user.bio || '');
@@ -105,9 +111,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
         avatarUrl
       });
 
-      // Synchronize My Atlas Home Country with User Profile Home Country
       setUserHomeCountry(homeCountry, user.id);
-
       onUpdateUser(updated);
       toast.success('Profile preferences updated!');
       onClose();
@@ -143,56 +147,96 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
   };
 
   return (
-    <div className="modal-backdrop">
-      <div className="modal-content" style={{ maxWidth: '640px', padding: '0', overflow: 'hidden' }}>
-        {/* Header with Avatar Banner */}
-        <div style={{
-          padding: '2rem',
-          background: 'linear-gradient(135deg, rgba(255,107,74,0.15) 0%, rgba(56,189,248,0.1) 100%)',
-          borderBottom: '1px solid var(--border-subtle)',
-          position: 'relative'
-        }}>
+    <div className="modal-backdrop" onClick={onClose}>
+      <div
+        className="modal-content"
+        style={{
+          maxWidth: '620px',
+          padding: 0,
+          overflow: 'hidden',
+          borderRadius: 'var(--radius-2xl, 24px)',
+          border: '1px solid var(--border-subtle)',
+          boxShadow: '0 25px 60px -12px rgba(0, 0, 0, 0.6), 0 0 40px rgba(255, 107, 74, 0.08)',
+          background: 'var(--bg-surface)'
+        }}
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* =========================================================================
+            HEADER: Sunset Gradient Glow & Identity Card
+           ========================================================================= */}
+        <div
+          style={{
+            padding: '1.75rem 2rem 1.5rem',
+            background: 'linear-gradient(135deg, rgba(255, 107, 74, 0.16) 0%, rgba(244, 63, 94, 0.08) 50%, rgba(56, 189, 248, 0.06) 100%)',
+            borderBottom: '1px solid var(--border-subtle)',
+            position: 'relative'
+          }}
+        >
           <button
+            type="button"
             className="modal-close-btn"
-            style={{ position: 'absolute', top: '1.25rem', right: '1.25rem' }}
+            style={{
+              position: 'absolute',
+              top: '1.25rem',
+              right: '1.25rem',
+              background: 'rgba(255, 255, 255, 0.08)',
+              border: '1px solid var(--border-subtle)'
+            }}
             onClick={onClose}
           >
             <X size={16} />
           </button>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem' }}>
-            <div style={{ position: 'relative' }}>
-              <div style={{
-                width: '74px',
-                height: '74px',
-                borderRadius: '50%',
-                background: 'var(--bg-surface-elevated)',
-                border: '2.5px solid var(--accent-sunset)',
-                overflow: 'hidden',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                boxShadow: 'var(--shadow-md)'
-              }}>
+            {/* Avatar with Sunset Ring */}
+            <div style={{ position: 'relative', flexShrink: 0 }}>
+              <div
+                style={{
+                  width: '76px',
+                  height: '76px',
+                  borderRadius: '50%',
+                  background: 'var(--bg-surface)',
+                  border: '2.5px solid var(--accent-sunset)',
+                  overflow: 'hidden',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  boxShadow: '0 8px 24px rgba(255, 107, 74, 0.25)'
+                }}
+              >
                 {avatarUrl ? (
                   <img src={avatarUrl} alt={user.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                 ) : (
-                  <UserIcon size={32} color="var(--accent-sunset-light)" />
+                  <UserIcon size={34} color="var(--accent-sunset-light)" />
                 )}
                 {isUploading && (
-                  <div style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: '50%' }}>
+                  <div style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.65)', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: '50%' }}>
                     <Loader2 size={20} className="spin" color="#ffffff" />
                   </div>
                 )}
               </div>
             </div>
 
-            <div>
-              <h2 style={{ fontSize: '1.4rem', marginBottom: '0.2rem', color: 'var(--text-primary)' }}>{user.name}</h2>
-              <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', margin: 0 }}>{user.email}</p>
-              
-              {/* Photo Upload & Change Buttons */}
-              <div style={{ display: 'flex', gap: '0.4rem', marginTop: '0.5rem' }}>
+            {/* Name, Email & Micro Photo Controls */}
+            <div style={{ flex: 1 }}>
+              <h2
+                style={{
+                  fontSize: '1.45rem',
+                  fontWeight: 800,
+                  margin: '0 0 0.2rem',
+                  color: 'var(--text-primary)',
+                  letterSpacing: '-0.02em',
+                  fontFamily: 'var(--font-heading)'
+                }}
+              >
+                {user.name}
+              </h2>
+              <p style={{ fontSize: '0.84rem', color: 'var(--text-secondary)', margin: 0 }}>
+                {user.email}
+              </p>
+
+              {/* Photo Action Pills */}
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', marginTop: '0.65rem' }}>
                 <input
                   type="file"
                   ref={fileInputRef}
@@ -203,32 +247,66 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                 <button
                   type="button"
                   className="btn btn-secondary btn-sm"
-                  style={{ fontSize: '0.72rem', padding: '0.25rem 0.55rem' }}
+                  style={{
+                    height: '32px',
+                    fontSize: '0.74rem',
+                    padding: '0 0.75rem',
+                    borderRadius: 'var(--radius-full)',
+                    background: 'rgba(255, 255, 255, 0.06)',
+                    border: '1px solid var(--border-subtle)',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.35rem'
+                  }}
                   onClick={() => fileInputRef.current?.click()}
                   disabled={isUploading}
                 >
-                  <Camera size={12} />
+                  <Camera size={13} />
                   <span>Upload Photo</span>
                 </button>
+
                 <button
                   type="button"
                   className="btn btn-secondary btn-sm"
-                  style={{ fontSize: '0.72rem', padding: '0.25rem 0.55rem' }}
+                  style={{
+                    height: '32px',
+                    fontSize: '0.74rem',
+                    padding: '0 0.75rem',
+                    borderRadius: 'var(--radius-full)',
+                    background: 'rgba(255, 255, 255, 0.06)',
+                    border: '1px solid var(--border-subtle)',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.35rem'
+                  }}
                   onClick={handleRollAvatar}
-                  title="Generate cute avatar"
+                  title="Generate alternative avatar style"
                 >
-                  <RotateCcw size={12} />
+                  <RotateCcw size={13} />
                   <span>Roll Avatar</span>
                 </button>
+
                 {avatarUrl && (
                   <button
                     type="button"
-                    className="btn btn-ghost btn-sm"
-                    style={{ fontSize: '0.72rem', padding: '0.25rem 0.45rem' }}
+                    className="btn btn-sm"
+                    style={{
+                      height: '32px',
+                      width: '32px',
+                      padding: 0,
+                      borderRadius: 'var(--radius-full)',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      color: '#f43f5e',
+                      background: 'rgba(244, 63, 94, 0.08)',
+                      border: '1px solid rgba(244, 63, 94, 0.25)',
+                      boxSizing: 'border-box'
+                    }}
                     onClick={handleRemovePhoto}
                     title="Reset to default avatar"
                   >
-                    <Trash2 size={12} color="var(--text-muted)" />
+                    <Trash2 size={13} color="#f43f5e" />
                   </button>
                 )}
               </div>
@@ -236,70 +314,99 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
           </div>
         </div>
 
-        {/* Travel Stats Shelf */}
-        <div className="modal-user-stats-grid">
+        {/* =========================================================================
+            TRAVEL STATS SHELF: Clean 4-Column Stat Tiles
+           ========================================================================= */}
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(4, 1fr)',
+            padding: '1rem 1.5rem',
+            background: 'var(--bg-surface-elevated)',
+            borderBottom: '1px solid var(--border-subtle)',
+            gap: '0.75rem'
+          }}
+        >
           <div style={{ textAlign: 'center' }}>
-            <div style={{ fontSize: '1.3rem', fontWeight: 900, color: 'var(--accent-sunset-light)', fontFamily: 'var(--font-heading)' }}>
+            <div style={{ fontSize: '1.35rem', fontWeight: 900, color: 'var(--accent-sunset-light)', fontFamily: 'var(--font-heading)', lineHeight: 1.2 }}>
               {userStats.totalTrips}
             </div>
-            <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Trips</div>
+            <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700, letterSpacing: '0.05em', marginTop: '2px' }}>
+              Trips
+            </div>
           </div>
 
           <div style={{ textAlign: 'center' }}>
-            <div style={{ fontSize: '1.3rem', fontWeight: 900, color: 'var(--accent-emerald)', fontFamily: 'var(--font-heading)' }}>
+            <div style={{ fontSize: '1.35rem', fontWeight: 900, color: 'var(--accent-emerald)', fontFamily: 'var(--font-heading)', lineHeight: 1.2 }}>
               {userStats.completedTrips}
             </div>
-            <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Completed</div>
+            <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700, letterSpacing: '0.05em', marginTop: '2px' }}>
+              Completed
+            </div>
           </div>
 
           <div style={{ textAlign: 'center' }}>
-            <div style={{ fontSize: '1.3rem', fontWeight: 900, color: 'var(--accent-azure)', fontFamily: 'var(--font-heading)' }}>
+            <div style={{ fontSize: '1.35rem', fontWeight: 900, color: 'var(--accent-azure)', fontFamily: 'var(--font-heading)', lineHeight: 1.2 }}>
               {userStats.totalPlacesVisited}
             </div>
-            <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Stops</div>
+            <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700, letterSpacing: '0.05em', marginTop: '2px' }}>
+              Stops
+            </div>
           </div>
 
           <div style={{ textAlign: 'center' }}>
-            <div style={{ fontSize: '1.3rem', fontWeight: 900, color: 'var(--accent-gold)', fontFamily: 'var(--font-heading)' }}>
+            <div style={{ fontSize: '1.35rem', fontWeight: 900, color: 'var(--accent-sunset)', fontFamily: 'var(--font-heading)', lineHeight: 1.2 }}>
               {userStats.totalPhotosCaptured}
             </div>
-            <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Photos</div>
+            <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700, letterSpacing: '0.05em', marginTop: '2px' }}>
+              Photos
+            </div>
           </div>
         </div>
 
-        {/* Edit Form */}
-        <form onSubmit={handleSave} noValidate style={{ padding: '1.75rem 2rem' }}>
-          <div className="modal-form-grid-2">
-            <div className="form-group">
-              <label className="form-label">Full Name</label>
+        {/* =========================================================================
+            FORM BODY: Personal Details & Travel Preferences
+           ========================================================================= */}
+        <form onSubmit={handleSave} noValidate style={{ padding: '1.5rem 2rem 1.75rem' }}>
+          <div className="modal-form-grid-2" style={{ gap: '1rem', marginBottom: '1rem' }}>
+            <div className="form-group" style={{ marginBottom: 0 }}>
+              <label className="form-label" style={{ fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.35rem' }}>
+                Full Name
+              </label>
               <input
                 type="text"
                 className="input-field"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                style={{ paddingLeft: '1rem' }}
+                style={{ height: '42px', padding: '0 0.9rem', fontSize: '0.88rem', boxSizing: 'border-box' }}
               />
             </div>
 
-            <div className="form-group">
-              <label className="form-label">Phone Number (Optional)</label>
-              <div className="input-wrapper">
-                <Phone className="input-icon" size={16} />
+            <div className="form-group" style={{ marginBottom: 0 }}>
+              <label className="form-label" style={{ fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.35rem' }}>
+                Phone Number (Optional)
+              </label>
+              <div className="input-wrapper" style={{ height: '42px' }}>
+                <Phone className="input-icon" size={15} />
                 <input
                   type="tel"
                   className="input-field"
                   placeholder="+1 (555) 019-2834"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
+                  style={{ height: '42px', padding: '0 0.9rem 0 2.3rem', fontSize: '0.88rem', boxSizing: 'border-box' }}
                 />
               </div>
             </div>
           </div>
 
-          <div className="modal-form-grid-2">
-            <div className="form-group">
-              <label className="form-label">Home Country (My Atlas)</label>
+          <div className="modal-form-grid-2" style={{ gap: '1rem', marginBottom: '1rem' }}>
+            <div className="form-group" style={{ marginBottom: 0 }}>
+              <label className="form-label" style={{ fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.35rem' }}>
+                Home Country (My Atlas)
+              </label>
               <CustomDropdown<string>
+                className="profile-modal-dropdown"
                 options={ALL_WORLD_COUNTRIES.map((c) => ({
                   value: c.code,
                   label: `${c.name} (${c.code})`,
@@ -308,13 +415,16 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                 value={homeCountry}
                 onChange={(val) => setHomeCountry(val)}
                 minWidth="100%"
-                icon={<Globe size={16} />}
+                icon={<Globe size={15} />}
               />
             </div>
 
-            <div className="form-group">
-              <label className="form-label">Currency (App & Expenses)</label>
+            <div className="form-group" style={{ marginBottom: 0 }}>
+              <label className="form-label" style={{ fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.35rem' }}>
+                Currency (App & Expenses)
+              </label>
               <CustomDropdown<string>
+                className="profile-modal-dropdown"
                 options={Object.values(SUPPORTED_CURRENCIES).map((curr) => ({
                   value: curr.code,
                   label: `${curr.code} - ${curr.name}`,
@@ -323,84 +433,199 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                 value={preferredCurrency}
                 onChange={(val) => setPreferredCurrency(val)}
                 minWidth="100%"
-                icon={<Coins size={16} />}
+                icon={<Coins size={15} />}
               />
             </div>
           </div>
 
           <div className="form-group" style={{ marginBottom: '1.25rem' }}>
-            <label className="form-label">Bio / Traveler Style</label>
+            <label className="form-label" style={{ fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.35rem' }}>
+              Bio / Traveler Style
+            </label>
             <textarea
               className="input-field"
               rows={2}
-              style={{ padding: '0.75rem 1rem', resize: 'none', height: '65px' }}
+              style={{ padding: '0.65rem 0.9rem', resize: 'none', height: '64px', fontSize: '0.86rem', lineHeight: 1.45, boxSizing: 'border-box' }}
               placeholder="Seeking hidden alleys, road trips, and mountain sunrises..."
               value={bio}
               onChange={(e) => setBio(e.target.value)}
             />
           </div>
 
-          {/* Support the Creator Card */}
+          {/* =========================================================================
+              CLEAN COMMUNITY & QUICK DISCOVERY STRIP (Sleek & Eye-Pleasing)
+             ========================================================================= */}
           <div
             style={{
-              background: 'linear-gradient(135deg, rgba(255, 221, 0, 0.08) 0%, rgba(251, 176, 52, 0.15) 100%)',
-              border: '1px solid rgba(251, 176, 52, 0.35)',
-              borderRadius: 'var(--radius-lg)',
+              background: 'linear-gradient(135deg, rgba(255, 107, 74, 0.05) 0%, rgba(255, 107, 74, 0.02) 100%)',
+              border: '1px solid var(--border-subtle)',
+              borderRadius: 'var(--radius-xl, 16px)',
               padding: '0.85rem 1rem',
-              marginTop: '1.25rem',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
-              gap: '0.75rem'
+              gap: '0.75rem',
+              marginBottom: '1.5rem'
             }}
           >
-            <div>
-              <div style={{ fontSize: '0.82rem', fontWeight: 800, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                <span>☕</span>
-                <span>Enjoying TripTrail?</span>
+            {/* Left: Creator Project Tag */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              <div
+                style={{
+                  width: '32px',
+                  height: '32px',
+                  borderRadius: '50%',
+                  background: 'rgba(255, 107, 74, 0.12)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flexShrink: 0
+                }}
+              >
+                <Sparkles size={15} color="var(--accent-sunset)" />
               </div>
-              <p style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', margin: '2px 0 0', lineHeight: 1.35 }}>
-                TripTrail is built & maintained by a solo creator. Help keep it 100% ad-free, fuel new enhancements, and grow our traveler community with a coffee!
-              </p>
+              <div>
+                <div style={{ fontSize: '0.82rem', fontWeight: 800, color: 'var(--text-primary)', lineHeight: 1.2 }}>
+                  TripTrail Community
+                </div>
+                <div style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                  <span>100% Free & Ad-Free Studio</span>
+                </div>
+              </div>
             </div>
-            <a
-              href="https://buymeacoffee.com/singhamit18"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="btn btn-sm"
-              style={{
-                background: 'linear-gradient(135deg, #ffdd00 0%, #fbb034 100%)',
-                color: '#111827',
-                fontWeight: 800,
-                fontSize: '0.75rem',
-                padding: '0.35rem 0.75rem',
-                borderRadius: '9999px',
-                textDecoration: 'none',
-                flexShrink: 0,
-                boxShadow: '0 2px 6px rgba(251, 176, 52, 0.35)'
-              }}
-            >
-              Buy a Coffee ☕
-            </a>
-          </div>
 
-          {/* Action Buttons */}
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '1.5rem', borderTop: '1px solid var(--border-subtle)', paddingTop: '1.25rem' }}>
-            <div style={{ display: 'flex', gap: '0.6rem' }}>
+            {/* Right: Sleek Action Pills (About, Contact, Coffee) */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexShrink: 0 }}>
               <button
                 type="button"
-                className="btn btn-secondary btn-sm"
-                onClick={handleExportData}
-                title="Export all trips, photos and data as JSON"
+                className="btn btn-sm"
+                onClick={() => {
+                  onClose();
+                  navigate('/about');
+                }}
+                style={{
+                  height: '32px',
+                  fontSize: '0.76rem',
+                  padding: '0 0.75rem',
+                  borderRadius: 'var(--radius-full)',
+                  background: 'var(--bg-surface)',
+                  border: '1px solid var(--border-subtle)',
+                  color: 'var(--text-primary)',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.35rem',
+                  fontWeight: 600
+                }}
+                title="Read TripTrail Story & Mission"
               >
-                <Download size={14} />
-                <span>Export My Data</span>
+                <BookOpen size={13} color="var(--accent-sunset)" />
+                <span>About</span>
               </button>
 
               <button
                 type="button"
                 className="btn btn-sm"
-                style={{ color: '#f43f5e', background: 'rgba(244, 63, 94, 0.1)', border: '1px solid rgba(244, 63, 94, 0.25)' }}
+                onClick={() => {
+                  onClose();
+                  navigate('/contact');
+                }}
+                style={{
+                  height: '32px',
+                  fontSize: '0.76rem',
+                  padding: '0 0.75rem',
+                  borderRadius: 'var(--radius-full)',
+                  background: 'var(--bg-surface)',
+                  border: '1px solid var(--border-subtle)',
+                  color: 'var(--text-primary)',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.35rem',
+                  fontWeight: 600
+                }}
+                title="Send Feedback or Ask a Question"
+              >
+                <MessageSquare size={13} color="var(--accent-sunset)" />
+                <span>Contact</span>
+              </button>
+
+              <a
+                href="https://buymeacoffee.com/singhamit18"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn btn-sm"
+                style={{
+                  height: '32px',
+                  fontSize: '0.76rem',
+                  padding: '0 0.85rem',
+                  borderRadius: 'var(--radius-full)',
+                  background: 'linear-gradient(135deg, #ffdd00 0%, #fbb034 100%)',
+                  color: '#0f172a',
+                  fontWeight: 800,
+                  textDecoration: 'none',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.3rem',
+                  boxShadow: '0 2px 8px rgba(0, 0, 0, 0.25)',
+                  border: 'none'
+                }}
+                title="Support TripTrail on Buy Me a Coffee"
+              >
+                <span>☕ Coffee</span>
+              </a>
+            </div>
+          </div>
+
+          {/* =========================================================================
+              FOOTER ACTIONS: Export Data, Sign Out, Save Changes
+             ========================================================================= */}
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              borderTop: '1px solid var(--border-subtle)',
+              paddingTop: '1.25rem'
+            }}
+          >
+            {/* Left Secondary Utilities */}
+            <div style={{ display: 'flex', gap: '0.5rem' }}>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={handleExportData}
+                style={{
+                  height: '42px',
+                  fontSize: '0.82rem',
+                  padding: '0 0.95rem',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.45rem',
+                  borderRadius: 'var(--radius-md)',
+                  boxSizing: 'border-box'
+                }}
+                title="Export all trips, photos, and settings as JSON"
+              >
+                <Download size={14} />
+                <span>Export Data</span>
+              </button>
+
+              <button
+                type="button"
+                className="btn btn-sm"
+                style={{
+                  height: '42px',
+                  fontSize: '0.82rem',
+                  padding: '0 0.95rem',
+                  color: '#f43f5e',
+                  background: 'rgba(244, 63, 94, 0.08)',
+                  border: '1px solid rgba(244, 63, 94, 0.2)',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.45rem',
+                  borderRadius: 'var(--radius-md)',
+                  fontWeight: 600,
+                  boxSizing: 'border-box'
+                }}
                 onClick={() => {
                   onSignOut();
                   onClose();
@@ -411,10 +636,23 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
               </button>
             </div>
 
+            {/* Right Primary Save Button */}
             <button
               type="submit"
               className="btn btn-primary"
               disabled={isSaving}
+              style={{
+                height: '42px',
+                fontSize: '0.88rem',
+                fontWeight: 800,
+                padding: '0 1.35rem',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.5rem',
+                borderRadius: 'var(--radius-md)',
+                boxShadow: 'var(--shadow-glow)',
+                boxSizing: 'border-box'
+              }}
             >
               <Save size={15} />
               <span>{isSaving ? 'Saving...' : 'Save Changes'}</span>

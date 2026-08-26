@@ -340,6 +340,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                   {!readOnly && dayPhotos.length < MAX_PHOTOS_PER_DAY && (
                     <button
                       className="btn btn-secondary btn-sm"
+                      data-tour="memories-add-photo"
                       onClick={() => setActiveUploadDayNum(isUploadingThisDay ? null : dayMem.dayNumber)}
                     >
                       <Plus size={14} />
@@ -528,6 +529,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                       <div
                         key={photo.id}
                         className="polaroid-card"
+                        {...(pIdx === 0 && dayMem.dayNumber === 1 ? { 'data-tour': 'first-polaroid-card' } : {})}
                         style={{ '--rot': rot } as React.CSSProperties}
                       >
                         {/* Tape sticker on top */}

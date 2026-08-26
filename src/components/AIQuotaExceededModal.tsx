@@ -1,5 +1,5 @@
 import React from 'react';
-import { Sparkles, X, AlertCircle } from 'lucide-react';
+import { Sparkles, X } from 'lucide-react';
 
 export interface AIQuotaExceededModalProps {
   isOpen: boolean;
@@ -50,13 +50,12 @@ export const AIQuotaExceededModal: React.FC<AIQuotaExceededModalProps> = ({
             width: '64px',
             height: '64px',
             borderRadius: '50%',
-            background: 'linear-gradient(135deg, rgba(255, 107, 74, 0.15) 0%, rgba(251, 176, 52, 0.25) 100%)',
+            background: 'linear-gradient(135deg, rgba(255, 107, 74, 0.2) 0%, rgba(244, 63, 94, 0.15) 100%)',
             border: '2px solid rgba(255, 107, 74, 0.4)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            margin: '0 auto 1.25rem',
-            boxShadow: '0 0 20px rgba(255, 107, 74, 0.25)'
+            margin: '0 auto 1.25rem'
           }}
         >
           <Sparkles size={30} color="var(--accent-sunset)" />
@@ -73,12 +72,13 @@ export const AIQuotaExceededModal: React.FC<AIQuotaExceededModalProps> = ({
             border: '1px solid rgba(255, 107, 74, 0.3)',
             color: 'var(--accent-sunset-light)',
             fontSize: '0.78rem',
-            fontWeight: 800,
-            marginBottom: '1rem'
+            fontWeight: 700,
+            marginBottom: '1rem',
+            textTransform: 'uppercase',
+            letterSpacing: '0.05em'
           }}
         >
-          <AlertCircle size={13} />
-          <span>Free Credits Expired (5 / 5 Used)</span>
+          Daily AI Trip Limit Reached
         </div>
 
         <h2 style={{ fontSize: '1.6rem', fontWeight: 900, marginBottom: '0.6rem', color: 'var(--text-primary)' }}>
@@ -165,8 +165,8 @@ export const AIQuotaExceededModal: React.FC<AIQuotaExceededModalProps> = ({
             justifyContent: 'space-between',
             padding: '0.75rem 1rem',
             borderRadius: 'var(--radius-md)',
-            background: 'rgba(251, 176, 52, 0.08)',
-            border: '1px solid rgba(251, 176, 52, 0.25)',
+            background: 'linear-gradient(135deg, rgba(255, 107, 74, 0.08) 0%, rgba(255, 107, 74, 0.02) 100%)',
+            border: '1px solid rgba(255, 107, 74, 0.25)',
             textAlign: 'left'
           }}
         >

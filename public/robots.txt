@@ -1,0 +1,36 @@
+# robots.txt for TripTrail (https://triptrail.app)
+User-agent: *
+Allow: /
+Allow: /about
+Allow: /contact
+Allow: /myatlas
+Allow: /share/
+Allow: /llms.txt
+
+# Disallow private user workspaces
+Disallow: /plan/
+Disallow: /expenses/
+Disallow: /memories/
+
+# Sitemaps
+Sitemap: https://triptrail.app/sitemap.xml
+
+# LLM Crawler Specific Rules (Agentic SEO)
+User-agent: GPTBot
+Allow: /
+Allow: /llms.txt
+
+User-agent: Claude-Web
+Allow: /
+Allow: /llms.txt
+
+User-agent: PerplexityBot
+Allow: /
+Allow: /llms.txt
+
+User-agent: Google-Extended
+Allow: /
+Allow: /llms.txt
+
+User-agent: CCBot
+Allow: /

@@ -153,6 +153,53 @@ export function createSampleMasterpieceTrip(userId?: string): Trip {
     }
   ];
 
+  const sampleMemories = [
+    {
+      dayNumber: 1,
+      highlightStory: 'Watching the sun cast golden reflections across the ancient Colosseum stones before strolling down Trastevere.',
+      moodEmoji: '✨',
+      photos: [
+        {
+          id: 'mem-p1',
+          url: 'https://images.unsplash.com/photo-1552832230-c0197dd311b5?auto=format&fit=crop&w=800&q=80',
+          caption: 'Colosseum at golden hour 🏛️',
+          takenAt: '10:30 AM'
+        },
+        {
+          id: 'mem-p2',
+          url: 'https://images.unsplash.com/photo-1525874684015-58379d421a52?auto=format&fit=crop&w=800&q=80',
+          caption: 'Coins tossed into Trevi Fountain ⛲',
+          takenAt: '3:45 PM'
+        },
+        {
+          id: 'mem-p3',
+          url: 'https://images.unsplash.com/photo-1534447677768-be436bb09401?auto=format&fit=crop&w=800&q=80',
+          caption: 'Evening Trastevere pasta & Chianti 🍷',
+          takenAt: '8:15 PM'
+        }
+      ]
+    },
+    {
+      dayNumber: 2,
+      highlightStory: 'The morning light filtering into the Pantheon dome was pure architectural magic.',
+      moodEmoji: '🕊️',
+      photos: [
+        {
+          id: 'mem-p4',
+          url: 'https://images.unsplash.com/photo-1548625361-195fe2168df1?auto=format&fit=crop&w=800&q=80',
+          caption: 'Vatican Spiral Staircase 🌀',
+          takenAt: '11:00 AM'
+        },
+        {
+          id: 'mem-p5',
+          url: 'https://images.unsplash.com/photo-1588614959060-4d144f28b207?auto=format&fit=crop&w=800&q=80',
+          caption: 'Piazza Navona street artists 🎨',
+          takenAt: '4:20 PM'
+        }
+      ]
+    }
+  ];
+
   const sampleTrip: Trip = {
     id: `trip_sample_rome_${Date.now()}`,
     userId,
@@ -169,6 +216,7 @@ export function createSampleMasterpieceTrip(userId?: string): Trip {
     centerCoordinates: curated.center,
     days,
     expenses: sampleExpenses,
+    memories: sampleMemories,
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString()
   };

@@ -213,23 +213,52 @@ export const TOUR_STEPS: TourStepConfig[] = [
     actionTip: '👆 Click this tab or press Next Step to view the Memories Studio.'
   },
 
-  // --- 16. POLAROID SCRAPBOOK (MEMORIES) ---
+  // --- 16. TRIP MEMORIES SCRAPBOOK (MEMORIES) ---
   {
     id: 'memories-scrapbook-step',
     targetSelector: '[data-tour="memories-grid"]',
-    title: '16. Polaroid Scrapbook & Stories',
-    content: 'When your trip wraps up, turn photos into vintage Polaroid frames with handwritten travel stories and export a keepsake scrapbook album.',
+    title: '16. Trip Memories & Polaroid Scrapbook',
+    content: 'Preserve your adventure in an aesthetic scrapbook album! Each day features Polaroid snapshots with washi tape stickers, custom tilt angles, and handwritten story captions.',
     placement: 'top',
     route: '/memories',
-    badge: 'POLAROID MEMORIES',
-    badgeColor: 'var(--accent-rose)'
+    badge: 'TRIP MEMORIES',
+    badgeColor: 'var(--accent-rose)',
+    actionTip: '📸 Click any Polaroid snapshot to inspect full details and travel memories.'
   },
 
-  // --- 17. NAVIGATE TO MY ATLAS (NAVBAR GLOBE BUTTON) ---
+  // --- 17. 3D ANIMATED PHYSICAL SCRAPBOOK (MEMORIES) ---
+  {
+    id: 'memories-3d-preview-step',
+    targetSelector: '[data-tour="memories-3d-preview-btn"]',
+    fallbackTargetSelector: '[data-tour="memories-grid"]',
+    title: '17. 3D Animated Physical Scrapbook',
+    content: 'Click "3D Scrapbook Preview ✨" to transform your journey into an interactive 3D physical book! Flip through pages with realistic paper turning physics, travel stamps, and textured photo albums.',
+    placement: 'bottom',
+    route: '/memories',
+    badge: '3D SCRAPBOOK FLIPBOOK',
+    badgeColor: 'var(--accent-sunset)',
+    actionTip: '📖 Experience realistic page flipping and vintage physical album textures.'
+  },
+
+  // --- 18. UPLOAD PHOTOS & TRAVEL STORIES (MEMORIES) ---
+  {
+    id: 'memories-upload-step',
+    targetSelector: '[data-tour="memories-add-photo"]',
+    fallbackTargetSelector: '[data-tour="memories-grid"]',
+    title: '18. Add Photos & Daily Highlight Quotes',
+    content: 'Upload camera photos from your device, paste web image URLs, and write personal highlight quotes at the top of each day to capture the true spirit of your adventure.',
+    placement: 'bottom',
+    route: '/memories',
+    badge: 'ADD PHOTOS & STORIES',
+    badgeColor: 'var(--accent-purple)',
+    actionTip: '✍️ Add personal quotes, funny moments, and photo captions for every day.'
+  },
+
+  // --- 19. NAVIGATE TO MY ATLAS (NAVBAR GLOBE BUTTON) ---
   {
     id: 'nav-to-atlas-step',
     targetSelector: '[data-tour="nav-atlas-btn"]',
-    title: '17. How to Open My Atlas Tracker',
+    title: '19. How to Open My Atlas Tracker',
     content: 'Click the "My Atlas" globe button in the top-right navbar at any time to open your lifetime world and India scratch map!',
     placement: 'bottom',
     route: '/memories',
@@ -238,11 +267,11 @@ export const TOUR_STEPS: TourStepConfig[] = [
     actionTip: '👆 Click the globe button or press Next Step to explore My Atlas.'
   },
 
-  // --- 18. MY ATLAS SCRATCH MAP (MY ATLAS) ---
+  // --- 20. MY ATLAS SCRATCH MAP (MY ATLAS) ---
   {
     id: 'my-atlas-map-step',
     targetSelector: '[data-tour="atlas-map-container"]',
-    title: '18. My Atlas Global Scratch Map',
+    title: '20. My Atlas Global Scratch Map',
     content: 'Pin and scratch off every country and Indian state you visit! Click any region on the map to mark it as visited, choose custom colors, and log travel years.',
     placement: 'top',
     route: '/myatlas',
@@ -251,12 +280,12 @@ export const TOUR_STEPS: TourStepConfig[] = [
     actionTip: '🌍 Click any country to mark as Visited or add to your Bucket List!'
   },
 
-  // --- 19. EXPLORER STATS & BADGES (MY ATLAS) ---
+  // --- 21. EXPLORER STATS & BADGES (MY ATLAS) ---
   {
     id: 'my-atlas-stats-step',
     targetSelector: '[data-tour="atlas-stats-pills"]',
     fallbackTargetSelector: '[data-tour="atlas-map-container"]',
-    title: '19. Explorer Ranks & Lifetime Stats',
+    title: '21. Explorer Ranks & Lifetime Stats',
     content: 'Track your lifetime percentage of the world explored, calculate continents visited, and unlock Globetrotter rank badges as your travel footprint grows!',
     placement: 'bottom',
     route: '/myatlas',

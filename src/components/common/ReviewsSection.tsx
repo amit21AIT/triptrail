@@ -2,46 +2,14 @@ import React, { useState, useEffect, useRef } from 'react';
 import {
   Star,
   MessageSquarePlus,
-  Sparkles,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
-  Globe2,
-  Camera,
-  PieChart,
   Quote
 } from 'lucide-react';
 import { getSavedReviews } from '../../services/feedbackService';
 import type { UserReview } from '../../services/feedbackService';
 import { ReviewModal } from './ReviewModal';
-
-// Clean, premium enterprise feature banners with visual artwork
-const APPLICATION_FEATURES = [
-  {
-    image: '/assets/features/ai_engine.jpg',
-    icon: <Sparkles size={16} color="#ffffff" />,
-    title: 'AI Smart Engine',
-    desc: 'Instant day-by-day routing with commute times & budgets'
-  },
-  {
-    image: '/assets/features/world_atlas.jpg',
-    icon: <Globe2 size={16} color="#ffffff" />,
-    title: 'Interactive Atlas',
-    desc: 'Color-coded world & state visited place tracking'
-  },
-  {
-    image: '/assets/features/polaroid_scrapbook.jpg',
-    icon: <Camera size={16} color="#ffffff" />,
-    title: 'Polaroid Scrapbook',
-    desc: 'Curated visual photo albums & personal memories'
-  },
-  {
-    image: '/assets/features/smart_splitter.jpg',
-    icon: <PieChart size={16} color="#ffffff" />,
-    title: 'Smart Splitter',
-    desc: 'Multi-currency expenses & real-time budget alarms'
-  }
-];
 
 export const ReviewsSection: React.FC = () => {
   const [reviews, setReviews] = useState<UserReview[]>([]);
@@ -175,30 +143,6 @@ export const ReviewsSection: React.FC = () => {
               <span>Write a Review</span>
             </button>
           </div>
-        </div>
-
-        {/* Artistic Visual Feature Banners */}
-        <div className="reviews-features-grid">
-          {APPLICATION_FEATURES.map((feat, idx) => (
-            <div key={idx} className="reviews-feature-art-card">
-              <div className="reviews-feature-art-img-wrap">
-                <img
-                  src={feat.image}
-                  alt={feat.title}
-                  className="reviews-feature-art-img"
-                  loading="lazy"
-                />
-                <div className="reviews-feature-art-gradient" />
-                <div className="reviews-feature-art-icon-badge">
-                  {feat.icon}
-                </div>
-              </div>
-              <div className="reviews-feature-art-body">
-                <h4 className="reviews-feature-art-title">{feat.title}</h4>
-                <p className="reviews-feature-art-desc">{feat.desc}</p>
-              </div>
-            </div>
-          ))}
         </div>
 
         {/* Smooth Animated Review Carousel */}
