@@ -85,7 +85,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
     ? Boolean(trip.isItineraryPublic)
     : Boolean(trip.isMemoriesPublic);
 
-  const handleTogglePrivacy = (newPublicState: boolean) => {
+  const handleTogglePrivacy = async (newPublicState: boolean) => {
     const updated: Trip = {
       ...trip,
       shareSlug: effectiveShareSlug,
@@ -99,7 +99,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
     };
 
     onUpdateTrip(updated);
-    syncTripToPublicRegistry(updated, currentUser);
+    await syncTripToPublicRegistry(updated, currentUser);
 
     if (newPublicState) {
       try {
@@ -123,7 +123,8 @@ export const ShareModal: React.FC<ShareModalProps> = ({
     }
   };
 
-  const ensurePublicForSharing = () => {
+  const ensurePublicForSharing = async () => {
+    if (isPublic) return;
     const updated: Trip = {
       ...trip,
       shareSlug: effectiveShareSlug,
@@ -136,7 +137,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
       updatedAt: new Date().toISOString()
     };
     onUpdateTrip(updated);
-    syncTripToPublicRegistry(updated, currentUser);
+    await syncTripToPublicRegistry(updated, currentUser);
   };
 
   const handleCopyLink = () => {

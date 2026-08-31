@@ -45,9 +45,18 @@ export const ScrapbookView: React.FC<ScrapbookViewProps> = ({
   // Color washi tape palette
   const washiTapes = ['tape-sunset', 'tape-mint', 'tape-azure', 'tape-berry', 'tape-gold'];
 
-  // Initialize PageFlip instance once on mount/trip change
+  // Stable signature of the book's physical content (pages, photos, stories).
+  // Trip metadata changes (e.g. isMemoriesPublic, isItineraryPublic, updatedAt) MUST NOT destroy PageFlip!
+  const contentSignature = useMemo(() => {
+    const memoriesHash = trip.memories?.map(m => `${m.dayNumber}_${m.photos?.length || 0}_${m.highlightStory || ''}`).join('|') || '';
+    const daysHash = trip.days?.map(d => `${d.dayNumber}_${d.title}`).join('|') || '';
+    return `${trip.id}_${trip.destination}_${trip.daysCount}_${daysHash}_${memoriesHash}`;
+  }, [trip.id, trip.destination, trip.daysCount, trip.days, trip.memories]);
+
+  // Initialize PageFlip instance once on mount or when physical book content changes
   useEffect(() => {
     let flipInstance: PageFlip | null = null;
+    let isCancelled = false;
     const container = bookContainerRef.current;
     if (!container) return;
 
@@ -55,6 +64,7 @@ export const ScrapbookView: React.FC<ScrapbookViewProps> = ({
 
     // Small delay to ensure DOM nodes are fully painted
     const timer = setTimeout(() => {
+      if (isCancelled || !bookContainerRef.current) return;
       try {
         flipInstance = new PageFlip(container, {
           width: 550,
@@ -77,7 +87,7 @@ export const ScrapbookView: React.FC<ScrapbookViewProps> = ({
         });
 
         const pageElements = container.querySelectorAll<HTMLElement>('.scrapbook-page-item');
-        if (pageElements.length > 0) {
+        if (pageElements.length > 0 && !isCancelled) {
           flipInstance.loadFromHTML(pageElements);
           pageFlipRef.current = flipInstance;
           setTotalPages(flipInstance.getPageCount());
@@ -90,11 +100,12 @@ export const ScrapbookView: React.FC<ScrapbookViewProps> = ({
         }
       } catch (err) {
         console.error('Failed to initialize PageFlip:', err);
-        setIsBookReady(true);
+        if (!isCancelled) setIsBookReady(true);
       }
     }, 120);
 
     return () => {
+      isCancelled = true;
       clearTimeout(timer);
       if (flipInstance) {
         try {
@@ -102,9 +113,10 @@ export const ScrapbookView: React.FC<ScrapbookViewProps> = ({
         } catch {
           // Ignore
         }
+        pageFlipRef.current = null;
       }
     };
-  }, [trip]);
+  }, [contentSignature]);
 
   const handleNext = useCallback(() => {
     pageFlipRef.current?.flipNext();
@@ -402,6 +414,7 @@ export const ScrapbookView: React.FC<ScrapbookViewProps> = ({
 
           {/* PageFlip Container */}
           <div
+            key={contentSignature}
             ref={bookContainerRef}
             className={`scrapbook-flip-container ${isBookReady ? 'pageflip-ready' : 'pageflip-initializing'}`}
           >

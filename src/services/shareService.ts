@@ -187,7 +187,7 @@ export async function fetchTripForSharing(tripIdOrSlug: string, currentUserId?: 
 /**
  * Register or update a trip's public presence in the community registry and cloud DB
  */
-export function syncTripToPublicRegistry(trip: Trip, creator?: User | null): void {
+export async function syncTripToPublicRegistry(trip: Trip, creator?: User | null): Promise<void> {
   try {
     const publicTrips = getPublicTrips();
     const index = publicTrips.findIndex(t => t.id === trip.id);
@@ -200,6 +200,10 @@ export function syncTripToPublicRegistry(trip: Trip, creator?: User | null): voi
         const filtered = publicTrips.filter(t => t.id !== trip.id);
         savePublicTrips(filtered);
       }
+      // Guarantee database is updated to private as well
+      await api.saveTrip(trip).catch((err) => {
+        console.warn('[Share] Background sync of private state to server failed:', err);
+      });
       return;
     }
 
@@ -230,8 +234,8 @@ export function syncTripToPublicRegistry(trip: Trip, creator?: User | null): voi
     savePublicTrips(publicTrips);
 
     // Sync directly to backend database
-    api.saveTrip(syncedTrip).catch(() => {
-      // Safe offline
+    await api.saveTrip(syncedTrip).catch((err) => {
+      console.warn('[Share] Background sync of public state to server failed:', err);
     });
   } catch (err) {
     console.error('Failed to sync trip to public registry:', err);
