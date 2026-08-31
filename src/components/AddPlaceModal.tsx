@@ -17,7 +17,7 @@ import {
   Trash2,
   Image as ImageIcon
 } from 'lucide-react';
-import type { Activity, ActivityCategory, TimeOfDay } from '../types/trip';
+import { type Activity, type ActivityCategory, type TimeOfDay, formatDurationHours } from '../types/trip';
 import { searchPlacesAutocomplete } from '../services/geocoding';
 import type { PlaceSuggestion } from '../services/geocoding';
 import {
@@ -140,29 +140,42 @@ export const AddPlaceModal: React.FC<AddPlaceModalProps> = ({
     return () => { isCancelled = true; };
   }, [isOpen, destination, referenceCoords[0], referenceCoords[1], isDayEmpty, existingDayActivities.length]);
 
-  // Real-time debounced search
+  // Real-time debounced search with cancelable abort controller
   useEffect(() => {
     if (!searchQuery.trim() || searchQuery.trim().length < 2) {
       setSearchResults([]);
+      setIsSearching(false);
       return;
     }
+
+    const abortController = new AbortController();
 
     const timer = setTimeout(async () => {
       setIsSearching(true);
       try {
         const results = await searchPlacesAutocomplete(searchQuery, {
           destinationContext: destination,
-          centerCoordinates: referenceCoords
+          centerCoordinates: referenceCoords,
+          signal: abortController.signal
         });
-        setSearchResults(results);
-      } catch (err) {
-        console.error('AddPlace search error:', err);
+        if (!abortController.signal.aborted) {
+          setSearchResults(results);
+        }
+      } catch (err: any) {
+        if (err.name !== 'AbortError') {
+          console.error('AddPlace search error:', err);
+        }
       } finally {
-        setIsSearching(false);
+        if (!abortController.signal.aborted) {
+          setIsSearching(false);
+        }
       }
-    }, 250);
+    }, 400);
 
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      abortController.abort();
+    };
   }, [searchQuery, destination, referenceCoords[0], referenceCoords[1]]);
 
   if (!isOpen) return null;
@@ -297,10 +310,10 @@ export const AddPlaceModal: React.FC<AddPlaceModalProps> = ({
         </div>
 
         <div style={{ padding: '1.5rem 1.75rem', overflowY: 'auto' }}>
-          {/* Real-Time Live Places Search Bar */}
-          <div className="form-group" style={{ marginBottom: '1.25rem', position: 'relative' }}>
+          {/* Universal Live Places Search Bar */}
+          <div className="form-group" style={{ marginBottom: '1.15rem', position: 'relative' }}>
             <label className="form-label">
-              <Search size={14} /> Search Real-Time Places / Attractions
+              <Search size={14} /> Universal Search (Attraction, Restaurant, Cafe, Park, Nightclub...)
             </label>
             <div className="input-wrapper">
               {isSearching ? (
@@ -311,7 +324,7 @@ export const AddPlaceModal: React.FC<AddPlaceModalProps> = ({
               <input
                 type="text"
                 className="input-field"
-                placeholder={`Search real spots in ${destination} (e.g. cafe, viewpoint, museum, fort)...`}
+                placeholder={`Search any spot in ${destination} (e.g. cafe, restaurant, park, club, viewpoint)...`}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 autoComplete="off"
@@ -364,15 +377,15 @@ export const AddPlaceModal: React.FC<AddPlaceModalProps> = ({
             <div className="famous-places-container">
               <div className="famous-places-header">
                 <div className="famous-places-title">
-                  <Sparkles size={15} color="#ff8b70" />
+                  <Sparkles size={13} color="#ff8b70" />
                   <span>
                     {isDayEmpty
-                      ? `🌟 Famous Landmarks in ${destination}`
-                      : `📍 Famous Places near ${lastActivity?.name || 'Day ' + dayNumber}`}
+                      ? `Famous in ${destination}`
+                      : `Famous Places near ${lastActivity?.name || 'today\'s stops'}`}
                   </span>
                 </div>
                 <span className="famous-places-hint">
-                  {isDayEmpty ? 'Tap any card to auto-populate' : 'Sorted by proximity to today\'s stops'}
+                  {isDayEmpty ? 'Tap to auto-fill' : 'Sorted by distance'}
                 </span>
               </div>
 
@@ -382,22 +395,17 @@ export const AddPlaceModal: React.FC<AddPlaceModalProps> = ({
                     key={poi.name}
                     className={`famous-place-card ${selectedPoiName === poi.name ? 'active' : ''}`}
                     onClick={() => handleSelectFamousPOI(poi)}
+                    title={poi.name}
                   >
-                    <div className={`famous-place-icon-badge cat-${poi.category}`}>
-                      {getCategoryEmoji(poi.category)}
-                    </div>
-                    <div className="famous-place-info">
-                      <div className="famous-place-name">{poi.name}</div>
-                      <div className="famous-place-loc">{poi.locationName}</div>
-                      <div className="famous-place-meta">
-                        <span className="famous-badge">{poi.category}</span>
-                        {typeof poi.distanceKm === 'number' && (
-                          <span style={{ fontSize: '0.68rem', color: 'var(--accent-sunset-light)', fontWeight: 700 }}>
-                            📍 {poi.distanceKm} km away
-                          </span>
-                        )}
-                        <span style={{ fontSize: '0.68rem', color: 'var(--text-muted)' }}>⏱️ {poi.durationMinutes}m</span>
-                      </div>
+                    <div className="famous-place-name">{poi.name}</div>
+                    <div className="famous-place-meta">
+                      <span className="famous-badge">{poi.category}</span>
+                      {typeof poi.distanceKm === 'number' && (
+                        <span style={{ fontSize: '0.68rem', color: 'var(--accent-sunset-light)', fontWeight: 600 }}>
+                          {poi.distanceKm} km
+                        </span>
+                      )}
+                      <span>{formatDurationHours(poi.durationMinutes)}</span>
                     </div>
                   </div>
                 ))}
@@ -475,13 +483,13 @@ export const AddPlaceModal: React.FC<AddPlaceModalProps> = ({
                 </label>
                 <CustomDropdown<ActivityCategory>
                   options={[
-                    { value: 'sightseeing', label: 'Sightseeing', icon: '🏛️' },
-                    { value: 'food', label: 'Food & Dining', icon: '🍽️' },
-                    { value: 'nature', label: 'Nature & Scenic', icon: '🌿' },
-                    { value: 'culture', label: 'Culture & Art', icon: '⛩️' },
+                    { value: 'sightseeing', label: 'Sightseeing & Landmark', icon: '🏛️' },
+                    { value: 'food', label: 'Restaurant / Cafe / Food', icon: '🍽️' },
+                    { value: 'nature', label: 'Park / Beach / Nature', icon: '🌿' },
+                    { value: 'culture', label: 'Nightclub / Nightlife / Culture', icon: '🌙' },
                     { value: 'wellness', label: 'Wellness & Spa', icon: '🧘' },
-                    { value: 'adventure', label: 'Adventure', icon: '🥾' },
-                    { value: 'shopping', label: 'Shopping', icon: '🛍️' },
+                    { value: 'adventure', label: 'Adventure & Sport', icon: '🥾' },
+                    { value: 'shopping', label: 'Shopping & Market', icon: '🛍️' },
                     { value: 'stay', label: 'Hotel / Stay', icon: '🏨' },
                   ]}
                   value={category}
@@ -661,17 +669,17 @@ export const AddPlaceModal: React.FC<AddPlaceModalProps> = ({
             </div>
 
             {/* Description & Activities */}
-            <div className="form-group" style={{ marginBottom: '1.75rem' }}>
-              <label className="form-label" style={{ minHeight: '22px', display: 'flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.45rem' }}>
-                <FileText size={13} color="var(--text-secondary)" /> Description & Planned Activities (Things to do, Tips & Plans)
+            <div className="form-group" style={{ marginBottom: '1.25rem' }}>
+              <label className="form-label" style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.35rem', fontSize: '0.78rem' }}>
+                <FileText size={13} color="var(--text-secondary)" /> Notes & Planned Activities (Optional)
               </label>
               <textarea
                 className="input-field"
-                rows={3}
-                placeholder="e.g. Activities: Morning walk through the historic gardens, visit the courtyard cafe.&#10;Tips: Best photo light at 10 AM; reserve tickets online..."
+                rows={2}
+                placeholder="Key activities, best time to visit, tickets info..."
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
-                style={{ padding: '0.75rem 1rem', resize: 'vertical' }}
+                style={{ padding: '0.55rem 0.85rem', resize: 'vertical', fontSize: '0.82rem' }}
               />
             </div>
 

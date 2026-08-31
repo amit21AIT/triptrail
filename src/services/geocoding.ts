@@ -68,28 +68,28 @@ export async function resolveDestinationCoordinates(destinationName: string): Pr
     }
   }
 
-  // 3. Live OpenStreetMap Geocoding (high precision)
+  // 3. Live Geocoding via Photon (fast, rate-limit free)
   try {
-    const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(destinationName)}&limit=1`;
+    const photonUrl = `https://photon.komoot.io/api/?q=${encodeURIComponent(destinationName)}&limit=1`;
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 2500);
 
-    const res = await fetch(url, {
-      signal: controller.signal,
-      headers: { 'Accept-Language': 'en' }
-    });
+    const res = await fetch(photonUrl, { signal: controller.signal });
     clearTimeout(timeoutId);
 
     if (res.ok) {
       const data = await res.json();
-      if (Array.isArray(data) && data.length > 0 && data[0].lat && data[0].lon) {
-        const coords: [number, number] = [parseFloat(data[0].lat), parseFloat(data[0].lon)];
-        destinationCoordinatesCache.set(clean, coords);
-        return coords;
+      if (data && Array.isArray(data.features) && data.features.length > 0) {
+        const coords = data.features[0].geometry?.coordinates;
+        if (coords && coords.length >= 2) {
+          const latLng: [number, number] = [coords[1], coords[0]];
+          destinationCoordinatesCache.set(clean, latLng);
+          return latLng;
+        }
       }
     }
   } catch (err) {
-    console.warn('[Geocoding] Live destination geocoding lookup error:', err);
+    console.warn('[Geocoding] Live destination lookup error:', err);
   }
 
   // 4. Fallback from synchronous catalog dictionary
@@ -154,27 +154,59 @@ export function getPhotobankMatch(name: string, category: string): string {
   return defaults[category] || 'https://images.unsplash.com/photo-1488646953014-85cb44e25828?auto=format&fit=crop&w=800&q=80';
 }
 
-function mapOsmTypeToCategory(type?: string, osmClass?: string): 'sightseeing' | 'food' | 'nature' | 'culture' | 'stay' | 'wellness' | 'shopping' | 'adventure' {
-  if (osmClass === 'amenity') {
-    if (type === 'restaurant' || type === 'cafe' || type === 'fast_food' || type === 'bar' || type === 'pub' || type === 'food_court') return 'food';
-    if (type === 'place_of_worship' || type === 'theatre' || type === 'arts_centre' || type === 'monastery') return 'culture';
-    if (type === 'spa' || type === 'sauna' || type === 'public_bath') return 'wellness';
+function mapOsmTypeToCategory(type?: string, osmClass?: string): { category: 'sightseeing' | 'food' | 'nature' | 'culture' | 'stay' | 'wellness' | 'shopping' | 'adventure'; vibeTag?: string } {
+  const t = (type || '').toLowerCase();
+  const c = (osmClass || '').toLowerCase();
+
+  if (['nightclub', 'dance', 'bar', 'pub', 'lounge'].includes(t)) {
+    return { category: 'culture', vibeTag: 'Nightlife / Club' };
   }
-  if (osmClass === 'tourism') {
-    if (type === 'hotel' || type === 'motel' || type === 'hostel' || type === 'guest_house' || type === 'apartment' || type === 'resort') return 'stay';
-    if (type === 'museum' || type === 'artwork' || type === 'gallery') return 'culture';
-    if (type === 'attraction' || type === 'viewpoint' || type === 'theme_park') return 'sightseeing';
+  if (c === 'amenity') {
+    if (['restaurant', 'cafe', 'fast_food', 'bar', 'pub', 'food_court', 'bistro', 'bakery', 'ice_cream', 'biergarten'].includes(t)) {
+      return { category: 'food', vibeTag: t === 'cafe' ? 'Cafe / Coffee' : 'Restaurant & Dining' };
+    }
+    if (['place_of_worship', 'theatre', 'arts_centre', 'monastery', 'cinema', 'community_centre'].includes(t)) {
+      return { category: 'culture', vibeTag: 'Culture & Arts' };
+    }
+    if (['spa', 'sauna', 'public_bath', 'massage'].includes(t)) {
+      return { category: 'wellness', vibeTag: 'Wellness & Spa' };
+    }
   }
-  if (osmClass === 'leisure') {
-    if (type === 'park' || type === 'nature_reserve' || type === 'garden') return 'nature';
-    if (type === 'water_park' || type === 'sports_centre') return 'adventure';
+  if (c === 'tourism') {
+    if (['hotel', 'motel', 'hostel', 'guest_house', 'apartment', 'resort', 'camp_site'].includes(t)) {
+      return { category: 'stay', vibeTag: 'Hotel / Stay' };
+    }
+    if (['museum', 'artwork', 'gallery'].includes(t)) {
+      return { category: 'culture', vibeTag: 'Museum & Art' };
+    }
+    if (['attraction', 'viewpoint', 'theme_park', 'zoo', 'aquarium'].includes(t)) {
+      return { category: 'sightseeing', vibeTag: 'Top Attraction' };
+    }
   }
-  if (osmClass === 'shop') return 'shopping';
-  if (osmClass === 'natural') {
-    if (type === 'beach' || type === 'peak' || type === 'volcano' || type === 'cliff' || type === 'water') return 'nature';
+  if (c === 'historic') {
+    return { category: 'culture', vibeTag: 'Historical Landmark' };
+  }
+  if (c === 'leisure') {
+    if (['park', 'nature_reserve', 'garden', 'dog_park', 'recreation_ground'].includes(t)) {
+      return { category: 'nature', vibeTag: 'Park & Outdoors' };
+    }
+    if (['water_park', 'sports_centre', 'pitch', 'track', 'marina'].includes(t)) {
+      return { category: 'adventure', vibeTag: 'Adventure & Sport' };
+    }
+    if (['nightclub', 'dance', 'bowling_alley', 'amusement_arcade'].includes(t)) {
+      return { category: 'culture', vibeTag: 'Nightlife & Entertainment' };
+    }
+  }
+  if (c === 'shop') {
+    return { category: 'shopping', vibeTag: 'Shopping & Market' };
+  }
+  if (c === 'natural') {
+    if (['beach', 'peak', 'volcano', 'cliff', 'water', 'bay', 'cave_entrance'].includes(t)) {
+      return { category: 'nature', vibeTag: 'Nature & Scenery' };
+    }
   }
 
-  return 'sightseeing';
+  return { category: 'sightseeing', vibeTag: 'Attraction' };
 }
 
 /**
@@ -182,7 +214,8 @@ function mapOsmTypeToCategory(type?: string, osmClass?: string): 'sightseeing' |
  */
 export async function searchDestinationsAutocomplete(
   query: string,
-  limit = 8
+  limit = 8,
+  signal?: AbortSignal
 ): Promise<DestinationSuggestion[]> {
   const cleanQ = query.trim();
   if (!cleanQ || cleanQ.length < 2) return [];
@@ -335,65 +368,77 @@ export async function searchDestinationsAutocomplete(
     return finalResults;
   }
 
-  // 3. Fallback to OpenStreetMap Nominatim for live international cities / towns
+  // 3. Fallback to Photon API for live international cities / towns (completely rate-limit free)
   try {
-    const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(cleanQ)}&addressdetails=1&featuretype=settlement&limit=${limit}`;
+    const photonUrl = `https://photon.komoot.io/api/?q=${encodeURIComponent(cleanQ)}&limit=${limit}`;
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), 3000);
 
-    const res = await fetch(url, {
-      signal: controller.signal,
-      headers: { 'Accept-Language': 'en' }
-    });
+    if (signal) {
+      signal.addEventListener('abort', () => controller.abort());
+    }
+
+    const res = await fetch(photonUrl, { signal: controller.signal });
     clearTimeout(timeoutId);
 
     if (res.ok) {
       const data = await res.json();
-      const liveResults: DestinationSuggestion[] = data.map((item: any) => {
-        const address = item.address || {};
-        const city = address.city || address.town || address.village || address.municipality || item.name || '';
-        const country = address.country || '';
-        const state = address.state || address.region || '';
-        const typeStr = item.type || item.addresstype || 'city';
-        const type: 'city' | 'town' | 'region' | 'country' | 'island' =
-          typeStr === 'country' ? 'country' :
-          typeStr === 'island' ? 'island' :
-          typeStr === 'state' || typeStr === 'region' ? 'region' :
-          typeStr === 'village' || typeStr === 'town' ? 'town' : 'city';
+      if (data && Array.isArray(data.features) && data.features.length > 0) {
+        const liveResults: DestinationSuggestion[] = data.features.map((feature: any) => {
+          const props = feature.properties || {};
+          const geom = feature.geometry || {};
+          const coords = geom.coordinates || [0, 0]; // [lon, lat]
+          const lat = coords[1];
+          const lon = coords[0];
 
-        const locationName = [city, state, country].filter(Boolean).slice(0, 3).join(', ');
+          const name = props.name || cleanQ;
+          const city = props.city || props.town || (props.type === 'city' || props.type === 'town' ? name : undefined);
+          const state = props.state || '';
+          const country = props.country || '';
 
-        return {
-          id: `osm-dest-${item.place_id}`,
-          name: city || item.name || item.display_name.split(',')[0],
-          locationName,
-          city: type !== 'country' ? city : undefined,
-          country,
-          type,
-          flag: type === 'country' ? '🌍' : type === 'island' ? '🏝️' : type === 'town' ? '🏞️' : '🏙️',
-          coordinates: [parseFloat(item.lat), parseFloat(item.lon)] as [number, number],
-          photoUrl: getPhotobankMatch(city || country, 'sightseeing'),
-          tagline: `Discover iconic attractions and cultural gems in ${locationName}`,
-          category: 'sightseeing',
-          vibeTag: type === 'country' ? 'Country' : 'City Destination'
-        };
-      });
+          const locParts = [city || name, state, country].filter(Boolean);
+          const locationName = Array.from(new Set(locParts)).join(', ');
 
-      // Merge results
-      localResults.forEach(item => dedupedLocal.set(`${item.name.toLowerCase()}_${item.country.toLowerCase()}`, item));
-      liveResults.forEach(item => {
-        const key = `${item.name.toLowerCase()}_${item.country.toLowerCase()}`;
-        if (!dedupedLocal.has(key)) {
-          dedupedLocal.set(key, item);
-        }
-      });
+          const type: 'city' | 'town' | 'region' | 'country' | 'island' =
+            props.type === 'country' || props.osm_value === 'country' ? 'country' :
+            props.type === 'island' || props.osm_value === 'island' ? 'island' :
+            props.type === 'state' || props.type === 'county' || props.type === 'region' ? 'region' :
+            props.type === 'village' || props.type === 'town' ? 'town' : 'city';
 
-      const finalMerged = Array.from(dedupedLocal.values()).slice(0, limit);
-      destAutocompleteCache.set(queryLower, finalMerged);
-      return finalMerged;
+          return {
+            id: `photon-dest-${props.osm_type || 'p'}-${props.osm_id || Math.random()}`,
+            name,
+            locationName,
+            city,
+            country,
+            type,
+            flag: type === 'country' ? '🌍' : type === 'island' ? '🏝️' : type === 'town' ? '🏞️' : '🏙️',
+            coordinates: [lat, lon] as [number, number],
+            photoUrl: getPhotobankMatch(name || country, 'sightseeing'),
+            tagline: `Discover iconic attractions and cultural gems in ${locationName}`,
+            category: 'sightseeing',
+            vibeTag: type === 'country' ? 'Country Destination' : 'City Destination'
+          };
+        });
+
+        // Merge results
+        localResults.forEach(item => dedupedLocal.set(`${item.name.toLowerCase()}_${item.country.toLowerCase()}`, item));
+        liveResults.forEach(item => {
+          const key = `${item.name.toLowerCase()}_${item.country.toLowerCase()}`;
+          if (!dedupedLocal.has(key)) {
+            dedupedLocal.set(key, item);
+          }
+        });
+
+        const finalMerged = Array.from(dedupedLocal.values()).slice(0, limit);
+        destAutocompleteCache.set(queryLower, finalMerged);
+        return finalMerged;
+      }
     }
-  } catch (err) {
-    console.warn('Live destination geocoding fallback to local catalog:', err);
+  } catch (err: any) {
+    if (err.name !== 'AbortError') {
+      console.warn('Photon destination lookup error, fallback to local catalog:', err);
+    }
   }
 
   const fallback = localResults.slice(0, limit);
@@ -410,6 +455,7 @@ export async function searchPlacesAutocomplete(
     destinationContext?: string;
     centerCoordinates?: [number, number];
     limit?: number;
+    signal?: AbortSignal;
   }
 ): Promise<PlaceSuggestion[]> {
   const cleanQ = query.trim();
@@ -504,74 +550,91 @@ export async function searchPlacesAutocomplete(
   scoredMatches.sort((a, b) => b.score - a.score);
   const localMatches = scoredMatches.map(m => m.item);
 
-  // If we have enough high-confidence local matches, return them immediately
-  if (localMatches.length >= 5) {
-    const finalResults = localMatches.slice(0, options?.limit || 8);
-    placeAutocompleteCache.set(cacheKey, finalResults);
-    return finalResults;
-  }
-
-  // 2. Fetch live OpenStreetMap Nominatim results as fallback/expansion
+  // 2. Fetch live results using Photon (Komoot search-as-you-type API powered by OpenStreetMap)
+  // Designed specifically for high-speed autocomplete without Nominatim's 1-req/sec 429 rate limit
   try {
-    const searchQuery = contextLower && !queryLower.includes(contextLower)
-      ? `${cleanQ}, ${options?.destinationContext}`
-      : cleanQ;
+    const refCoords = options?.centerCoordinates;
+    const hasValidCoords = refCoords && (refCoords[0] !== 0 || refCoords[1] !== 0);
 
-    const limit = options?.limit || 6;
-    const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(searchQuery)}&addressdetails=1&limit=${limit}`;
+    const limit = options?.limit || 10;
+    const biasParam = hasValidCoords ? `&lat=${refCoords[0]}&lon=${refCoords[1]}` : '';
+    const searchQuery = cleanQ;
+    const photonUrl = `https://photon.komoot.io/api/?q=${encodeURIComponent(searchQuery)}${biasParam}&limit=${limit}`;
 
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 3000); // 3.0s timeout
+    const timeoutId = setTimeout(() => controller.abort(), 3500);
 
-    const res = await fetch(url, {
-      signal: controller.signal,
-      headers: {
-        'Accept-Language': 'en'
-      }
+    // If caller provided an AbortSignal, abort our controller if caller aborts
+    if (options?.signal) {
+      options.signal.addEventListener('abort', () => controller.abort());
+    }
+
+    const res = await fetch(photonUrl, {
+      signal: controller.signal
     });
     clearTimeout(timeoutId);
 
     if (res.ok) {
       const data = await res.json();
-      const liveResults: PlaceSuggestion[] = data.map((item: any) => {
-        const cat = mapOsmTypeToCategory(item.type, item.class);
-        const name = item.name || item.display_name.split(',')[0];
-        const address = item.address || {};
-        const city = address.city || address.town || address.village || address.municipality || '';
-        const country = address.country || '';
+      if (data && Array.isArray(data.features) && data.features.length > 0) {
+        const liveResults: PlaceSuggestion[] = data.features.map((feature: any) => {
+          const props = feature.properties || {};
+          const geom = feature.geometry || {};
+          const coords = geom.coordinates || [0, 0]; // [lon, lat] in GeoJSON
+          const lat = coords[1];
+          const lng = coords[0];
 
-        return {
-          id: `osm-${item.place_id}`,
-          name,
-          locationName: item.display_name.split(',').slice(0, 3).join(', ').trim(),
-          city,
-          country,
-          coordinates: [parseFloat(item.lat), parseFloat(item.lon)] as [number, number],
-          category: cat,
-          photoUrl: getPhotobankMatch(name, cat),
-          type: item.type,
-          durationMinutes: cat === 'food' ? 75 : cat === 'culture' ? 120 : cat === 'sightseeing' ? 90 : 60
-        };
-      });
+          const name = props.name || props.street || cleanQ;
+          const { category: cat, vibeTag } = mapOsmTypeToCategory(props.osm_value || props.type, props.osm_key);
 
-      // Deduplicate and merge results (local curated matches first)
-      const mergedMap = new Map<string, PlaceSuggestion>();
-      localMatches.forEach(item => mergedMap.set(item.name.toLowerCase(), item));
-      liveResults.forEach(item => {
-        if (!mergedMap.has(item.name.toLowerCase())) {
-          mergedMap.set(item.name.toLowerCase(), item);
-        }
-      });
+          const locationParts = [
+            props.district || props.suburb,
+            props.city || props.town || props.village || props.county,
+            props.state,
+            props.country
+          ].filter(Boolean);
 
-      const finalSuggestions = Array.from(mergedMap.values()).slice(0, options?.limit || 8);
-      placeAutocompleteCache.set(cacheKey, finalSuggestions);
-      return finalSuggestions;
+          const locationName = locationParts.length > 0
+            ? locationParts.slice(0, 3).join(', ')
+            : options?.destinationContext || '';
+
+          return {
+            id: `photon-${props.osm_type || 'poi'}-${props.osm_id || Math.random()}`,
+            name,
+            locationName,
+            city: props.city || props.town,
+            country: props.country,
+            coordinates: [lat, lng] as [number, number],
+            category: cat,
+            photoUrl: getPhotobankMatch(name, cat),
+            type: props.osm_value || props.osm_key,
+            vibeTag: vibeTag || props.osm_value,
+            durationMinutes: cat === 'food' ? 60 : cat === 'culture' ? 120 : cat === 'sightseeing' ? 90 : 60
+          };
+        });
+
+        // Deduplicate and merge results (local curated matches first, then live universal results)
+        const mergedMap = new Map<string, PlaceSuggestion>();
+        localMatches.forEach(item => mergedMap.set(item.name.toLowerCase().trim(), item));
+        liveResults.forEach(item => {
+          const k = item.name.toLowerCase().trim();
+          if (!mergedMap.has(k)) {
+            mergedMap.set(k, item);
+          }
+        });
+
+        const finalSuggestions = Array.from(mergedMap.values()).slice(0, options?.limit || 10);
+        placeAutocompleteCache.set(cacheKey, finalSuggestions);
+        return finalSuggestions;
+      }
     }
-  } catch (err) {
-    console.warn('Live geocoding fallback to local catalog:', err);
+  } catch (err: any) {
+    if (err.name !== 'AbortError') {
+      console.warn('Photon live search error, fallback to local catalog:', err);
+    }
   }
 
-  const fallbackResults = localMatches.slice(0, options?.limit || 8);
+  const fallbackResults = localMatches.slice(0, options?.limit || 10);
   placeAutocompleteCache.set(cacheKey, fallbackResults);
   return fallbackResults;
 }

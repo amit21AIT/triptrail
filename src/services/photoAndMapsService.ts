@@ -149,72 +149,103 @@ export async function getContextualFamousPlaces(
   // Filter out already added places
   const availablePOIs = allKnownPOIs.filter(p => !existingSet.has(p.name.toLowerCase().trim()));
 
-  if (availablePOIs.length > 0) {
-    if (isDayEmpty) {
-      // Criterion 1: Return top famous destination landmarks
-      return availablePOIs.slice(0, 8);
-    } else {
-      // Criterion 2: Sort by distance to the reference coordinates
-      const [refLat, refLng] = referenceCoords;
-      const sorted = availablePOIs.map(poi => ({
-        ...poi,
-        distanceKm: Math.round(calculateHaversineDistance([refLat, refLng], [poi.lat, poi.lng]) * 10) / 10
-      })).sort((a, b) => (a.distanceKm || 0) - (b.distanceKm || 0));
+  const [refLat, refLng] = referenceCoords;
+  const hasValidCoords = refLat !== 0 || refLng !== 0;
 
-      return sorted.slice(0, 8);
+  let nearbyResults: (CuratedPOI & { distanceKm?: number })[] = [];
+
+  if (availablePOIs.length > 0) {
+    if (isDayEmpty || !hasValidCoords) {
+      nearbyResults.push(...availablePOIs.slice(0, 10));
+    } else {
+      // Criterion 2: Strictly filter for places within 100km and sort by distance
+      const withDistance = availablePOIs
+        .map(poi => ({
+          ...poi,
+          distanceKm: Math.round(calculateHaversineDistance([refLat, refLng], [poi.lat, poi.lng]) * 10) / 10
+        }))
+        .filter(poi => (poi.distanceKm || 0) <= 100)
+        .sort((a, b) => (a.distanceKm || 0) - (b.distanceKm || 0));
+
+      nearbyResults.push(...withDistance);
     }
   }
 
-  // If no curated POIs exist in local catalog, query OpenStreetMap Nominatim for real tourist attractions
+  // If we have 10 or more verified POIs within 100km, return top 10
+  if (nearbyResults.length >= 10) {
+    return nearbyResults.slice(0, 10);
+  }
+
+  // Otherwise query Wikipedia Geosearch for verified famous landmarks & sights within range (completely rate-limit free)
   try {
-    const queryTerm = isDayEmpty ? `attractions in ${destination}` : `tourism near ${destination}`;
-    const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(queryTerm)}&limit=8&addressdetails=1`;
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 2500);
+    if (hasValidCoords) {
+      const radiusMeters = 25000; // 25 km radius
+      const wikiUrl = `https://en.wikipedia.org/w/api.php?action=query&list=geosearch&gscoord=${refLat}|${refLng}&gsradius=${radiusMeters}&gslimit=15&format=json&origin=*`;
 
-    const res = await fetch(url, {
-      signal: controller.signal,
-      headers: { 'Accept-Language': 'en' }
-    });
-    clearTimeout(timeoutId);
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 3000);
 
-    if (res.ok) {
-      const data = await res.json();
-      if (Array.isArray(data) && data.length > 0) {
-        const osmPOIs: (CuratedPOI & { distanceKm?: number })[] = data
-          .map((item: any) => {
-            const name = item.name || item.display_name.split(',')[0];
-            const lat = parseFloat(item.lat);
-            const lng = parseFloat(item.lon);
-            const address = item.address || {};
-            const locationName = [address.suburb, address.city || address.town, address.country].filter(Boolean).join(', ');
+      const res = await fetch(wikiUrl, { signal: controller.signal });
+      clearTimeout(timeoutId);
 
-            return {
-              name,
-              locationName: locationName || destination,
-              category: 'sightseeing' as const,
-              lat,
-              lng,
-              durationMinutes: 90,
-              timeOfDay: 'morning' as const,
-              photoUrl: getRandomPlacePhoto(name, 'sightseeing'),
-              description: `Iconic attraction in ${locationName || destination}.`,
-              vibeTag: 'Top Attraction',
-              distanceKm: referenceCoords[0] !== 0
-                ? Math.round(calculateHaversineDistance([referenceCoords[0], referenceCoords[1]], [lat, lng]) * 10) / 10
-                : undefined
-            };
-          })
-          .filter(p => !existingSet.has(p.name.toLowerCase().trim()));
+      if (res.ok) {
+        const data = await res.json();
+        const items = data?.query?.geosearch || [];
+        const seenNames = new Set(nearbyResults.map(p => p.name.toLowerCase().trim()));
 
-        if (!isDayEmpty && referenceCoords[0] !== 0) {
-          osmPOIs.sort((a, b) => (a.distanceKm || 0) - (b.distanceKm || 0));
+        for (const item of items) {
+          const name = item.title?.trim();
+          if (!name || seenNames.has(name.toLowerCase()) || existingSet.has(name.toLowerCase())) {
+            continue;
+          }
+
+          const lat = item.lat;
+          const lng = item.lon;
+          const distanceKm = Math.round(calculateHaversineDistance([refLat, refLng], [lat, lng]) * 10) / 10;
+
+          if (distanceKm > 100) continue;
+
+          const nameLower = name.toLowerCase();
+          let category: CuratedPOI['category'] = 'sightseeing';
+          let vibeTag = 'Landmark';
+
+          if (nameLower.includes('park') || nameLower.includes('garden') || nameLower.includes('lake') || nameLower.includes('beach') || nameLower.includes('hill')) {
+            category = 'nature';
+            vibeTag = 'Scenic Nature / Park';
+          } else if (nameLower.includes('temple') || nameLower.includes('church') || nameLower.includes('palace') || nameLower.includes('museum') || nameLower.includes('fort') || nameLower.includes('monument')) {
+            category = 'culture';
+            vibeTag = 'Monument / Heritage';
+          } else if (nameLower.includes('cafe') || nameLower.includes('restaurant') || nameLower.includes('bazaar') || nameLower.includes('market')) {
+            category = 'food';
+            vibeTag = 'Famous Food & Market';
+          }
+
+          seenNames.add(name.toLowerCase());
+          nearbyResults.push({
+            name,
+            locationName: `${name}, ${destination}`,
+            category,
+            lat,
+            lng,
+            durationMinutes: category === 'food' ? 60 : 90,
+            timeOfDay: 'morning',
+            photoUrl: getRandomPlacePhoto(name, category),
+            description: `Notable ${vibeTag.toLowerCase()} in ${destination}.`,
+            vibeTag,
+            distanceKm
+          });
         }
-
-        return osmPOIs.slice(0, 8);
       }
     }
   } catch {}
 
-  return [];
+  // Final sort by distance if reference coordinates exist
+  if (!isDayEmpty && hasValidCoords) {
+    nearbyResults = nearbyResults
+      .filter(p => typeof p.distanceKm === 'number' && p.distanceKm <= 100)
+      .sort((a, b) => (a.distanceKm || 0) - (b.distanceKm || 0));
+  }
+
+  // Strictly keep top 10
+  return nearbyResults.slice(0, 10);
 }

@@ -24,7 +24,6 @@ import {
   List as ListIcon,
   Check,
   X,
-  Zap,
   ExternalLink,
   Star
 } from 'lucide-react';
@@ -50,7 +49,7 @@ import { ExpenseModal } from './ExpenseModal';
 import { ConfirmModal } from './ConfirmModal';
 import { FormattedPlaceNotes } from './FormattedPlaceNotes';
 import { useToast } from './Toast';
-import { calculateDayRouteSegments, optimizeDayRoute } from '../services/mapAndRouting';
+import { calculateDayRouteSegments } from '../services/mapAndRouting';
 import { getRandomPlacePhoto } from '../services/destinationsData';
 
 interface PlannerWorkspaceProps {
@@ -273,21 +272,6 @@ export const PlannerWorkspace: React.FC<PlannerWorkspaceProps> = ({
     setTimeout(() => {
       setMovingAnim(null);
     }, 750);
-  };
-
-  const handleOptimizeCurrentDayRoute = () => {
-    if (!currentDay || currentDay.activities.length < 2) return;
-
-    const optimized = optimizeDayRoute(currentDay.activities);
-    const updatedDays = trip.days.map(d => {
-      if (d.dayNumber === selectedDayNumber) {
-        return { ...d, activities: optimized };
-      }
-      return d;
-    });
-
-    handlePlanUpdate({ days: updatedDays });
-    toast.success(`Day ${selectedDayNumber} stops reordered for minimal commute distance & travel time!`, 'Route Optimized');
   };
 
   const handleSaveBooking = (bookingData: BookingDetails) => {
@@ -564,26 +548,6 @@ export const PlannerWorkspace: React.FC<PlannerWorkspaceProps> = ({
             <Plus size={18} />
             <span>Add Place to Day {selectedDayNumber}</span>
           </button>
-
-          {currentDay && currentDay.activities.length >= 2 && (
-            <button
-              type="button"
-              className="btn btn-secondary btn-md"
-              onClick={handleOptimizeCurrentDayRoute}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.45rem',
-                borderColor: 'var(--accent-sunset)',
-                color: 'var(--accent-sunset-light)',
-                fontWeight: 700
-              }}
-              title="Mathematically reorder stops to minimize commute distance & avoid backtracking"
-            >
-              <Zap size={16} color="var(--accent-sunset)" />
-              <span>Optimize Day Route</span>
-            </button>
-          )}
         </div>
 
         {/* Activities List with Commute Connectors */}

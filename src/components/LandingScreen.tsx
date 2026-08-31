@@ -142,28 +142,40 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
 
   const searchInputWrapperRef = useRef<HTMLDivElement>(null);
 
-  // Debounced real-time places auto-suggestion
+  // Debounced real-time places auto-suggestion with cancelable abort controller
   useEffect(() => {
     if (!destination.trim() || destination.trim().length < 2) {
       setSuggestions([]);
       setIsDropdownOpen(false);
+      setIsLoadingSuggestions(false);
       return;
     }
+
+    const abortController = new AbortController();
 
     const timer = setTimeout(async () => {
       setIsLoadingSuggestions(true);
       try {
-        const results = await searchDestinationsAutocomplete(destination, 8);
-        setSuggestions(results);
-        setIsDropdownOpen(results.length > 0);
-      } catch (err) {
-        console.error('Autocomplete error:', err);
+        const results = await searchDestinationsAutocomplete(destination, 8, abortController.signal);
+        if (!abortController.signal.aborted) {
+          setSuggestions(results);
+          setIsDropdownOpen(results.length > 0);
+        }
+      } catch (err: any) {
+        if (err.name !== 'AbortError') {
+          console.error('Autocomplete error:', err);
+        }
       } finally {
-        setIsLoadingSuggestions(false);
+        if (!abortController.signal.aborted) {
+          setIsLoadingSuggestions(false);
+        }
       }
-    }, 200);
+    }, 350);
 
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      abortController.abort();
+    };
   }, [destination]);
 
   // Click outside to close dropdown
