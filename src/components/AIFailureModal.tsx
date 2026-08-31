@@ -10,7 +10,6 @@ interface AIFailureModalProps {
   budget: number;
   errorMessage?: string;
   onRetry: () => void;
-  onUseCurated: () => void;
   onBlankCanvas: () => void;
   onClose: () => void;
 }
@@ -22,7 +21,6 @@ export const AIFailureModal: React.FC<AIFailureModalProps> = ({
   partyType,
   budget,
   onRetry,
-  onUseCurated,
   onBlankCanvas,
   onClose
 }) => {
@@ -82,74 +80,56 @@ export const AIFailureModal: React.FC<AIFailureModalProps> = ({
             border: '1px solid var(--border-subtle)',
             borderRadius: 'var(--radius-md)',
             padding: '1rem 1.1rem',
-            marginBottom: '1.3rem',
+            marginBottom: '1.4rem',
             fontSize: '0.85rem',
             lineHeight: '1.55',
             color: 'var(--text-secondary)'
           }}
         >
           <span>
-            The AI engine is experiencing high traffic and took longer to generate live routes. You can retry in a moment, load handpicked curated blueprints for {destination}, or jump straight into the blank canvas.
+            The AI engine is experiencing high traffic or took longer to generate live routes. You can retry the AI generation in a moment, or jump straight into the blank canvas.
           </span>
         </div>
 
         {/* Action Buttons */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
           <button
             type="button"
             className="btn btn-primary"
-            onClick={onUseCurated}
+            onClick={onRetry}
             style={{
-              padding: '0.75rem 1.25rem',
+              padding: '0.85rem 1.25rem',
               fontWeight: 800,
-              fontSize: '0.9rem',
+              fontSize: '0.92rem',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              gap: '0.5rem'
+              gap: '0.5rem',
+              width: '100%'
             }}
           >
-            <Sparkles size={16} />
-            <span>Load Curated {destination} Blueprints</span>
+            <RefreshCw size={16} />
+            <span>Retry AI Generation</span>
           </button>
 
-          <div className="modal-form-grid-2" style={{ gap: '0.65rem', marginBottom: 0 }}>
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              onClick={onRetry}
-              style={{
-                padding: '0.65rem 0.85rem',
-                fontWeight: 700,
-                fontSize: '0.84rem',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '0.4rem'
-              }}
-            >
-              <RefreshCw size={14} />
-              <span>Retry AI</span>
-            </button>
-
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              onClick={onBlankCanvas}
-              style={{
-                padding: '0.65rem 0.85rem',
-                fontWeight: 700,
-                fontSize: '0.84rem',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '0.4rem'
-              }}
-            >
-              <Edit3 size={14} />
-              <span>Blank Canvas</span>
-            </button>
-          </div>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={onBlankCanvas}
+            style={{
+              padding: '0.8rem 1.25rem',
+              fontWeight: 700,
+              fontSize: '0.88rem',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '0.5rem',
+              width: '100%'
+            }}
+          >
+            <Edit3 size={15} />
+            <span>Blank Canvas</span>
+          </button>
         </div>
       </div>
     </div>

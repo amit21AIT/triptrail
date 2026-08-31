@@ -57,7 +57,6 @@ interface LandingScreenProps {
   onDeleteTrip: (tripId: string) => void;
   onUpdateTrip?: (updatedTrip: Trip) => void;
   onOpenRoamMap?: () => void;
-  onLaunchSampleTrip?: () => void;
 }
 
 export const LandingScreen: React.FC<LandingScreenProps> = ({
@@ -65,8 +64,7 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
   onStartNewTrip,
   onOpenTrip,
   onDeleteTrip,
-  onUpdateTrip,
-  onLaunchSampleTrip
+  onUpdateTrip
 }) => {
   const toast = useToast();
   const { currentUser } = useAuth();
@@ -1113,10 +1111,6 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
           isOpen={isQuotaExceededOpen}
           destination={destination}
           onClose={() => setIsQuotaExceededOpen(false)}
-          onUseCurated={() => {
-            setIsQuotaExceededOpen(false);
-            if (onLaunchSampleTrip) onLaunchSampleTrip();
-          }}
           onSelfPlan={() => {
             setIsQuotaExceededOpen(false);
             handleConfirmStart('self');

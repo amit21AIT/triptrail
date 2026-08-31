@@ -5,7 +5,6 @@ export interface AIQuotaExceededModalProps {
   isOpen: boolean;
   destination: string;
   onClose: () => void;
-  onUseCurated: () => void;
   onSelfPlan: () => void;
 }
 
@@ -13,7 +12,6 @@ export const AIQuotaExceededModal: React.FC<AIQuotaExceededModalProps> = ({
   isOpen,
   destination,
   onClose,
-  onUseCurated,
   onSelfPlan
 }) => {
   if (!isOpen) return null;
@@ -23,7 +21,7 @@ export const AIQuotaExceededModal: React.FC<AIQuotaExceededModalProps> = ({
       <div
         className="modal-content"
         style={{
-          maxWidth: '560px',
+          maxWidth: '520px',
           textAlign: 'center',
           padding: '2.5rem 2rem',
           borderRadius: 'var(--radius-xl)',
@@ -85,76 +83,42 @@ export const AIQuotaExceededModal: React.FC<AIQuotaExceededModalProps> = ({
           Free AI Credits Expired
         </h2>
 
-        <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', lineHeight: 1.55, marginBottom: '2rem' }}>
-          Each user and device is limited to <strong>5 free AI trip blueprints</strong>. You've reached your free allowance, but you can continue planning <strong>{destination}</strong> with unlimited freedom using our options below:
+        <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', lineHeight: 1.55, marginBottom: '1.75rem' }}>
+          Each user and device is limited to <strong>5 free AI trip blueprints</strong>. You've reached your free allowance, but you can continue planning <strong>{destination}</strong> with unlimited freedom on the blank trip canvas.
         </p>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem', marginBottom: '1.75rem' }}>
-          {/* Option 1: Curated Template */}
-          <div
-            onClick={() => {
-              onClose();
-              onUseCurated();
-            }}
-            style={{
-              background: 'var(--bg-surface)',
-              border: '1.5px solid var(--border-accent)',
-              borderRadius: 'var(--radius-lg)',
-              padding: '1.25rem 1rem',
-              cursor: 'pointer',
-              textAlign: 'center',
-              transition: 'all 0.2s ease'
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.transform = 'translateY(-3px)';
-              e.currentTarget.style.borderColor = 'var(--accent-sunset)';
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.transform = 'none';
-              e.currentTarget.style.borderColor = 'var(--border-accent)';
-            }}
-          >
-            <div style={{ fontSize: '1.8rem', marginBottom: '0.4rem' }}>🌟</div>
-            <h4 style={{ fontSize: '0.95rem', fontWeight: 800, color: 'var(--accent-sunset-light)', marginBottom: '0.3rem' }}>
-              Curated Blueprint
-            </h4>
-            <p style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', margin: 0, lineHeight: 1.4 }}>
-              Use our handpicked {destination} blueprint with verified routes.
-            </p>
-          </div>
-
-          {/* Option 2: Self Plan from Scratch */}
-          <div
-            onClick={() => {
-              onClose();
-              onSelfPlan();
-            }}
-            style={{
-              background: 'var(--bg-surface)',
-              border: '1.5px solid var(--border-medium)',
-              borderRadius: 'var(--radius-lg)',
-              padding: '1.25rem 1rem',
-              cursor: 'pointer',
-              textAlign: 'center',
-              transition: 'all 0.2s ease'
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.transform = 'translateY(-3px)';
-              e.currentTarget.style.borderColor = 'var(--accent-azure)';
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.transform = 'none';
-              e.currentTarget.style.borderColor = 'var(--border-medium)';
-            }}
-          >
-            <div style={{ fontSize: '1.8rem', marginBottom: '0.4rem' }}>🗺️</div>
-            <h4 style={{ fontSize: '0.95rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '0.3rem' }}>
-              Self-Plan from Scratch
-            </h4>
-            <p style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', margin: 0, lineHeight: 1.4 }}>
-              Create a blank trip studio canvas and add custom places freely.
-            </p>
-          </div>
+        {/* Self Plan from Scratch */}
+        <div
+          onClick={() => {
+            onClose();
+            onSelfPlan();
+          }}
+          style={{
+            background: 'var(--bg-surface)',
+            border: '1.5px solid var(--border-medium)',
+            borderRadius: 'var(--radius-lg)',
+            padding: '1.25rem 1.25rem',
+            cursor: 'pointer',
+            textAlign: 'center',
+            transition: 'all 0.2s ease',
+            marginBottom: '1.75rem'
+          }}
+          onMouseEnter={(e) => {
+            e.currentTarget.style.transform = 'translateY(-2px)';
+            e.currentTarget.style.borderColor = 'var(--accent-sunset)';
+          }}
+          onMouseLeave={(e) => {
+            e.currentTarget.style.transform = 'none';
+            e.currentTarget.style.borderColor = 'var(--border-medium)';
+          }}
+        >
+          <div style={{ fontSize: '2rem', marginBottom: '0.4rem' }}>🗺️</div>
+          <h4 style={{ fontSize: '1.05rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '0.3rem' }}>
+            Self-Plan on Blank Canvas
+          </h4>
+          <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', margin: 0, lineHeight: 1.4 }}>
+            Create a blank trip studio canvas and add custom places freely.
+          </p>
         </div>
 
         {/* Creator Support CTA */}

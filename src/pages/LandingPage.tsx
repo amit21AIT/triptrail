@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import type { PartyType, AITripTemplate, DayPlan, Trip } from '../types/trip';
 import type { DestinationSuggestion, PlaceSuggestion } from '../services/geocoding';
 import { getCuratedDestination, getDestinationCenterCoordinates } from '../services/destinationsData';
-import { generateAITripTemplates } from '../services/aiTemplates';
 import { generateGeminiTripBlueprints } from '../services/geminiService';
 import { useAuth } from '../context/AuthContext';
 import { useTrip } from '../context/TripContext';
@@ -17,7 +16,6 @@ import { AIQuotaExceededModal } from '../components/AIQuotaExceededModal';
 import { UserProfileModal } from '../components/UserProfileModal';
 import { useToast } from '../components/Toast';
 import { getTrackedCountries } from '../services/travelTrackerStorage';
-import { createSampleMasterpieceTrip } from '../services/sampleTripData';
 
 export const LandingPage: React.FC = () => {
   const navigate = useNavigate();
@@ -224,13 +222,6 @@ export const LandingPage: React.FC = () => {
     else if (mode === 'memories') navigate(`/memories/${trip.id}`);
   };
 
-  const handleLaunchSampleTrip = () => {
-    const sampleTrip = createSampleMasterpieceTrip(currentUser?.id);
-    saveTrip(sampleTrip);
-    toast.success('Loaded Rome Ancient Wonders Masterpiece Canvas! Explore all features.', 'Sample Trip Loaded');
-    navigate(`/plan/${sampleTrip.id}`);
-  };
-
   return (
     <div className="app-layout">
       <Navbar
@@ -262,7 +253,6 @@ export const LandingPage: React.FC = () => {
         }}
         onUpdateTrip={(updated) => saveTrip(updated)}
         onOpenRoamMap={() => navigate('/myatlas')}
-        onLaunchSampleTrip={handleLaunchSampleTrip}
       />
 
       {/* AI Generation Loading Modal (Animated Concentric Orbit Rings) */}
@@ -279,7 +269,7 @@ export const LandingPage: React.FC = () => {
         />
       )}
 
-      {/* AI Failure Modal (Retry, Curated Blueprints, or Blank Canvas) */}
+      {/* AI Failure Modal (Retry AI Generation or Blank Canvas) */}
       {isAIFailureOpen && pendingTripParams && (
         <AIFailureModal
           isOpen={isAIFailureOpen}
@@ -303,25 +293,6 @@ export const LandingPage: React.FC = () => {
                 pendingTripParams.startDate,
                 pendingTripParams.endDate
               );
-            }
-          }}
-          onUseCurated={() => {
-            setIsAIFailureOpen(false);
-            if (pendingTripParams) {
-              const fallback = generateAITripTemplates(
-                pendingTripParams.destination,
-                pendingTripParams.daysCount,
-                pendingTripParams.partyType,
-                pendingTripParams.vibes,
-                pendingTripParams.budget || 75000,
-                pendingTripParams.specialInstructions,
-                pendingTripParams.startDate,
-                pendingTripParams.endDate,
-                pendingTripParams.selectedPlace?.coordinates,
-                currentUser?.preferredCurrency || 'INR'
-              );
-              setAiTemplates(fallback);
-              setIsAITemplateOpen(true);
             }
           }}
           onBlankCanvas={() => {
@@ -357,25 +328,6 @@ export const LandingPage: React.FC = () => {
           onClose={() => {
             setIsAIQuotaExceededOpen(false);
             setPendingTripParams(null);
-          }}
-          onUseCurated={() => {
-            setIsAIQuotaExceededOpen(false);
-            if (pendingTripParams) {
-              const fallback = generateAITripTemplates(
-                pendingTripParams.destination,
-                pendingTripParams.daysCount,
-                pendingTripParams.partyType,
-                pendingTripParams.vibes,
-                pendingTripParams.budget || 75000,
-                pendingTripParams.specialInstructions,
-                pendingTripParams.startDate,
-                pendingTripParams.endDate,
-                pendingTripParams.selectedPlace?.coordinates,
-                currentUser?.preferredCurrency || 'INR'
-              );
-              setAiTemplates(fallback);
-              setIsAITemplateOpen(true);
-            }
           }}
           onSelfPlan={() => {
             setIsAIQuotaExceededOpen(false);
