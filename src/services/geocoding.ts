@@ -1,4 +1,4 @@
-import { CURATED_DESTINATIONS, GLOBAL_DESTINATIONS_CATALOG } from './destinationsData';
+import { CURATED_DESTINATIONS, GLOBAL_DESTINATIONS_CATALOG, getDestinationCenterCoordinates } from './destinationsData';
 
 export interface PlaceSuggestion {
   id: string;
@@ -33,9 +33,70 @@ export interface DestinationSuggestion {
   vibeTag?: string;
 }
 
-// In-memory caches for fast responsive typing
+// In-memory caches for fast responsive typing and coordinate caching
 const placeAutocompleteCache = new Map<string, PlaceSuggestion[]>();
 const destAutocompleteCache = new Map<string, DestinationSuggestion[]>();
+const destinationCoordinatesCache = new Map<string, [number, number]>();
+
+/**
+ * Resolves the true real-world center coordinates [lat, lng] for ANY destination worldwide.
+ * Uses local catalogs first, then live OpenStreetMap Nominatim with caching.
+ */
+export async function resolveDestinationCoordinates(destinationName: string): Promise<[number, number]> {
+  if (!destinationName || !destinationName.trim()) {
+    return [28.6139, 77.2090]; // New Delhi / Global default
+  }
+
+  const clean = destinationName.trim().toLowerCase();
+  if (destinationCoordinatesCache.has(clean)) {
+    return destinationCoordinatesCache.get(clean)!;
+  }
+
+  // 1. Check curated destinations
+  for (const [key, dest] of Object.entries(CURATED_DESTINATIONS)) {
+    if (clean === key || clean === dest.name.toLowerCase() || clean.includes(key) || key.includes(clean)) {
+      destinationCoordinatesCache.set(clean, dest.center);
+      return dest.center;
+    }
+  }
+
+  // 2. Check global destinations catalog
+  for (const dest of GLOBAL_DESTINATIONS_CATALOG) {
+    if (clean === dest.name.toLowerCase() || clean === dest.country.toLowerCase() || dest.name.toLowerCase().includes(clean)) {
+      destinationCoordinatesCache.set(clean, dest.coordinates);
+      return dest.coordinates;
+    }
+  }
+
+  // 3. Live OpenStreetMap Geocoding (high precision)
+  try {
+    const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(destinationName)}&limit=1`;
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 2500);
+
+    const res = await fetch(url, {
+      signal: controller.signal,
+      headers: { 'Accept-Language': 'en' }
+    });
+    clearTimeout(timeoutId);
+
+    if (res.ok) {
+      const data = await res.json();
+      if (Array.isArray(data) && data.length > 0 && data[0].lat && data[0].lon) {
+        const coords: [number, number] = [parseFloat(data[0].lat), parseFloat(data[0].lon)];
+        destinationCoordinatesCache.set(clean, coords);
+        return coords;
+      }
+    }
+  } catch (err) {
+    console.warn('[Geocoding] Live destination geocoding lookup error:', err);
+  }
+
+  // 4. Fallback from synchronous catalog dictionary
+  const fallbackCoords = getDestinationCenterCoordinates(destinationName);
+  destinationCoordinatesCache.set(clean, fallbackCoords);
+  return fallbackCoords;
+}
 
 // Curated photo keywords matching with high quality Unsplash photography
 export function getPhotobankMatch(name: string, category: string): string {

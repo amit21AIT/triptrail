@@ -177,7 +177,7 @@ class ApiClient {
   async generateAIBlueprints(params: any, clientApiKey?: string) {
     const headers: Record<string, string> = {};
     if (clientApiKey) {
-      headers['x-gemini-api-key'] = clientApiKey;
+      headers['x-groq-api-key'] = clientApiKey;
     }
 
     return this.request<{ blueprints: any[]; meta?: any }>('/ai/generate', {

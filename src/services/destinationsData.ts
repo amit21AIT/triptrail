@@ -1632,6 +1632,257 @@ export const CURATED_DESTINATIONS: Record<string, CuratedDestination> = {
         vibeTag: 'Food & Culinary'
       }
     ]
+  },
+
+  // ==========================================
+  // VIETNAM
+  // ==========================================
+  'da nang': {
+    name: 'Da Nang',
+    country: 'Vietnam',
+    center: [16.0544, 108.2022],
+    coverImage: 'https://images.unsplash.com/photo-1559592413-7cec4d0cae2b?auto=format&fit=crop&w=1600&q=80',
+    tagline: 'Iconic Dragon Bridge, golden sandy coastline & marble mountain sanctuaries',
+    recommendedVibes: ['Beach & Coastal', 'History & Culture', 'Food & Culinary', 'Connect with Nature'],
+    pois: [
+      {
+        name: 'Golden Bridge & Sun World Ba Na Hills',
+        locationName: 'Hoa Vang, Da Nang',
+        category: 'sightseeing',
+        lat: 15.9952,
+        lng: 107.9965,
+        durationMinutes: 240,
+        timeOfDay: 'morning',
+        photoUrl: 'https://images.unsplash.com/photo-1569154941061-e231b4725ef1?auto=format&fit=crop&w=800&q=80',
+        description: 'World-famous pedestrian bridge held aloft by two colossal stone hands amidst misty mountain peaks.',
+        vibeTag: 'Iconic Landmark'
+      },
+      {
+        name: 'Dragon Bridge (Cầu Rồng)',
+        locationName: 'Hai Chau, Da Nang',
+        category: 'sightseeing',
+        lat: 16.0612,
+        lng: 108.2272,
+        durationMinutes: 90,
+        timeOfDay: 'evening',
+        photoUrl: 'https://images.unsplash.com/photo-1559592413-7cec4d0cae2b?auto=format&fit=crop&w=800&q=80',
+        description: 'Architectural marvel over the Han River that breathes real fire and spouts water on weekend nights.',
+        vibeTag: 'Iconic Landmark'
+      },
+      {
+        name: 'Marble Mountains (Ngũ Hành Sơn)',
+        locationName: 'Ngu Hanh Son, Da Nang',
+        category: 'culture',
+        lat: 16.0042,
+        lng: 108.2635,
+        durationMinutes: 150,
+        timeOfDay: 'morning',
+        photoUrl: 'https://images.unsplash.com/photo-1583417319070-4a69db38a482?auto=format&fit=crop&w=800&q=80',
+        description: 'Cluster of 5 limestone peaks housing sacred Buddhist sanctuaries, hidden caves, and panoramic viewpoints.',
+        vibeTag: 'History & Culture'
+      },
+      {
+        name: 'Lady Buddha & Linh Ung Pagoda',
+        locationName: 'Son Tra Peninsula, Da Nang',
+        category: 'culture',
+        lat: 16.1004,
+        lng: 108.2774,
+        durationMinutes: 120,
+        timeOfDay: 'afternoon',
+        photoUrl: 'https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=800&q=80',
+        description: 'Towering 67-meter white marble statue of the Goddess of Mercy overlooking the sparkling East Sea.',
+        vibeTag: 'Spiritual & Wellness'
+      },
+      {
+        name: 'My Khe Beach & Coastal Promenade',
+        locationName: 'Son Tra, Da Nang',
+        category: 'nature',
+        lat: 16.0593,
+        lng: 108.2467,
+        durationMinutes: 120,
+        timeOfDay: 'morning',
+        photoUrl: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=800&q=80',
+        description: 'Stunning stretch of white sand beach with warm azure waters, beachfront coconut cafes and sunrise vistas.',
+        vibeTag: 'Beach & Coastal'
+      },
+      {
+        name: 'Han Market & Da Nang Street Food Stalls',
+        locationName: 'Hai Chau, Da Nang',
+        category: 'food',
+        lat: 16.0682,
+        lng: 108.2241,
+        durationMinutes: 90,
+        timeOfDay: 'evening',
+        photoUrl: 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=800&q=80',
+        description: 'Famous historic trading market packed with Mi Quang turmeric noodles, crispy Banh Xeo, and local treats.',
+        vibeTag: 'Food & Culinary'
+      }
+    ]
+  },
+
+  'hanoi': {
+    name: 'Hanoi',
+    country: 'Vietnam',
+    center: [21.0285, 105.8542],
+    coverImage: 'https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=1600&q=80',
+    tagline: 'French-colonial architecture, emerald lakes & legendary egg coffee cafes',
+    recommendedVibes: ['History & Culture', 'Food & Culinary', 'Hidden Gems'],
+    pois: [
+      {
+        name: 'Hoan Kiem Lake & Ngoc Son Temple',
+        locationName: 'Hoan Kiem, Hanoi',
+        category: 'sightseeing',
+        lat: 21.0287,
+        lng: 105.8524,
+        durationMinutes: 90,
+        timeOfDay: 'morning',
+        photoUrl: 'https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=800&q=80',
+        description: 'The poetic heart of Hanoi featuring the iconic red Huc Bridge and Turtle Tower in the center of the lake.',
+        vibeTag: 'Iconic Landmark'
+      },
+      {
+        name: 'Hanoi Old Quarter & Ta Hien Beer Street',
+        locationName: 'Old Quarter, Hanoi',
+        category: 'culture',
+        lat: 21.0341,
+        lng: 105.8504,
+        durationMinutes: 150,
+        timeOfDay: 'evening',
+        photoUrl: 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=800&q=80',
+        description: 'Labyrinth of 36 ancient guild streets famous for egg coffee, sizzling bun cha, and buzzing evening street life.',
+        vibeTag: 'Food & Culinary'
+      },
+      {
+        name: 'Temple of Literature (Văn Miếu)',
+        locationName: 'Dong Da, Hanoi',
+        category: 'culture',
+        lat: 21.0293,
+        lng: 105.8361,
+        durationMinutes: 120,
+        timeOfDay: 'afternoon',
+        photoUrl: 'https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=800&q=80',
+        description: 'Vietnam’s first national university founded in 1070 with courtyards, turtle steles, and Confucian architecture.',
+        vibeTag: 'History & Culture'
+      },
+      {
+        name: 'Tran Quoc Pagoda & West Lake',
+        locationName: 'Tay Ho, Hanoi',
+        category: 'culture',
+        lat: 21.0478,
+        lng: 105.8368,
+        durationMinutes: 90,
+        timeOfDay: 'morning',
+        photoUrl: 'https://images.unsplash.com/photo-1545569341-9eb8b30979d9?auto=format&fit=crop&w=800&q=80',
+        description: 'Hanoi’s oldest Buddhist temple perched on a serene islet on the shores of West Lake.',
+        vibeTag: 'Spiritual & Wellness'
+      }
+    ]
+  },
+
+  'hoi an': {
+    name: 'Hoi An',
+    country: 'Vietnam',
+    center: [15.8801, 108.3380],
+    coverImage: 'https://images.unsplash.com/photo-1559592413-7cec4d0cae2b?auto=format&fit=crop&w=1600&q=80',
+    tagline: 'UNESCO lantern town, Japanese bridges & riverside silk tailors',
+    recommendedVibes: ['History & Culture', 'Food & Culinary', 'Romantic Escapes'],
+    pois: [
+      {
+        name: 'Hoi An Ancient Town & Lantern Night Market',
+        locationName: 'Minh An, Hoi An',
+        category: 'sightseeing',
+        lat: 15.8778,
+        lng: 108.3283,
+        durationMinutes: 180,
+        timeOfDay: 'evening',
+        photoUrl: 'https://images.unsplash.com/photo-1559592413-7cec4d0cae2b?auto=format&fit=crop&w=800&q=80',
+        description: 'Atmospheric UNESCO-listed port town illuminated by thousands of colorful silk lanterns along Thu Bon River.',
+        vibeTag: 'Iconic Landmark'
+      },
+      {
+        name: 'Japanese Covered Bridge (Chùa Cầu)',
+        locationName: 'Old Town, Hoi An',
+        category: 'culture',
+        lat: 15.8771,
+        lng: 108.3259,
+        durationMinutes: 60,
+        timeOfDay: 'morning',
+        photoUrl: 'https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=800&q=80',
+        description: 'Historic 16th-century arched footbridge featuring intricate wood carvings and a small Shinto-Buddhist temple.',
+        vibeTag: 'History & Culture'
+      },
+      {
+        name: 'Cam Thanh Coconut Forest Basket Boat Ride',
+        locationName: 'Cam Thanh, Hoi An',
+        category: 'adventure',
+        lat: 15.8789,
+        lng: 108.3712,
+        durationMinutes: 120,
+        timeOfDay: 'afternoon',
+        photoUrl: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=800&q=80',
+        description: 'Glide through emerald water coconut groves on traditional Vietnamese round bamboo coracle boats.',
+        vibeTag: 'Adventure & Thrills'
+      }
+    ]
+  },
+
+  'phuket': {
+    name: 'Phuket',
+    country: 'Thailand',
+    center: [7.8804, 98.3923],
+    coverImage: 'https://images.unsplash.com/photo-1589394815804-964ed0be2eb5?auto=format&fit=crop&w=1600&q=80',
+    tagline: 'Pristine Andaman beaches, Big Buddha hilltop & vibrant Old Town streets',
+    recommendedVibes: ['Beach & Coastal', 'Social & Nightlife', 'History & Culture'],
+    pois: [
+      {
+        name: 'The Big Buddha Phuket (Phra Phutta Ming Mongkol)',
+        locationName: 'Karon, Phuket',
+        category: 'culture',
+        lat: 7.8276,
+        lng: 98.3129,
+        durationMinutes: 120,
+        timeOfDay: 'morning',
+        photoUrl: 'https://images.unsplash.com/photo-1589394815804-964ed0be2eb5?auto=format&fit=crop&w=800&q=80',
+        description: 'Colossal 45-meter white marble Buddha sitting atop Nakkerd Hill with 360-degree panoramic island views.',
+        vibeTag: 'Iconic Landmark'
+      },
+      {
+        name: 'Wat Chalong (Chaithararam Temple)',
+        locationName: 'Chalong, Phuket',
+        category: 'culture',
+        lat: 7.8467,
+        lng: 98.3372,
+        durationMinutes: 90,
+        timeOfDay: 'afternoon',
+        photoUrl: 'https://images.unsplash.com/photo-1528181304800-259b08848526?auto=format&fit=crop&w=800&q=80',
+        description: 'Phuket’s largest and most revered Buddhist temple complex featuring golden pagodas and sacred relics.',
+        vibeTag: 'History & Culture'
+      },
+      {
+        name: 'Old Phuket Town & Thalang Road',
+        locationName: 'Mueang Phuket, Phuket',
+        category: 'culture',
+        lat: 7.8858,
+        lng: 98.3887,
+        durationMinutes: 120,
+        timeOfDay: 'evening',
+        photoUrl: 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=800&q=80',
+        description: 'Charming Sino-Portuguese shophouses filled with quirky boutique cafes, street art murals, and night markets.',
+        vibeTag: 'Food & Culinary'
+      },
+      {
+        name: 'Promthep Cape Sunset Viewpoint',
+        locationName: 'Rawai, Phuket',
+        category: 'nature',
+        lat: 7.7639,
+        lng: 98.3053,
+        durationMinutes: 90,
+        timeOfDay: 'evening',
+        photoUrl: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=800&q=80',
+        description: 'Phuket’s southernmost headland famous for legendary golden sunsets dipping into the Andaman Sea.',
+        vibeTag: 'Connect with Nature'
+      }
+    ]
   }
 };
 
@@ -1760,67 +2011,13 @@ export function getRandomPlacePhoto(seed?: string, category?: string): string {
   return EXCITING_PLACE_PLACEHOLDERS[Math.floor(Math.random() * EXCITING_PLACE_PLACEHOLDERS.length)].url;
 }
 
-export function getFamousNearbyPlaces(destination: string, centerCoords?: [number, number]): CuratedPOI[] {
+export function getFamousNearbyPlaces(destination: string, _centerCoords?: [number, number]): CuratedPOI[] {
   if (!destination) return [];
   const curated = getCuratedDestination(destination);
   if (curated && curated.pois && curated.pois.length > 0) {
     return curated.pois;
   }
-
-  // Smart contextual fallback places for unlisted destinations
-  const [lat, lng] = centerCoords || [18.5204, 73.8567];
-  const cleanName = destination.split(',')[0].trim();
-
-  return [
-    {
-      name: `${cleanName} Old Town & Heritage Alleys`,
-      locationName: `Central ${cleanName}`,
-      category: 'culture',
-      lat: lat + 0.006,
-      lng: lng - 0.005,
-      durationMinutes: 90,
-      timeOfDay: 'morning',
-      photoUrl: getRandomPlacePhoto(`${cleanName}-heritage`, 'culture'),
-      description: `Wander through historic streets, iconic monuments, and heritage markets in ${cleanName}.`,
-      vibeTag: 'History & Culture'
-    },
-    {
-      name: `${cleanName} Panoramic Viewpoint & Sunset Hill`,
-      locationName: `${cleanName} Overlook`,
-      category: 'nature',
-      lat: lat - 0.012,
-      lng: lng + 0.008,
-      durationMinutes: 90,
-      timeOfDay: 'evening',
-      photoUrl: getRandomPlacePhoto(`${cleanName}-viewpoint`, 'nature'),
-      description: `Breathtaking high vantage point for capturing golden hour photos over ${cleanName}.`,
-      vibeTag: 'Connect with Nature'
-    },
-    {
-      name: `Local Food Market & Culinary Trail`,
-      locationName: `Downtown ${cleanName}`,
-      category: 'food',
-      lat: lat + 0.004,
-      lng: lng + 0.006,
-      durationMinutes: 90,
-      timeOfDay: 'evening',
-      photoUrl: getRandomPlacePhoto(`${cleanName}-food`, 'food'),
-      description: `Sample authentic regional delicacies, street bites, and cozy cafes in ${cleanName}.`,
-      vibeTag: 'Food & Culinary'
-    },
-    {
-      name: `${cleanName} Historic Landmark & Gardens`,
-      locationName: `${cleanName} District`,
-      category: 'sightseeing',
-      lat: lat - 0.005,
-      lng: lng - 0.007,
-      durationMinutes: 120,
-      timeOfDay: 'afternoon',
-      photoUrl: getRandomPlacePhoto(`${cleanName}-monument`, 'sightseeing'),
-      description: `Famous architectural landmark with lush gardens and rich cultural storytelling.`,
-      vibeTag: 'History & Culture'
-    }
-  ];
+  return [];
 }
 
 export const VIBE_OPTIONS = [

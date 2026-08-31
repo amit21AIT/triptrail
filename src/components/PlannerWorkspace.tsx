@@ -23,7 +23,10 @@ import {
   Map as MapIcon,
   List as ListIcon,
   Check,
-  X
+  X,
+  Zap,
+  ExternalLink,
+  Star
 } from 'lucide-react';
 import {
   type Trip,
@@ -34,7 +37,8 @@ import {
   calculateDayExpenses,
   calculateActivityExpenses,
   getDefaultPartySplitCount,
-  formatCurrency
+  formatCurrency,
+  formatDurationHours
 } from '../types/trip';
 import { useAuth } from '../context/AuthContext';
 import { useTour } from '../context/TourContext';
@@ -46,7 +50,7 @@ import { ExpenseModal } from './ExpenseModal';
 import { ConfirmModal } from './ConfirmModal';
 import { FormattedPlaceNotes } from './FormattedPlaceNotes';
 import { useToast } from './Toast';
-import { calculateDayRouteSegments } from '../services/mapAndRouting';
+import { calculateDayRouteSegments, optimizeDayRoute } from '../services/mapAndRouting';
 import { getRandomPlacePhoto } from '../services/destinationsData';
 
 interface PlannerWorkspaceProps {
@@ -269,6 +273,21 @@ export const PlannerWorkspace: React.FC<PlannerWorkspaceProps> = ({
     setTimeout(() => {
       setMovingAnim(null);
     }, 750);
+  };
+
+  const handleOptimizeCurrentDayRoute = () => {
+    if (!currentDay || currentDay.activities.length < 2) return;
+
+    const optimized = optimizeDayRoute(currentDay.activities);
+    const updatedDays = trip.days.map(d => {
+      if (d.dayNumber === selectedDayNumber) {
+        return { ...d, activities: optimized };
+      }
+      return d;
+    });
+
+    handlePlanUpdate({ days: updatedDays });
+    toast.success(`Day ${selectedDayNumber} stops reordered for minimal commute distance & travel time!`, 'Route Optimized');
   };
 
   const handleSaveBooking = (bookingData: BookingDetails) => {
@@ -533,8 +552,8 @@ export const PlannerWorkspace: React.FC<PlannerWorkspaceProps> = ({
           />
         )}
 
-        {/* Add Place Primary CTA */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.75rem' }} data-tour="add-place-action">
+        {/* Add Place Primary CTA & Route Optimizer */}
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.75rem', gap: '0.75rem', flexWrap: 'wrap' }} data-tour="add-place-action">
           <button
             className="btn btn-primary btn-lg"
             onClick={() => {
@@ -545,6 +564,26 @@ export const PlannerWorkspace: React.FC<PlannerWorkspaceProps> = ({
             <Plus size={18} />
             <span>Add Place to Day {selectedDayNumber}</span>
           </button>
+
+          {currentDay && currentDay.activities.length >= 2 && (
+            <button
+              type="button"
+              className="btn btn-secondary btn-md"
+              onClick={handleOptimizeCurrentDayRoute}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.45rem',
+                borderColor: 'var(--accent-sunset)',
+                color: 'var(--accent-sunset-light)',
+                fontWeight: 700
+              }}
+              title="Mathematically reorder stops to minimize commute distance & avoid backtracking"
+            >
+              <Zap size={16} color="var(--accent-sunset)" />
+              <span>Optimize Day Route</span>
+            </button>
+          )}
         </div>
 
         {/* Activities List with Commute Connectors */}
@@ -648,6 +687,18 @@ export const PlannerWorkspace: React.FC<PlannerWorkspaceProps> = ({
                             >
                               <ChevronDown size={16} />
                             </button>
+                            {/* View on Google Maps Link Button */}
+                            <a
+                              href={act.googleMapsUrl || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(act.name + ', ' + act.locationName)}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="counter-btn"
+                              style={{ width: '32px', height: '32px', color: '#60a5fa', textDecoration: 'none' }}
+                              onClick={(e) => e.stopPropagation()}
+                              title={`View ${act.name} on Google Maps`}
+                            >
+                              <ExternalLink size={15} />
+                            </a>
                             {/* Edit Activity Button */}
                             <button
                               className="counter-btn"
@@ -689,15 +740,24 @@ export const PlannerWorkspace: React.FC<PlannerWorkspaceProps> = ({
 
                           return (
                             <div className="activity-badges" style={{ marginBottom: '0.45rem', display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
-                              <span className={`badge badge-${tKey}`}>
-                                <span style={{ marginRight: '2px' }}>{timeIcons[tKey] || '🕒'}</span> {timeLabel}
+                              {act.rating && (
+                                <span style={{ background: 'rgba(234, 179, 8, 0.15)', color: '#fbbf24', fontSize: '0.74rem', padding: '2px 7px', borderRadius: '4px', display: 'inline-flex', alignItems: 'center', gap: '3px', fontWeight: 700 }}>
+                                  <Star size={11} fill="#fbbf24" color="#fbbf24" /> {act.rating}
+                                </span>
+                              )}
+                              {act.placeType && (
+                                <span style={{ background: 'rgba(255, 255, 255, 0.06)', color: 'var(--text-secondary)', fontSize: '0.74rem', padding: '2px 7px', borderRadius: '4px', display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
+                                  📍 {act.placeType}
+                                </span>
+                              )}
+                              <span style={{ background: 'rgba(255, 255, 255, 0.06)', color: 'var(--text-secondary)', fontSize: '0.74rem', padding: '2px 7px', borderRadius: '4px', display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
+                                <span>{timeIcons[tKey] || '🕒'}</span> {timeLabel}
                               </span>
-                              <span className="badge badge-category">
-                                ⏱️ {act.durationMinutes} mins
+                              <span style={{ background: 'rgba(255, 255, 255, 0.06)', color: 'var(--text-secondary)', fontSize: '0.74rem', padding: '2px 7px', borderRadius: '4px', display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
+                                ⏱️ {formatDurationHours(act.durationMinutes)}
                               </span>
                               {actSpend.perPerson > 0 && (
                                 <span
-                                  className="badge"
                                   style={{
                                     display: 'inline-flex',
                                     alignItems: 'center',
@@ -706,7 +766,9 @@ export const PlannerWorkspace: React.FC<PlannerWorkspaceProps> = ({
                                     border: '1px solid rgba(16, 185, 129, 0.4)',
                                     color: 'var(--accent-emerald)',
                                     fontWeight: 700,
-                                    fontSize: '0.78rem'
+                                    fontSize: '0.74rem',
+                                    padding: '2px 7px',
+                                    borderRadius: '4px'
                                   }}
                                   title={`Total spent at this place: ${formatCurrency(actSpend.total, currency)} (${formatCurrency(actSpend.perPerson, currency)} per person)`}
                                 >
@@ -986,6 +1048,7 @@ export const PlannerWorkspace: React.FC<PlannerWorkspaceProps> = ({
           dayNumber={selectedDayNumber}
           destination={trip.destination}
           centerCoordinates={trip.centerCoordinates}
+          existingDayActivities={currentDay?.activities || []}
           initialActivity={editingActivity}
           onAddActivity={handleSaveActivity}
           onClose={() => {

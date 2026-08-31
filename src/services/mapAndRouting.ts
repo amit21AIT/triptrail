@@ -102,6 +102,82 @@ export async function calculateDayRouteSegments(activities: Activity[]): Promise
   return segments;
 }
 
+/**
+ * Mathematically optimizes the visit order of a day's activities to minimize total travel distance
+ * and eliminate backtracking (Traveling Salesperson / Shortest-Path optimization).
+ * Assigns logical chronological time-of-day slots (morning -> afternoon -> evening -> night).
+ */
+export function optimizeDayRoute(activities: Activity[]): Activity[] {
+  if (activities.length <= 2) return activities;
+
+  // Filter out any activities without valid coordinates
+  const hasValidCoords = activities.every(a => a.coordinates && (a.coordinates[0] !== 0 || a.coordinates[1] !== 0));
+  if (!hasValidCoords) return activities;
+
+  const computeTotalDistance = (route: Activity[]): number => {
+    let total = 0;
+    for (let i = 0; i < route.length - 1; i++) {
+      total += calculateHaversineDistance(route[i].coordinates, route[i + 1].coordinates);
+    }
+    return total;
+  };
+
+  const permute = (arr: Activity[]): Activity[][] => {
+    if (arr.length <= 1) return [arr];
+    const result: Activity[][] = [];
+    for (let i = 0; i < arr.length; i++) {
+      const current = arr[i];
+      const remaining = [...arr.slice(0, i), ...arr.slice(i + 1)];
+      for (const p of permute(remaining)) {
+        result.push([current, ...p]);
+      }
+    }
+    return result;
+  };
+
+  let bestRoute = activities;
+  let minDistance = computeTotalDistance(activities);
+
+  if (activities.length <= 6) {
+    const allPermutations = permute(activities);
+    for (const p of allPermutations) {
+      const dist = computeTotalDistance(p);
+      if (dist < minDistance) {
+        minDistance = dist;
+        bestRoute = p;
+      }
+    }
+  } else {
+    // Nearest neighbor heuristic for larger lists
+    const unvisited = [...activities];
+    const route: Activity[] = [unvisited.shift()!];
+    while (unvisited.length > 0) {
+      const current = route[route.length - 1];
+      let nearestIdx = 0;
+      let nearestDist = Infinity;
+      for (let i = 0; i < unvisited.length; i++) {
+        const d = calculateHaversineDistance(current.coordinates, unvisited[i].coordinates);
+        if (d < nearestDist) {
+          nearestDist = d;
+          nearestIdx = i;
+        }
+      }
+      route.push(unvisited.splice(nearestIdx, 1)[0]);
+    }
+    bestRoute = route;
+  }
+
+  // Re-assign time of day chronologically along the optimal path
+  const timeSlots: ('morning' | 'afternoon' | 'evening' | 'night')[] = ['morning', 'afternoon', 'evening', 'night'];
+  return bestRoute.map((act, idx) => {
+    const assignedTime = timeSlots[Math.min(idx, timeSlots.length - 1)];
+    return {
+      ...act,
+      timeOfDay: assignedTime
+    };
+  });
+}
+
 const geocodeCache = new Map<string, GeocodingResult[]>();
 
 export async function searchPlacesFree(query: string, nearCoords?: [number, number]): Promise<GeocodingResult[]> {

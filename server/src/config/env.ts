@@ -22,7 +22,7 @@ export const env = {
   // JWT_SECRET MUST be set — no fallback allowed. Server crashes if missing or weak.
   JWT_SECRET: requireEnvSecret('JWT_SECRET', 32),
   JWT_EXPIRES_IN: process.env.JWT_EXPIRES_IN || '7d',
-  GEMINI_API_KEY: process.env.GEMINI_API_KEY || 'REDACTED',
+  GROQ_API_KEY: process.env.GROQ_API_KEY || 'REDACTED',
   GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID || '474263862541-2bob3nl4c1873dlat8p71l2c5tr0uh9u.apps.googleusercontent.com',
   CORS_ORIGIN: (process.env.CORS_ORIGIN || 'http://localhost:5173,http://localhost:5174,http://127.0.0.1:5173,http://127.0.0.1:5174')
     .split(',')

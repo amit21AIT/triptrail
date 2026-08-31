@@ -301,6 +301,8 @@ export const NewUserProfileModal: React.FC<NewUserProfileModalProps> = ({
                 value={homeCountry}
                 onChange={(val) => setHomeCountry(val)}
                 minWidth="100%"
+                searchable={true}
+                searchPlaceholder="Search country or code..."
                 icon={<MapPin size={17} />}
               />
               <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: '0.3rem', display: 'block' }}>

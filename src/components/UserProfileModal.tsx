@@ -415,6 +415,8 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                 value={homeCountry}
                 onChange={(val) => setHomeCountry(val)}
                 minWidth="100%"
+                searchable={true}
+                searchPlaceholder="Search country or code..."
                 icon={<Globe size={15} />}
               />
             </div>
@@ -433,6 +435,8 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                 value={preferredCurrency}
                 onChange={(val) => setPreferredCurrency(val)}
                 minWidth="100%"
+                searchable={true}
+                searchPlaceholder="Search currency..."
                 icon={<Coins size={15} />}
               />
             </div>

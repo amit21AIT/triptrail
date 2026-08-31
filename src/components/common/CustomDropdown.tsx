@@ -1,5 +1,5 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { ChevronDown, Check } from 'lucide-react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
+import { ChevronDown, Check, Search, X } from 'lucide-react';
 
 export interface DropdownOption<T = string | number> {
   value: T;
@@ -19,6 +19,8 @@ interface CustomDropdownProps<T = string | number> {
   align?: 'left' | 'right';
   direction?: 'down' | 'up';
   id?: string;
+  searchable?: boolean;
+  searchPlaceholder?: string;
 }
 
 export function CustomDropdown<T extends string | number>({
@@ -31,12 +33,43 @@ export function CustomDropdown<T extends string | number>({
   minWidth = '160px',
   align = 'left',
   direction = 'down',
-  id
+  id,
+  searchable,
+  searchPlaceholder = 'Search...'
 }: CustomDropdownProps<T>) {
   const [isOpen, setIsOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
 
   const selectedOption = options.find((opt) => opt.value === value);
+
+  // Auto-enable search if explicitly requested or if list has more than 7 options (e.g. countries, currencies)
+  const isSearchable = searchable ?? (options.length > 7);
+
+  // Filter options based on search query
+  const filteredOptions = useMemo(() => {
+    if (!isSearchable || !searchQuery.trim()) return options;
+    const q = searchQuery.toLowerCase().trim();
+    return options.filter(
+      (opt) =>
+        opt.label.toLowerCase().includes(q) ||
+        String(opt.value).toLowerCase().includes(q)
+    );
+  }, [options, isSearchable, searchQuery]);
+
+  // Focus search input when dropdown opens
+  useEffect(() => {
+    if (isOpen) {
+      setSearchQuery('');
+      if (isSearchable) {
+        const timer = setTimeout(() => {
+          searchInputRef.current?.focus();
+        }, 60);
+        return () => clearTimeout(timer);
+      }
+    }
+  }, [isOpen, isSearchable]);
 
   // Close on outside click
   useEffect(() => {
@@ -102,35 +135,79 @@ export function CustomDropdown<T extends string | number>({
           className={`custom-dropdown-menu ${align === 'right' ? 'align-right' : 'align-left'} ${direction === 'up' ? 'drop-up' : 'drop-down'} animate-scaleUp`}
           role="listbox"
         >
-          <div className="custom-dropdown-list">
-            {options.map((opt) => {
-              const isSelected = opt.value === value;
-              return (
+          {/* Search Bar for searchable dropdowns */}
+          {isSearchable && (
+            <div className="custom-dropdown-search-wrapper" onClick={(e) => e.stopPropagation()}>
+              <Search size={14} className="custom-dropdown-search-icon" />
+              <input
+                ref={searchInputRef}
+                type="text"
+                className="custom-dropdown-search-input"
+                placeholder={searchPlaceholder}
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    if (filteredOptions.length > 0) {
+                      onChange(filteredOptions[0].value);
+                      setIsOpen(false);
+                    }
+                  }
+                }}
+              />
+              {searchQuery && (
                 <button
-                  key={String(opt.value)}
                   type="button"
-                  className={`custom-dropdown-item ${isSelected ? 'selected' : ''}`}
-                  onClick={() => {
-                    onChange(opt.value);
-                    setIsOpen(false);
+                  className="custom-dropdown-search-clear"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setSearchQuery('');
+                    searchInputRef.current?.focus();
                   }}
-                  role="option"
-                  aria-selected={isSelected}
+                  aria-label="Clear search"
                 >
-                  <div className="custom-dropdown-item-left">
-                    {opt.icon && <span className="custom-dropdown-item-icon">{opt.icon}</span>}
-                    <span className="custom-dropdown-item-label">{opt.label}</span>
-                  </div>
-
-                  <div className="custom-dropdown-item-right">
-                    {opt.badge !== undefined && (
-                      <span className="custom-dropdown-item-badge">{opt.badge}</span>
-                    )}
-                    {isSelected && <Check size={14} className="custom-dropdown-check-icon" />}
-                  </div>
+                  <X size={12} />
                 </button>
-              );
-            })}
+              )}
+            </div>
+          )}
+
+          <div className="custom-dropdown-list">
+            {filteredOptions.length === 0 ? (
+              <div className="custom-dropdown-no-results">
+                No matching results found
+              </div>
+            ) : (
+              filteredOptions.map((opt) => {
+                const isSelected = opt.value === value;
+                return (
+                  <button
+                    key={String(opt.value)}
+                    type="button"
+                    className={`custom-dropdown-item ${isSelected ? 'selected' : ''}`}
+                    onClick={() => {
+                      onChange(opt.value);
+                      setIsOpen(false);
+                    }}
+                    role="option"
+                    aria-selected={isSelected}
+                  >
+                    <div className="custom-dropdown-item-left">
+                      {opt.icon && <span className="custom-dropdown-item-icon">{opt.icon}</span>}
+                      <span className="custom-dropdown-item-label">{opt.label}</span>
+                    </div>
+
+                    <div className="custom-dropdown-item-right">
+                      {opt.badge !== undefined && (
+                        <span className="custom-dropdown-item-badge">{opt.badge}</span>
+                      )}
+                      {isSelected && <Check size={14} className="custom-dropdown-check-icon" />}
+                    </div>
+                  </button>
+                );
+              })
+            )}
           </div>
         </div>
       )}

@@ -30,7 +30,7 @@ import type { DestinationSuggestion } from '../services/geocoding';
 import { ConfirmModal } from './ConfirmModal';
 import { BudgetRangeSlider } from './common/BudgetRangeSlider';
 import { useAuth } from '../context/AuthContext';
-import { DateRangePicker } from './common/DateRangePicker';
+import { DateRangePicker, calculateDaysInclusive } from './common/DateRangePicker';
 import { ReviewsSection } from './common/ReviewsSection';
 import { Footer } from './common/Footer';
 import { ShareModal } from './ShareModal';
@@ -90,13 +90,13 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
   const defaultStartDate = new Date().toISOString().split('T')[0];
   const defaultEndDate = (() => {
     const d = new Date();
-    d.setDate(d.getDate() + 10);
+    d.setDate(d.getDate() + 6); // 7-day default week trip
     return d.toISOString().split('T')[0];
   })();
 
   const [startDate, setStartDate] = useState(defaultStartDate);
   const [endDate, setEndDate] = useState(defaultEndDate);
-  const [daysCount, setDaysCount] = useState(4);
+  const [daysCount, setDaysCount] = useState<number>(() => calculateDaysInclusive(defaultStartDate, defaultEndDate));
   const [partyType, setPartyType] = useState<PartyType>('couple');
   const [budget, setBudget] = useState<number>(currencyBudgetConfig.defaultBudget);
   const [selectedVibes, setSelectedVibes] = useState<string[]>(['Beach & Coastal', 'Food & Culinary']);
@@ -240,7 +240,7 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
   const handleConfirmStart = (mode: 'self' | 'ai') => {
     setShowAIOptionsPrompt(false);
     const finalDest = destination.trim() || 'Kyoto, Japan';
-    const finalDays = daysCount >= 1 ? daysCount : 4;
+    const finalDays = daysCount >= 1 ? daysCount : calculateDaysInclusive(startDate, endDate);
     onStartNewTrip(
       finalDest,
       finalDays,

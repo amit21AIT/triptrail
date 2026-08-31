@@ -21,11 +21,11 @@ import type { Activity, ActivityCategory, TimeOfDay } from '../types/trip';
 import { searchPlacesAutocomplete } from '../services/geocoding';
 import type { PlaceSuggestion } from '../services/geocoding';
 import {
-  getFamousNearbyPlaces,
   getRandomPlacePhoto,
   type CuratedPOI
 } from '../services/destinationsData';
 import { processProfileImageFile } from '../services/timezoneUtils';
+import { fetchRealPlacePhoto, buildGoogleMapsUrl, getContextualFamousPlaces } from '../services/photoAndMapsService';
 import { useToast } from './Toast';
 import { CustomDropdown } from './common/CustomDropdown';
 
@@ -48,6 +48,7 @@ interface AddPlaceModalProps {
   dayNumber: number;
   destination: string;
   centerCoordinates: [number, number];
+  existingDayActivities?: Activity[];
   initialActivity?: Activity | null;
   onAddActivity: (activity: Omit<Activity, 'id'>) => void;
   onClose: () => void;
@@ -58,6 +59,7 @@ export const AddPlaceModal: React.FC<AddPlaceModalProps> = ({
   dayNumber,
   destination,
   centerCoordinates,
+  existingDayActivities = [],
   initialActivity,
   onAddActivity,
   onClose
@@ -82,6 +84,14 @@ export const AddPlaceModal: React.FC<AddPlaceModalProps> = ({
 
   const toast = useToast();
 
+  // Contextual reference for Criterion 1 vs Criterion 2
+  const isDayEmpty = !existingDayActivities || existingDayActivities.length === 0;
+  const lastActivity = !isDayEmpty ? existingDayActivities[existingDayActivities.length - 1] : null;
+  const referenceCoords = lastActivity ? lastActivity.coordinates : centerCoordinates;
+
+  const [famousPlaces, setFamousPlaces] = useState<(CuratedPOI & { distanceKm?: number })[]>([]);
+  const [_isLoadingFamous, setIsLoadingFamous] = useState(false);
+
   // Sync form state when editing an existing activity or resetting
   useEffect(() => {
     if (initialActivity) {
@@ -97,7 +107,7 @@ export const AddPlaceModal: React.FC<AddPlaceModalProps> = ({
     } else {
       setName('');
       setLocationName('');
-      setCoordinates(centerCoordinates);
+      setCoordinates(referenceCoords);
       setCategory('sightseeing');
       setTimeOfDay('morning');
       setDurationMinutes(90);
@@ -105,10 +115,30 @@ export const AddPlaceModal: React.FC<AddPlaceModalProps> = ({
       setUploadedImage(null);
       setSelectedPoiName(null);
     }
-  }, [initialActivity, isOpen, centerCoordinates]);
+  }, [initialActivity, isOpen, referenceCoords[0], referenceCoords[1]]);
 
-  // Famous places suggestions for this destination (e.g. Pune, Tokyo, Paris, etc.)
-  const famousPlaces = getFamousNearbyPlaces(destination, centerCoordinates);
+  // Load contextual famous places based on Criteria 1 and 2
+  useEffect(() => {
+    if (!isOpen) return;
+    let isCancelled = false;
+    setIsLoadingFamous(true);
+
+    const existingNames = existingDayActivities.map(a => a.name);
+    getContextualFamousPlaces(destination, referenceCoords, existingNames, isDayEmpty)
+      .then(res => {
+        if (!isCancelled) {
+          setFamousPlaces(res);
+        }
+      })
+      .catch(() => {
+        if (!isCancelled) setFamousPlaces([]);
+      })
+      .finally(() => {
+        if (!isCancelled) setIsLoadingFamous(false);
+      });
+
+    return () => { isCancelled = true; };
+  }, [isOpen, destination, referenceCoords[0], referenceCoords[1], isDayEmpty, existingDayActivities.length]);
 
   // Real-time debounced search
   useEffect(() => {
@@ -122,7 +152,7 @@ export const AddPlaceModal: React.FC<AddPlaceModalProps> = ({
       try {
         const results = await searchPlacesAutocomplete(searchQuery, {
           destinationContext: destination,
-          centerCoordinates
+          centerCoordinates: referenceCoords
         });
         setSearchResults(results);
       } catch (err) {
@@ -133,11 +163,11 @@ export const AddPlaceModal: React.FC<AddPlaceModalProps> = ({
     }, 250);
 
     return () => clearTimeout(timer);
-  }, [searchQuery, destination, centerCoordinates]);
+  }, [searchQuery, destination, referenceCoords[0], referenceCoords[1]]);
 
   if (!isOpen) return null;
 
-  const handleSelectSearchResult = (res: PlaceSuggestion) => {
+  const handleSelectSearchResult = async (res: PlaceSuggestion) => {
     setName(res.name);
     setLocationName(res.locationName);
     setCoordinates(res.coordinates);
@@ -145,13 +175,16 @@ export const AddPlaceModal: React.FC<AddPlaceModalProps> = ({
     if (res.durationMinutes) setDurationMinutes(res.durationMinutes);
     if (res.timeOfDay) setTimeOfDay(res.timeOfDay);
     if (res.description) setNotes(res.description);
-    setUploadedImage(null);
     setSelectedPoiName(res.name);
     setSearchResults([]);
     setSearchQuery('');
+
+    // Fetch verified real landmark photo from Wikipedia / Wikimedia
+    const realPhoto = await fetchRealPlacePhoto(res.name, res.locationName || destination, res.category);
+    setUploadedImage(realPhoto || res.photoUrl || null);
   };
 
-  const handleSelectFamousPOI = (poi: CuratedPOI) => {
+  const handleSelectFamousPOI = async (poi: CuratedPOI) => {
     setName(poi.name);
     setLocationName(poi.locationName);
     setCoordinates([poi.lat, poi.lng]);
@@ -159,8 +192,11 @@ export const AddPlaceModal: React.FC<AddPlaceModalProps> = ({
     setTimeOfDay(poi.timeOfDay || 'morning');
     setDurationMinutes(poi.durationMinutes || 90);
     setNotes(poi.description || '');
-    setUploadedImage(null);
     setSelectedPoiName(poi.name);
+
+    // Fetch verified real landmark photo from Wikipedia / Wikimedia
+    const realPhoto = await fetchRealPlacePhoto(poi.name, poi.locationName || destination, poi.category);
+    setUploadedImage(realPhoto || poi.photoUrl || null);
   };
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -212,6 +248,8 @@ export const AddPlaceModal: React.FC<AddPlaceModalProps> = ({
     // If image is uploaded by the user, use that image; otherwise use the automatic scenic photo placeholder
     const finalPhoto = uploadedImage || getRandomPlacePhoto(finalName, category);
 
+    const googleMapsUrl = buildGoogleMapsUrl(finalName, locationName.trim() || destination, coordinates);
+
     onAddActivity({
       name: finalName,
       locationName: locationName.trim() || destination,
@@ -221,6 +259,7 @@ export const AddPlaceModal: React.FC<AddPlaceModalProps> = ({
       timeOfDay,
       notes: notes.trim(),
       photoUrl: finalPhoto,
+      googleMapsUrl,
       bookings: initialActivity?.bookings,
       booking: initialActivity?.booking,
       costEstimate: initialActivity?.costEstimate
@@ -320,15 +359,21 @@ export const AddPlaceModal: React.FC<AddPlaceModalProps> = ({
             )}
           </div>
 
-          {/* Famous Places & Must-Visit Highlights in Destination */}
+          {/* Famous Places & Must-Visit Highlights in Destination or Nearby */}
           {famousPlaces.length > 0 && (
             <div className="famous-places-container">
               <div className="famous-places-header">
                 <div className="famous-places-title">
                   <Sparkles size={15} color="#ff8b70" />
-                  <span>Famous Places & Must-Visit in {destination}</span>
+                  <span>
+                    {isDayEmpty
+                      ? `🌟 Famous Landmarks in ${destination}`
+                      : `📍 Famous Places near ${lastActivity?.name || 'Day ' + dayNumber}`}
+                  </span>
                 </div>
-                <span className="famous-places-hint">Tap any card to auto-populate</span>
+                <span className="famous-places-hint">
+                  {isDayEmpty ? 'Tap any card to auto-populate' : 'Sorted by proximity to today\'s stops'}
+                </span>
               </div>
 
               <div className="famous-places-grid">
@@ -346,6 +391,11 @@ export const AddPlaceModal: React.FC<AddPlaceModalProps> = ({
                       <div className="famous-place-loc">{poi.locationName}</div>
                       <div className="famous-place-meta">
                         <span className="famous-badge">{poi.category}</span>
+                        {typeof poi.distanceKm === 'number' && (
+                          <span style={{ fontSize: '0.68rem', color: 'var(--accent-sunset-light)', fontWeight: 700 }}>
+                            📍 {poi.distanceKm} km away
+                          </span>
+                        )}
                         <span style={{ fontSize: '0.68rem', color: 'var(--text-muted)' }}>⏱️ {poi.durationMinutes}m</span>
                       </div>
                     </div>

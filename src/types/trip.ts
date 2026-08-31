@@ -40,6 +40,11 @@ export interface Activity {
   timeOfDay: TimeOfDay;
   notes?: string;
   photoUrl?: string;
+  googleMapsUrl?: string;
+  rating?: number;
+  placeType?: string;
+  openingHours?: string;
+  priceLevel?: string;
   booking?: BookingDetails;
   bookings?: BookingDetails[];
   costEstimate?: string;
@@ -173,6 +178,9 @@ export interface AITripTemplate {
   startDate?: string;
   endDate?: string;
   centerCoordinates?: [number, number];
+  calibrationNote?: string;
+  calibratedDays?: number;
+  calibratedBudget?: number;
 }
 
 export interface CurrencyInfo {
@@ -525,4 +533,14 @@ export function getSeasonFromDate(dateStr?: string): { season: string; monthName
   }
 
   return { season, monthName, year };
+}
+
+export function formatDurationHours(durationMinutes?: number): string {
+  if (!durationMinutes || durationMinutes <= 0) return '1 hr';
+  if (durationMinutes < 60) return `${durationMinutes} mins`;
+  const hours = durationMinutes / 60;
+  if (Number.isInteger(hours)) {
+    return `${hours} ${hours === 1 ? 'hr' : 'hrs'}`;
+  }
+  return `${Number(hours.toFixed(1))} hrs`;
 }

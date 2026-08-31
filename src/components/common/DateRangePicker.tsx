@@ -17,7 +17,7 @@ function formatISODate(year: number, month: number, day: number): string {
   return `${year}-${m}-${d}`;
 }
 
-function calculateDaysInclusive(startStr: string, endStr: string): number {
+export function calculateDaysInclusive(startStr: string, endStr: string): number {
   const s = parseYMD(startStr);
   const e = parseYMD(endStr);
   if (!s || !e) return 1;

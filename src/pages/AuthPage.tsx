@@ -626,6 +626,8 @@ export const AuthPage: React.FC = () => {
                     value={homeCountry}
                     onChange={(val) => setHomeCountry(val)}
                     minWidth="100%"
+                    searchable={true}
+                    searchPlaceholder="Search country or code..."
                     icon={<MapPin size={18} />}
                   />
                 </div>
