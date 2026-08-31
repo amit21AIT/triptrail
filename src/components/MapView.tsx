@@ -36,11 +36,54 @@ export const MapView: React.FC<MapViewProps> = ({
       attributionControl: false
     });
 
-    // Add clean CartoDB Dark/Voyager tiles (fast, free, aesthetic)
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+    const cartoApiKey = import.meta.env.VITE_CARTO_API_KEY;
+
+    // 1. Free OpenStreetMap layer (always available, reliable, zero key needed)
+    const osmLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
-      subdomains: 'abcd'
-    }).addTo(map);
+      subdomains: 'abc',
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+    });
+
+    if (cartoApiKey) {
+      // 2. CARTO Voyager layer (authenticated with key)
+      const cartoLayer = L.tileLayer(
+        `https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png?key=${cartoApiKey}`,
+        {
+          maxZoom: 19,
+          subdomains: 'abcd',
+          attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, &copy; <a href="https://carto.com/attributions">CARTO</a>'
+        }
+      );
+
+      // Automatic failover: If CARTO tiles ever error, automatically fall back to OpenStreetMap
+      let hasSwapped = false;
+      cartoLayer.on('tileerror', () => {
+        if (!hasSwapped && mapInstanceRef.current) {
+          hasSwapped = true;
+          console.warn('CARTO tile issue detected. Seamlessly falling back to OpenStreetMap.');
+          if (mapInstanceRef.current.hasLayer(cartoLayer)) {
+            mapInstanceRef.current.removeLayer(cartoLayer);
+            osmLayer.addTo(mapInstanceRef.current);
+          }
+        }
+      });
+
+      cartoLayer.addTo(map);
+
+      // Layer switcher control allowing user to toggle between CARTO and free OpenStreetMap anytime
+      L.control.layers(
+        {
+          '🎨 Voyager (CARTO)': cartoLayer,
+          '🗺️ Standard (OpenStreetMap)': osmLayer
+        },
+        undefined,
+        { position: 'topright' }
+      ).addTo(map);
+    } else {
+      // Default directly to free OpenStreetMap if no CARTO key is configured
+      osmLayer.addTo(map);
+    }
 
     // Zoom control at bottom right
     L.control.zoom({ position: 'bottomright' }).addTo(map);
