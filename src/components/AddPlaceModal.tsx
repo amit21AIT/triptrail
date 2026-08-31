@@ -310,10 +310,10 @@ export const AddPlaceModal: React.FC<AddPlaceModalProps> = ({
         </div>
 
         <div style={{ padding: '1.5rem 1.75rem', overflowY: 'auto' }}>
-          {/* Universal Live Places Search Bar */}
+          {/* Live Places Search Bar */}
           <div className="form-group" style={{ marginBottom: '1.15rem', position: 'relative' }}>
             <label className="form-label">
-              <Search size={14} /> Universal Search (Attraction, Restaurant, Cafe, Park, Nightclub...)
+              <Search size={14} /> Search places
             </label>
             <div className="input-wrapper">
               {isSearching ? (
@@ -324,7 +324,7 @@ export const AddPlaceModal: React.FC<AddPlaceModalProps> = ({
               <input
                 type="text"
                 className="input-field"
-                placeholder={`Search any spot in ${destination} (e.g. cafe, restaurant, park, club, viewpoint)...`}
+                placeholder={`Search places in ${destination} (e.g. cafe, restaurant, park, museum)...`}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 autoComplete="off"

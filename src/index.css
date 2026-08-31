@@ -4419,7 +4419,8 @@ select.input-field option,
   display: flex;
   gap: 0.5rem;
   overflow-x: auto;
-  padding-bottom: 6px;
+  padding: 4px 3px 6px 3px;
+  margin: -2px -3px 0 -3px;
   scrollbar-width: thin;
   scrollbar-color: rgba(255, 107, 74, 0.35) transparent;
 }
@@ -4470,7 +4471,7 @@ select.input-field option,
 .famous-place-card.active {
   border-color: var(--accent-sunset);
   background: rgba(255, 107, 74, 0.12);
-  box-shadow: 0 0 8px var(--accent-sunset-glow);
+  box-shadow: 0 0 0 1px var(--accent-sunset), 0 0 8px var(--accent-sunset-glow);
 }
 
 .famous-place-name {
