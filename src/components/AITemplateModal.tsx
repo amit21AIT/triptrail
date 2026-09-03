@@ -616,7 +616,7 @@ export const AITemplateModal: React.FC<AITemplateModalProps> = ({
           </button>
         </div>
 
-        <div style={{ padding: '1.5rem 1.85rem 1.85rem' }}>
+        <div className="modal-body">
           {/* Smart Trip Calibration Notice if extreme days or budget were optimized */}
           {tpl.calibrationNote && (
             <div

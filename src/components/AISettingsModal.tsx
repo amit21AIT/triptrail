@@ -80,7 +80,7 @@ export const AISettingsModal: React.FC<AISettingsModalProps> = ({ isOpen, onClos
           </button>
         </div>
 
-        <div style={{ padding: '1.5rem 1.75rem 1.85rem' }}>
+        <div className="modal-body">
           <div style={{ marginBottom: '1.35rem' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
               <label

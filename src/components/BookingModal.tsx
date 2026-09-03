@@ -122,7 +122,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} noValidate style={{ padding: '1.5rem 2rem', display: 'flex', flexDirection: 'column', gap: '1.1rem' }}>
+        <form onSubmit={handleSubmit} noValidate className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: '1.1rem' }}>
           {/* Booking Type Selector */}
           <div className="form-group">
             <label className="form-label" style={{ fontWeight: 800, color: 'var(--text-primary)', marginBottom: '0.6rem' }}>

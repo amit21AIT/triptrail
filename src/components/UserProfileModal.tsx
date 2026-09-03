@@ -149,11 +149,14 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
   return (
     <div className="modal-backdrop" onClick={onClose}>
       <div
-        className="modal-content"
+        className="modal-content profile-modal-content"
         style={{
           maxWidth: '620px',
           padding: 0,
-          overflow: 'hidden',
+          maxHeight: '92vh',
+          overflowY: 'auto',
+          overflowX: 'hidden',
+          WebkitOverflowScrolling: 'touch',
           borderRadius: 'var(--radius-2xl, 24px)',
           border: '1px solid var(--border-subtle)',
           boxShadow: '0 25px 60px -12px rgba(0, 0, 0, 0.6), 0 0 40px rgba(255, 107, 74, 0.08)',
@@ -165,6 +168,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
             HEADER: Sunset Gradient Glow & Identity Card
            ========================================================================= */}
         <div
+          className="profile-modal-header"
           style={{
             padding: '1.75rem 2rem 1.5rem',
             background: 'linear-gradient(135deg, rgba(255, 107, 74, 0.16) 0%, rgba(244, 63, 94, 0.08) 50%, rgba(56, 189, 248, 0.06) 100%)',
@@ -191,6 +195,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
             {/* Avatar with Sunset Ring */}
             <div style={{ position: 'relative', flexShrink: 0 }}>
               <div
+                className="profile-modal-avatar"
                 style={{
                   width: '76px',
                   height: '76px',
@@ -318,6 +323,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
             TRAVEL STATS SHELF: Clean 4-Column Stat Tiles
            ========================================================================= */}
         <div
+          className="profile-modal-stats"
           style={{
             display: 'grid',
             gridTemplateColumns: 'repeat(4, 1fr)',
@@ -367,7 +373,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
         {/* =========================================================================
             FORM BODY: Personal Details & Travel Preferences
            ========================================================================= */}
-        <form onSubmit={handleSave} noValidate style={{ padding: '1.5rem 2rem 1.75rem' }}>
+        <form onSubmit={handleSave} noValidate className="modal-body">
           <div className="modal-form-grid-2" style={{ gap: '1rem', marginBottom: '1rem' }}>
             <div className="form-group" style={{ marginBottom: 0 }}>
               <label className="form-label" style={{ fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.35rem' }}>
@@ -459,21 +465,9 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
           {/* =========================================================================
               CLEAN COMMUNITY & QUICK DISCOVERY STRIP (Sleek & Eye-Pleasing)
              ========================================================================= */}
-          <div
-            style={{
-              background: 'linear-gradient(135deg, rgba(255, 107, 74, 0.05) 0%, rgba(255, 107, 74, 0.02) 100%)',
-              border: '1px solid var(--border-subtle)',
-              borderRadius: 'var(--radius-xl, 16px)',
-              padding: '0.85rem 1rem',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: '0.75rem',
-              marginBottom: '1.5rem'
-            }}
-          >
+          <div className="profile-community-strip">
             {/* Left: Creator Project Tag */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', minWidth: 0 }}>
               <div
                 style={{
                   width: '32px',
@@ -488,7 +482,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
               >
                 <Sparkles size={15} color="var(--accent-sunset)" />
               </div>
-              <div>
+              <div style={{ minWidth: 0 }}>
                 <div style={{ fontSize: '0.82rem', fontWeight: 800, color: 'var(--text-primary)', lineHeight: 1.2 }}>
                   TripTrail Community
                 </div>
@@ -499,7 +493,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
             </div>
 
             {/* Right: Sleek Action Pills (About, Contact, Coffee) */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexShrink: 0 }}>
+            <div className="profile-community-actions">
               <button
                 type="button"
                 className="btn btn-sm"
@@ -570,7 +564,8 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                   alignItems: 'center',
                   gap: '0.3rem',
                   boxShadow: '0 2px 8px rgba(0, 0, 0, 0.25)',
-                  border: 'none'
+                  border: 'none',
+                  justifyContent: 'center'
                 }}
                 title="Support TripTrail on Buy Me a Coffee"
               >
@@ -582,17 +577,9 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
           {/* =========================================================================
               FOOTER ACTIONS: Export Data, Sign Out, Save Changes
              ========================================================================= */}
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              borderTop: '1px solid var(--border-subtle)',
-              paddingTop: '1.25rem'
-            }}
-          >
+          <div className="profile-modal-footer">
             {/* Left Secondary Utilities */}
-            <div style={{ display: 'flex', gap: '0.5rem' }}>
+            <div className="profile-modal-footer-secondary">
               <button
                 type="button"
                 className="btn btn-secondary btn-sm"
@@ -643,7 +630,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
             {/* Right Primary Save Button */}
             <button
               type="submit"
-              className="btn btn-primary"
+              className="btn btn-primary profile-modal-footer-save"
               disabled={isSaving}
               style={{
                 height: '42px',

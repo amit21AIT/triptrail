@@ -53,7 +53,20 @@ export const ScrapbookView: React.FC<ScrapbookViewProps> = ({
     return `${trip.id}_${trip.destination}_${trip.daysCount}_${daysHash}_${memoriesHash}`;
   }, [trip.id, trip.destination, trip.daysCount, trip.days, trip.memories]);
 
-  // Initialize PageFlip instance once on mount or when physical book content changes
+  const [isMobileViewport, setIsMobileViewport] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth <= 768 : false
+  );
+
+  useEffect(() => {
+    const handleResize = () => {
+      const mobile = window.innerWidth <= 768;
+      setIsMobileViewport(prev => (prev !== mobile ? mobile : prev));
+    };
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
+  // Initialize PageFlip instance once on mount or when physical book content / viewport mode changes
   useEffect(() => {
     let flipInstance: PageFlip | null = null;
     let isCancelled = false;
@@ -66,24 +79,28 @@ export const ScrapbookView: React.FC<ScrapbookViewProps> = ({
     const timer = setTimeout(() => {
       if (isCancelled || !bookContainerRef.current) return;
       try {
+        const isMobile = window.innerWidth <= 768;
+        const bookWidth = isMobile ? Math.min(window.innerWidth - 32, 360) : 550;
+        const bookHeight = isMobile ? Math.round(bookWidth * 1.38) : 720;
+
         flipInstance = new PageFlip(container, {
-          width: 550,
-          height: 720,
-          size: 'stretch',
-          minWidth: 340,
-          maxWidth: 680,
-          minHeight: 460,
-          maxHeight: 850,
+          width: bookWidth,
+          height: bookHeight,
+          size: isMobile ? 'fixed' : 'stretch',
+          minWidth: isMobile ? 240 : 340,
+          maxWidth: isMobile ? 420 : 680,
+          minHeight: isMobile ? 320 : 460,
+          maxHeight: isMobile ? 620 : 850,
           maxShadowOpacity: 0.3,
           showCover: true,
           mobileScrollSupport: false,
           drawShadow: true,
-          flippingTime: 1000,
+          flippingTime: isMobile ? 600 : 1000,
           usePortrait: true,
           startPage: 0,
           autoSize: true,
           useMouseEvents: true,
-          swipeDistance: 30
+          swipeDistance: 20
         });
 
         const pageElements = container.querySelectorAll<HTMLElement>('.scrapbook-page-item');
@@ -116,7 +133,7 @@ export const ScrapbookView: React.FC<ScrapbookViewProps> = ({
         pageFlipRef.current = null;
       }
     };
-  }, [contentSignature]);
+  }, [contentSignature, isMobileViewport]);
 
   const handleNext = useCallback(() => {
     pageFlipRef.current?.flipNext();

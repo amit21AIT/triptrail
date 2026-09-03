@@ -1093,11 +1093,75 @@
 }
 
 /* --------------------------------------------------------------------------
-   RESPONSIVENESS (< 768px)
+   RESPONSIVENESS (Tablet & Mobile)
    -------------------------------------------------------------------------- */
-@media (max-width: 768px) {
+@media (max-width: 1024px) {
   .scrapbook-wooden-desk {
-    padding: 1.5rem 0.5rem;
-    border-radius: 12px;
+    min-height: 640px;
+    padding: 2.5rem 1rem;
+  }
+
+  .scrapbook-stage-wrapper {
+    min-height: 560px;
   }
 }
+
+@media (max-width: 768px) {
+  .scrapbook-viewport-wrapper {
+    padding: 0.25rem 0.25rem 2rem;
+  }
+
+  .scrapbook-wooden-desk {
+    min-height: auto;
+    padding: 1.25rem 0.5rem;
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .scrapbook-stage-wrapper {
+    width: 100%;
+    max-width: 100%;
+    min-height: 480px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    overflow: hidden;
+  }
+
+  /* Single-page portrait book container on mobile */
+  .scrapbook-flip-container {
+    width: 100% !important;
+    max-width: 380px !important;
+    margin: 0 auto !important;
+  }
+
+  /* Center single active page on mobile stage */
+  .scrapbook-flip-container .stf__wrapper {
+    margin: 0 auto !important;
+  }
+
+  .scrapbook-page-item {
+    font-size: 0.88rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .scrapbook-stage-wrapper {
+    min-height: 420px;
+  }
+
+  .scrapbook-flip-container {
+    max-width: 340px !important;
+  }
+}
+
+@media (max-width: 360px) {
+  .scrapbook-stage-wrapper {
+    min-height: 380px;
+  }
+
+  .scrapbook-flip-container {
+    max-width: 300px !important;
+  }
+}
+

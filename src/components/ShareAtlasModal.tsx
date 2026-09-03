@@ -129,7 +129,7 @@ export const ShareAtlasModal: React.FC<ShareAtlasModalProps> = ({
         </div>
 
         {/* Modal Body */}
-        <div style={{ padding: '1.5rem 1.75rem', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+        <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
           {/* Sharable Link Box */}
           <div className="clean-link-section">
             <div className="clean-link-header-row">

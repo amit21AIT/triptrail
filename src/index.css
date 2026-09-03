@@ -47,6 +47,42 @@
   --transition-fast: 0.15s cubic-bezier(0.4, 0, 0.2, 1);
   --transition-normal: 0.25s cubic-bezier(0.4, 0, 0.2, 1);
   --transition-smooth: 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* Responsive Typography Scale Variables */
+  --font-size-2xs: 0.72rem;
+  --font-size-xs: 0.8rem;
+  --font-size-sm: 0.88rem;
+  --font-size-base: 1rem;
+  --font-size-md: 1.125rem;
+  --font-size-lg: 1.25rem;
+  --font-size-xl: 1.5rem;
+  --font-size-2xl: 1.85rem;
+  --font-size-3xl: 2.25rem;
+  --font-size-4xl: 3rem;
+  --font-size-hero: clamp(2.2rem, 5vw, 3.8rem);
+
+  /* Responsive Spacing & Layout Variables */
+  --space-3xs: 0.25rem;
+  --space-2xs: 0.375rem;
+  --space-xs: 0.5rem;
+  --space-sm: 0.75rem;
+  --space-md: 1rem;
+  --space-lg: 1.5rem;
+  --space-xl: 2rem;
+  --space-2xl: 2.75rem;
+  --space-3xl: 3.5rem;
+
+  /* Component Sizing Variables */
+  --nav-height: 72px;
+  --input-height: 48px;
+  --btn-height-sm: 36px;
+  --btn-height-md: 44px;
+  --btn-height-lg: 52px;
+  --card-padding: 1.75rem;
+  --modal-padding: 1.75rem 2rem;
+  --modal-padding-inner: 1.5rem 2rem;
+  --page-pad-x: 2rem;
+  --bottom-nav-height: 64px;
 }
 
 /* Light Theme Variables (Optimized for High-Contrast & Accessibility) */
@@ -90,13 +126,18 @@
   padding: 0;
 }
 
-html,
+html {
+  font-size: 15px;
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
 body {
   min-height: 100vh;
   background-color: var(--bg-primary);
   color: var(--text-primary);
   font-family: var(--font-sans);
-  font-size: 15px;
+  font-size: var(--font-size-base, 1rem);
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -183,7 +224,7 @@ h6 {
   min-height: 100vh;
   position: relative;
   background: linear-gradient(180deg, #0d121f 0%, #090d16 50%, #060910 100%);
-  padding-top: 72px;
+  padding-top: var(--nav-height, 72px);
 }
 
 [data-theme="light"] .app-container,
@@ -198,11 +239,12 @@ h6 {
   left: 0;
   right: 0;
   width: 100%;
+  height: var(--nav-height, 72px);
   z-index: 1000;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0.85rem 2rem;
+  padding: 0 var(--page-pad-x, 2rem);
   background: var(--bg-surface);
   border-bottom: 1px solid var(--border-subtle);
   gap: 1.5rem;
@@ -2310,11 +2352,62 @@ select.input-field option,
 }
 
 .modal-header {
-  padding: 1.5rem 2rem;
+  padding: 1.25rem var(--page-pad-x, 2rem);
   border-bottom: 1px solid var(--border-subtle);
   display: flex;
   align-items: center;
   justify-content: space-between;
+}
+
+.modal-body,
+.modal-inner-scroll {
+  padding: var(--modal-padding-inner, 1.5rem 2rem);
+  overflow-y: auto;
+  box-sizing: border-box;
+  width: 100%;
+  flex: 1 1 auto;
+}
+
+.profile-modal-content {
+  max-height: 92vh !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  -webkit-overflow-scrolling: touch;
+}
+
+.profile-community-strip {
+  background: linear-gradient(135deg, rgba(255, 107, 74, 0.05) 0%, rgba(255, 107, 74, 0.02) 100%);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-xl, 16px);
+  padding: 0.85rem 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+  box-sizing: border-box;
+}
+
+.profile-community-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.profile-modal-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-top: 1px solid var(--border-subtle);
+  padding-top: 1.25rem;
+  gap: 0.75rem;
+  box-sizing: border-box;
+}
+
+.profile-modal-footer-secondary {
+  display: flex;
+  gap: 0.5rem;
 }
 
 .modal-close-btn {
@@ -2341,7 +2434,7 @@ select.input-field option,
 .workspace-layout {
   display: grid;
   grid-template-columns: minmax(380px, 1fr) auto var(--map-pane-width, 520px);
-  min-height: calc(100vh - 72px);
+  min-height: calc(100vh - var(--nav-height, 72px));
   position: relative;
 }
 
@@ -2434,7 +2527,7 @@ select.input-field option,
 @media (max-width: 1024px) {
   .workspace-layout {
     grid-template-columns: 1fr;
-    min-height: calc(100vh - 72px);
+    min-height: calc(100vh - var(--nav-height, 66px));
   }
 
   .workspace-resizer {
@@ -2467,7 +2560,7 @@ select.input-field option,
     display: block;
     position: relative;
     top: 0;
-    height: calc(100vh - 72px);
+    height: calc(100vh - var(--nav-height, 66px));
     border-left: none;
   }
 
@@ -2485,7 +2578,7 @@ select.input-field option,
 .planner-pane {
   padding: 2.25rem;
   overflow-y: auto;
-  max-height: calc(100vh - 72px);
+  max-height: calc(100vh - var(--nav-height, 72px));
 }
 
 /* Vertical Draggable Resizer Bar */
@@ -2546,8 +2639,8 @@ select.input-field option,
 
 .map-pane {
   position: sticky;
-  top: 72px;
-  height: calc(100vh - 72px);
+  top: var(--nav-height, 72px);
+  height: calc(100vh - var(--nav-height, 72px));
   background: var(--bg-surface);
   border-left: 1px solid var(--border-subtle);
   overflow: hidden;
@@ -2563,6 +2656,9 @@ select.input-field option,
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
   margin-bottom: 1.75rem;
+  max-width: 100%;
+  overflow: hidden;
+  box-sizing: border-box;
 }
 
 /* All Trips Back Button */
@@ -2575,6 +2671,7 @@ select.input-field option,
   align-items: center;
   gap: 0.4rem;
   transition: all var(--transition-fast) !important;
+  flex-shrink: 0;
 }
 
 .all-trips-btn:hover {
@@ -2591,7 +2688,10 @@ select.input-field option,
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
-  max-width: 440px;
+  max-width: 100%;
+  min-width: 0;
+  flex: 1 1 auto;
+  box-sizing: border-box;
 }
 
 .planner-title-edit-btn {
@@ -2625,6 +2725,8 @@ select.input-field option,
   overflow: hidden;
   text-overflow: ellipsis;
   letter-spacing: -0.01em;
+  min-width: 0;
+  flex: 1 1 auto;
 }
 
 .planner-trip-title-edit-form {
@@ -4806,6 +4908,10 @@ select.input-field option,
   margin-bottom: 3.5rem;
 }
 
+.itinerary-stats-grid.has-budget {
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+}
+
 .stat-item {
   display: flex;
   flex-direction: column;
@@ -6959,6 +7065,18 @@ select.input-field option,
    1. Ultra-Wide & Monitor Breakpoint (>= 1440px)
    -------------------------------------------------------------------------- */
 @media (min-width: 1440px) {
+  html {
+    font-size: 16px;
+  }
+
+  :root {
+    --card-padding: 2rem;
+    --modal-padding: 2rem 2.5rem;
+    --modal-padding-inner: 1.75rem 2.5rem;
+    --page-pad-x: 2.5rem;
+    --space-3xl: 4rem;
+  }
+
   .hero-section {
     max-width: 1200px;
     margin: 0 auto;
@@ -7027,6 +7145,18 @@ select.input-field option,
    3. Tablet & Small Laptop Breakpoint (<= 1024px)
    -------------------------------------------------------------------------- */
 @media (max-width: 1024px) {
+  html {
+    font-size: 14px;
+  }
+
+  :root {
+    --nav-height: 66px;
+    --card-padding: 1.35rem;
+    --modal-padding: 1.25rem 1.5rem;
+    --modal-padding-inner: 1.25rem 1.5rem;
+    --page-pad-x: 1.5rem;
+  }
+
   .itinerary-day-grid.has-map {
     grid-template-columns: 1fr;
   }
@@ -7052,13 +7182,18 @@ select.input-field option,
    4. Tablet Portrait & Large Phablet Breakpoint (<= 960px)
    -------------------------------------------------------------------------- */
 @media (max-width: 960px) {
+  :root {
+    --nav-height: 64px;
+    --page-pad-x: 1.25rem;
+  }
+
   .app-container,
   .app-layout {
-    padding-top: 66px;
+    padding-top: var(--nav-height, 64px);
   }
 
   .navbar {
-    padding: 0.75rem 1.25rem;
+    padding: 0.75rem var(--page-pad-x, 1.25rem);
     gap: 0.75rem;
   }
 
@@ -7120,14 +7255,34 @@ select.input-field option,
    5. Mobile & Phablet Breakpoint (<= 768px)
    -------------------------------------------------------------------------- */
 @media (max-width: 768px) {
+  html {
+    font-size: 13.5px;
+  }
+
+  :root {
+    --nav-height: 60px;
+    --input-height: 44px;
+    --btn-height-sm: 32px;
+    --btn-height-md: 40px;
+    --btn-height-lg: 46px;
+    --card-padding: 1rem;
+    --modal-padding: 1rem 1rem;
+    --modal-padding-inner: 1rem 1.05rem;
+    --page-pad-x: 0.85rem;
+    --font-size-hero: clamp(1.75rem, 6vw, 2.45rem);
+    --space-xl: 1.35rem;
+    --space-2xl: 1.75rem;
+    --space-3xl: 2.25rem;
+  }
+
   .app-container,
   .app-layout {
-    padding-top: 60px;
+    padding-top: var(--nav-height, 60px);
   }
 
   /* Navigation Bar Adaptations */
   .navbar {
-    padding: 0.65rem 1rem;
+    padding: 0.65rem var(--page-pad-x, 0.85rem);
   }
 
   .nav-segmented-controls {
@@ -7214,10 +7369,46 @@ select.input-field option,
   }
 
   /* Safe container padding on mobile when bottom nav is present */
+  .planner-pane {
+    padding-bottom: calc(130px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
   .itinerary-view-container,
   .trip-expenses-view,
   .memories-days-list {
-    padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)) !important;
+    padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  /* Compact Itinerary Stats Grid on Mobile (Solves excessive vertical stacking) */
+  .itinerary-stats-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 0.65rem !important;
+    padding: 0.85rem 1rem !important;
+    margin-bottom: 2rem !important;
+    border-radius: var(--radius-lg) !important;
+  }
+
+  .itinerary-stats-grid .stat-item {
+    padding: 0.55rem 0.45rem !important;
+    background: var(--bg-surface-elevated) !important;
+    border-radius: var(--radius-md) !important;
+    border: 1px solid var(--border-subtle) !important;
+    gap: 0.2rem !important;
+  }
+
+  .itinerary-stats-grid .stat-value {
+    font-size: 1.35rem !important;
+  }
+
+  .itinerary-stats-grid .stat-label {
+    font-size: 0.68rem !important;
+    letter-spacing: 0.04em !important;
+  }
+
+  .itinerary-stats-grid.has-budget .stat-item:last-child {
+    grid-column: span 2;
+    background: rgba(16, 185, 129, 0.08) !important;
+    border-color: rgba(16, 185, 129, 0.25) !important;
   }
 
   /* Landing Screen Form & Hero */
@@ -7713,6 +7904,17 @@ select.input-field option,
     font-size: 1.05rem;
   }
 
+  /* Add Place Primary CTA on Mobile */
+  [data-tour="add-place-action"] {
+    width: 100%;
+    margin-bottom: 1.25rem !important;
+  }
+
+  [data-tour="add-place-action"] button {
+    width: 100% !important;
+    justify-content: center !important;
+  }
+
   /* Attached Bookings on Mobile */
   .booking-header {
     flex-direction: column;
@@ -8013,6 +8215,13 @@ select.input-field option,
    6. Compact Mobile & Portrait Breakpoint (<= 640px)
    -------------------------------------------------------------------------- */
 @media (max-width: 640px) {
+  :root {
+    --nav-height: 58px;
+    --card-padding: 0.95rem;
+    --modal-padding: 0.95rem 1rem;
+    --modal-padding-inner: 0.95rem 1rem;
+    --page-pad-x: 0.85rem;
+  }
 
   /* Modals */
   .modal-backdrop {
@@ -8078,10 +8287,95 @@ select.input-field option,
     font-size: 1.85rem !important;
   }
 
+  /* Profile Modal Responsive Mobile Tweaks */
+  .profile-modal-header {
+    padding: 1.15rem 1.15rem 1rem !important;
+  }
+
+  .profile-modal-avatar {
+    width: 60px !important;
+    height: 60px !important;
+  }
+
+  .profile-modal-stats {
+    padding: 0.65rem 0.75rem !important;
+    gap: 0.35rem !important;
+  }
+
   .status-toggle-banner {
     flex-direction: column;
     align-items: flex-start !important;
     gap: 0.85rem;
+    padding: 0.75rem 0.85rem !important;
+    max-width: 100% !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+  }
+
+  .planner-trip-title-display {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  .planner-trip-heading {
+    min-width: 0 !important;
+    flex: 1 !important;
+  }
+
+  .planner-trip-title-edit-form {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  .planner-title-input {
+    width: 100% !important;
+    max-width: calc(100% - 90px) !important;
+  }
+
+  /* Profile Community Strip & Footer Buttons Mobile */
+  .profile-community-strip {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 0.75rem !important;
+    padding: 0.85rem !important;
+  }
+
+  .profile-community-actions {
+    width: 100% !important;
+    display: grid !important;
+    grid-template-columns: 1fr 1fr auto !important;
+    gap: 0.4rem !important;
+  }
+
+  .profile-community-actions .btn {
+    justify-content: center !important;
+    width: 100% !important;
+    padding: 0 0.4rem !important;
+  }
+
+  .profile-modal-footer {
+    flex-direction: column-reverse !important;
+    gap: 0.75rem !important;
+    width: 100% !important;
+  }
+
+  .profile-modal-footer-save {
+    width: 100% !important;
+    justify-content: center !important;
+  }
+
+  .profile-modal-footer-secondary {
+    width: 100% !important;
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 0.5rem !important;
+  }
+
+  .profile-modal-footer-secondary button {
+    width: 100% !important;
+    justify-content: center !important;
+    padding: 0 0.5rem !important;
   }
 }
 
@@ -8089,6 +8383,19 @@ select.input-field option,
    7. Extra Small Mobile Breakpoint (<= 480px)
    -------------------------------------------------------------------------- */
 @media (max-width: 480px) {
+  html {
+    font-size: 13px;
+  }
+
+  :root {
+    --nav-height: 56px;
+    --card-padding: 0.85rem;
+    --modal-padding: 0.85rem 0.85rem;
+    --modal-padding-inner: 0.85rem 0.85rem;
+    --page-pad-x: 0.75rem;
+    --font-size-hero: clamp(1.55rem, 6.5vw, 2rem);
+  }
+
   .brand-title {
     font-size: 1.15rem;
   }
@@ -8124,9 +8431,59 @@ select.input-field option,
     gap: 0.4rem;
   }
 
+  .expenses-overview-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  .nav-right-actions {
+    gap: 0.35rem;
+  }
+
+  .nav-buymeacoffee-icon-btn {
+    width: 32px;
+    height: 32px;
+  }
+
+  .profile-community-actions {
+    grid-template-columns: 1fr 1fr !important;
+  }
+
+  .profile-community-actions a {
+    grid-column: span 2 !important;
+  }
+
   .reviews-showcase-header button {
     width: 100%;
     justify-content: center;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   8. Ultra-Compact Mobile Breakpoint (<= 360px)
+   -------------------------------------------------------------------------- */
+@media (max-width: 360px) {
+  html {
+    font-size: 12.5px;
+  }
+
+  :root {
+    --card-padding: 0.75rem;
+    --modal-padding: 0.75rem 0.75rem;
+    --modal-padding-inner: 0.75rem 0.75rem;
+    --page-pad-x: 0.5rem;
+  }
+
+  .brand-title {
+    font-size: 1rem;
+  }
+
+  .brand-icon-wrapper {
+    width: 32px;
+    height: 32px;
+  }
+
+  .btn {
+    padding: 0.4rem 0.65rem;
   }
 }
 

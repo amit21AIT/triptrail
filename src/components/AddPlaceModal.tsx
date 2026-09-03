@@ -309,7 +309,7 @@ export const AddPlaceModal: React.FC<AddPlaceModalProps> = ({
           </button>
         </div>
 
-        <div style={{ padding: '1.5rem 1.75rem', overflowY: 'auto' }}>
+        <div className="modal-body">
           {/* Live Places Search Bar */}
           <div className="form-group" style={{ marginBottom: '1.15rem', position: 'relative' }}>
             <label className="form-label">

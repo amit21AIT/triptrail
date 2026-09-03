@@ -313,12 +313,7 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
       </div>
 
       {/* Stats Grid */}
-      <div
-        className="itinerary-stats-grid"
-        style={{
-          gridTemplateColumns: trip.budget ? 'repeat(auto-fit, minmax(170px, 1fr))' : 'repeat(4, 1fr)'
-        }}
-      >
+      <div className={`itinerary-stats-grid ${trip.budget ? 'has-budget' : ''}`}>
         <div className="stat-item">
           <span className="stat-value">{trip.daysCount}</span>
           <span className="stat-label">Total Days</span>
@@ -473,7 +468,6 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
                                     src={act.photoUrl || getRandomPlacePhoto(act.name, act.category)}
                                     alt={act.name}
                                     className="activity-photo"
-                                    style={{ width: '90px', height: '90px' }}
                                     loading="lazy"
                                     onError={(e) => {
                                       e.currentTarget.src = getRandomPlacePhoto(act.name, act.category);

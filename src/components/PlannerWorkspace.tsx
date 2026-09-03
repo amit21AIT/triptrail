@@ -390,7 +390,7 @@ export const PlannerWorkspace: React.FC<PlannerWorkspaceProps> = ({
       <div className="planner-pane">
         {/* Status & All Trips Unified Banner (All Trips button in same line as Trip title & status) */}
         <div className="status-toggle-banner">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '1.1rem', flexWrap: 'wrap', flex: 1, minWidth: 0 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap', flex: 1, minWidth: 0, width: '100%', maxWidth: '100%' }}>
             {/* Highlighted Orange All Trips Button */}
             <button
               className="btn btn-sm btn-primary all-trips-btn"
