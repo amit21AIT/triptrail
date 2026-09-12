@@ -226,14 +226,6 @@ interface RawBlueprint {
   days: RawDay[];
 }
 
-export class AIQuotaExceededError extends Error {
-  isQuotaExceeded = true;
-  constructor(message = 'Free AI credits expired. You have reached the limit of 5 free AI trip generations.') {
-    super(message);
-    this.name = 'AIQuotaExceededError';
-  }
-}
-
 const GROQ_CANDIDATE_MODELS = [
   'qwen/qwen3.8-27b',
   'openai/gpt-oss-120b',
@@ -740,8 +732,8 @@ export async function generateGeminiTripBlueprints(
       groqApiKey || undefined
     );
 
-    if (backendRes.limitReached || backendRes.error?.toLowerCase().includes('credits expired')) {
-      throw new AIQuotaExceededError(backendRes.error || 'Free AI credits expired. You have used all 5 free AI trip generations.');
+    if (backendRes.limitReached) {
+      throw new Error(backendRes.error || 'The AI service is temporarily busy. Please try again in a moment.');
     }
 
     if (backendRes.success && backendRes.data?.blueprints && backendRes.data.blueprints.length > 0) {
@@ -779,10 +771,7 @@ export async function generateGeminiTripBlueprints(
         centerCoordinates: destinationCenter
       }));
     }
-  } catch (backendErr: any) {
-    if (backendErr instanceof AIQuotaExceededError || backendErr?.isQuotaExceeded) {
-      throw backendErr;
-    }
+  } catch {
   }
 
   const err = new Error('Groq AI generation is currently unavailable. Please check your Groq API key.');

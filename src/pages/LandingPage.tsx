@@ -12,7 +12,6 @@ import { LandingScreen } from '../components/LandingScreen';
 import { AITemplateModal } from '../components/AITemplateModal';
 import { AIGenerationLoadingModal } from '../components/AIGenerationLoadingModal';
 import { AIFailureModal } from '../components/AIFailureModal';
-import { AIQuotaExceededModal } from '../components/AIQuotaExceededModal';
 import { UserProfileModal } from '../components/UserProfileModal';
 import { useToast } from '../components/Toast';
 import { getTrackedCountries } from '../services/travelTrackerStorage';
@@ -28,7 +27,6 @@ export const LandingPage: React.FC = () => {
   const [isGeneratingAI, setIsGeneratingAI] = useState(false);
   const [isAITemplateOpen, setIsAITemplateOpen] = useState(false);
   const [isAIFailureOpen, setIsAIFailureOpen] = useState(false);
-  const [isAIQuotaExceededOpen, setIsAIQuotaExceededOpen] = useState(false);
   const [aiFailureError, setAiFailureError] = useState<string>('');
   const [aiTemplates, setAiTemplates] = useState<AITripTemplate[]>([]);
   const isGenerationCanceledRef = useRef(false);
@@ -151,13 +149,9 @@ export const LandingPage: React.FC = () => {
       } catch (err: any) {
         if (isGenerationCanceledRef.current) return;
         setIsGeneratingAI(false);
-        if (err?.isQuotaExceeded || err?.message?.toLowerCase().includes('credits expired')) {
-          setIsAIQuotaExceededOpen(true);
-        } else {
-          console.warn('AI generation error, opening failure dialog:', err);
-          setAiFailureError(err?.message || String(err));
-          setIsAIFailureOpen(true);
-        }
+        console.warn('AI generation error, opening failure dialog:', err);
+        setAiFailureError(err?.message || String(err));
+        setIsAIFailureOpen(true);
       }
     } else {
       const newTrip = createBlankTrip(destination, daysCount, partyType, vibes, selectedPlace, specialInstructions, startDate, endDate);
@@ -316,36 +310,6 @@ export const LandingPage: React.FC = () => {
           onClose={() => {
             setIsAIFailureOpen(false);
             setPendingTripParams(null);
-          }}
-        />
-      )}
-
-      {/* AI Quota Exceeded Modal (5 / 5 limit reached) */}
-      {isAIQuotaExceededOpen && pendingTripParams && (
-        <AIQuotaExceededModal
-          isOpen={isAIQuotaExceededOpen}
-          destination={pendingTripParams.destination}
-          onClose={() => {
-            setIsAIQuotaExceededOpen(false);
-            setPendingTripParams(null);
-          }}
-          onSelfPlan={() => {
-            setIsAIQuotaExceededOpen(false);
-            if (pendingTripParams) {
-              const blank = createBlankTrip(
-                pendingTripParams.destination,
-                pendingTripParams.daysCount,
-                pendingTripParams.partyType,
-                pendingTripParams.vibes,
-                pendingTripParams.selectedPlace,
-                pendingTripParams.specialInstructions,
-                pendingTripParams.startDate,
-                pendingTripParams.endDate
-              );
-              setPendingTripParams(null);
-              toast.success(`Created your ${pendingTripParams.destination} trip canvas!`, 'Trip Ready');
-              navigate(`/plan/${blank.id}`);
-            }
           }}
         />
       )}

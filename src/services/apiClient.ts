@@ -164,16 +164,7 @@ class ApiClient {
     return this.request<{ trip: any }>(`/trips/public/${shareSlug}`);
   }
 
-  // AI Generation & Credit Quotas
-  async getAICredits() {
-    return this.request<{
-      used: number;
-      max: number;
-      remaining: number;
-      isLimitReached: boolean;
-    }>('/ai/credits');
-  }
-
+  // AI Generation
   async generateAIBlueprints(params: any, clientApiKey?: string) {
     const headers: Record<string, string> = {};
     if (clientApiKey) {

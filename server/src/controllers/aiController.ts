@@ -131,109 +131,6 @@ Output ONLY valid JSON matching this schema:
 }`;
 }
 
-const MAX_FREE_AI_CREDITS = 5;
-
-export interface ClientIdentifiers {
-  userId?: string;
-  deviceFingerprint: string;
-  ipAddress: string;
-}
-
-export function extractClientIdentifiers(req: Request): ClientIdentifiers {
-  const userId = req.user?.id || ((req.body?.userId as string) || '').trim() || undefined;
-  const rawFingerprint = (req.headers['x-device-fingerprint'] as string) || (req.body?.deviceFingerprint as string) || '';
-  const deviceFingerprint = rawFingerprint.trim() || 'unknown_device';
-
-  const forwarded = req.headers['x-forwarded-for'];
-  const ipAddress = typeof forwarded === 'string'
-    ? forwarded.split(',')[0].trim()
-    : req.socket.remoteAddress || '127.0.0.1';
-
-  return {
-    userId,
-    deviceFingerprint,
-    ipAddress
-  };
-}
-
-export async function calculateAIQuota(identifiers: ClientIdentifiers): Promise<{
-  used: number;
-  max: number;
-  remaining: number;
-  isLimitReached: boolean;
-}> {
-  const { userId, deviceFingerprint, ipAddress } = identifiers;
-  const isLocalIp = ipAddress === '127.0.0.1' || ipAddress === 'localhost' || ipAddress.startsWith('192.168.') || ipAddress.startsWith('10.');
-
-  let userCount = 0;
-  let deviceCount = 0;
-  let ipCount = 0;
-
-  if (userId) {
-    const userRecords = await prisma.aIUsageQuota.findMany({
-      where: { userId }
-    });
-    userCount = userRecords.reduce((sum, r) => sum + r.count, 0);
-
-    const aiLogCount = await prisma.aILog.count({
-      where: { userId, success: true }
-    });
-    userCount = Math.max(userCount, aiLogCount);
-  }
-
-  if (deviceFingerprint && deviceFingerprint !== 'unknown_device') {
-    const deviceRecords = await prisma.aIUsageQuota.findMany({
-      where: { deviceFingerprint }
-    });
-    deviceCount = deviceRecords.reduce((sum, r) => sum + r.count, 0);
-  }
-
-  if (!isLocalIp && ipAddress) {
-    const ipRecords = await prisma.aIUsageQuota.findMany({
-      where: { ipAddress }
-    });
-    ipCount = ipRecords.reduce((sum, r) => sum + r.count, 0);
-  }
-
-  const effectiveUsage = Math.max(userCount, deviceCount, ipCount);
-  const remaining = Math.max(0, MAX_FREE_AI_CREDITS - effectiveUsage);
-  const isLimitReached = effectiveUsage >= MAX_FREE_AI_CREDITS;
-
-  return {
-    used: effectiveUsage,
-    max: MAX_FREE_AI_CREDITS,
-    remaining,
-    isLimitReached
-  };
-}
-
-export async function recordAIQuotaUsage(identifiers: ClientIdentifiers): Promise<void> {
-  const { userId, deviceFingerprint, ipAddress } = identifiers;
-
-  try {
-    await prisma.aIUsageQuota.create({
-      data: {
-        userId: userId || null,
-        deviceFingerprint,
-        ipAddress,
-        count: 1
-      }
-    });
-  } catch (err) {
-    console.warn('[AI Quota] Failed to record usage quota:', err);
-  }
-}
-
-export async function getAICredits(req: Request, res: Response): Promise<void> {
-  const identifiers = extractClientIdentifiers(req);
-  const quota = await calculateAIQuota(identifiers);
-
-  res.json({
-    success: true,
-    ...quota
-  });
-}
-
 async function fetchGroqSingleBlueprint(
   groqApiKey: string,
   prompt: string
@@ -276,24 +173,10 @@ async function fetchGroqSingleBlueprint(
 
 export async function generateAIBlueprints(req: Request, res: Response): Promise<void> {
   const startTime = Date.now();
-  const identifiers = extractClientIdentifiers(req);
-  const userId = identifiers.userId;
+  const userId = req.user?.id || ((req.body?.userId as string) || '').trim() || undefined;
 
   try {
     const body = aiGenerateSchema.parse(req.body);
-
-    const quota = await calculateAIQuota(identifiers);
-    if (quota.isLimitReached) {
-      res.status(429).json({
-        success: false,
-        error: 'Free AI credits expired. You have reached the limit of 5 free AI trip generations.',
-        limitReached: true,
-        used: quota.used,
-        max: quota.max,
-        remaining: 0
-      });
-      return;
-    }
 
     const groqApiKey = env.GROQ_API_KEY || (req.headers['x-groq-api-key'] as string);
 
@@ -341,8 +224,6 @@ export async function generateAIBlueprints(req: Request, res: Response): Promise
     }
 
     const durationMs = Date.now() - startTime;
-    await recordAIQuotaUsage(identifiers);
-
     try {
       await prisma.aILog.create({
         data: {
@@ -364,10 +245,7 @@ export async function generateAIBlueprints(req: Request, res: Response): Promise
       calibrationNote: calibration.calibrationNote,
       meta: {
         modelUsed: 'groq:parallel',
-        durationMs,
-        remainingCredits: Math.max(0, quota.remaining - 1),
-        usedCredits: quota.used + 1,
-        maxCredits: MAX_FREE_AI_CREDITS
+        durationMs
       }
     });
   } catch (error: any) {

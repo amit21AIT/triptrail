@@ -34,8 +34,6 @@ import { DateRangePicker, calculateDaysInclusive } from './common/DateRangePicke
 import { ReviewsSection } from './common/ReviewsSection';
 import { Footer } from './common/Footer';
 import { ShareModal } from './ShareModal';
-import { AIQuotaExceededModal } from './AIQuotaExceededModal';
-import { api } from '../services/apiClient';
 import { useTour } from '../context/TourContext';
 import { useToast } from './Toast';
 
@@ -115,23 +113,6 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
   const [showAIOptionsPrompt, setShowAIOptionsPrompt] = useState(false);
   const [shelfFilter, setShelfFilter] = useState<'all' | 'draft' | 'completed'>('all');
   const [confirmDeleteTrip, setConfirmDeleteTrip] = useState<{ id: string; title: string } | null>(null);
-
-  // AI Free Credits state (5 credits per user/device)
-  const [aiCredits, setAiCredits] = useState<{ used: number; max: number; remaining: number; isLimitReached: boolean }>({
-    used: 0,
-    max: 5,
-    remaining: 5,
-    isLimitReached: false
-  });
-  const [isQuotaExceededOpen, setIsQuotaExceededOpen] = useState(false);
-
-  useEffect(() => {
-    api.getAICredits().then(res => {
-      if (res.success && res.data) {
-        setAiCredits(res.data);
-      }
-    }).catch(() => {});
-  }, [showAIOptionsPrompt]);
 
   // Real-time Autocomplete Suggestions state
   const [suggestions, setSuggestions] = useState<DestinationSuggestion[]>([]);
@@ -438,289 +419,382 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
 
       {/* Hero Section */}
       <section className="hero-section">
-        <div className="hero-top-pills-row">
-          <div className="hero-badge">
-            <Sparkles size={15} />
-            <span>The Frictionless DIY Trip Canvas & Social Memory Book</span>
-          </div>
+        {/* Ambient atmospheric glow spots */}
+        <div className="hero-glow-blob hero-glow-left" aria-hidden="true" />
+        <div className="hero-glow-blob hero-glow-right" aria-hidden="true" />
 
-          <button
-            type="button"
-            className="hero-tour-trigger-pill"
-            onClick={startTour}
-            title="Start live in-app guided walkthrough"
-            aria-label="Start in-app walkthrough"
-          >
-            <Play size={14} fill="currentColor" />
-            <span>Start Guided Walkthrough (1 Min)</span>
-          </button>
-        </div>
+        <div className="landing-hero-split">
+          {/* Left Column: Brand, Editorial Title, Value Props, Destination Preview Card, Tour Link */}
+          <div className="landing-hero-left">
+            <div className="hero-pill-badge">
+              <span className="hero-pill-sparkle">✦</span>
+              <span>A world of possibility. One workspace.</span>
+            </div>
 
-        <h1 className="hero-title">
-          Turn your travel dreams into <span>pure joyful stories</span>.
-        </h1>
+            <h1 className="hero-heading-display">
+              <span className="hero-heading-line">Extraordinary trips.</span>
+              <span className="hero-heading-line hero-heading-accent">Effortlessly planned.</span>
+            </h1>
 
-        <p className="hero-subtitle">
-          Handpick experiences effortlessly, calculate commute routes in real-time, attach bookings, and generate mesmerizing day-by-day itineraries and post-trip photo scrapbooks.
-        </p>
+            <p className="hero-editorial-desc">
+              From the first idea to the last sunset. Bring your places, plans, bookings, and memories together — and enjoy the journey.
+            </p>
 
-        {/* Trip Creator Form */}
-        <div className="trip-creator-card" data-tour="hero-form-card">
-          <form onSubmit={handleInitiatePlan} noValidate>
-            <div className="form-grid">
-              {/* Destination Search with Real-Time Auto-Suggestions */}
-              <div className="form-group" style={{ position: 'relative' }} ref={searchInputWrapperRef} data-tour="hero-destination">
-                <label className="form-label">
-                  <MapPin size={18} /> Where is your next adventure?
-                </label>
-                <div className="input-wrapper">
-                  {isLoadingSuggestions ? (
-                    <Loader2 className="input-icon animate-spin" size={20} color="var(--accent-sunset)" />
-                  ) : (
-                    <Search className="input-icon" size={20} />
-                  )}
-                  <input
-                    type="text"
-                    className={`input-field ${destinationError ? 'input-field-error' : ''}`}
-                    style={destinationError ? { borderColor: '#f43f5e', boxShadow: '0 0 0 3px rgba(244, 63, 94, 0.25)' } : undefined}
-                    placeholder="Type city or country (e.g. Kyoto, Paris, Amalfi, Bali)..."
-                    value={destination}
-                    onChange={(e) => {
-                      setDestination(e.target.value);
-                      if (e.target.value.trim()) setDestinationError(false);
-                      setSelectedPlaceSuggestion(undefined);
-                    }}
-                    onFocus={() => {
-                      if (suggestions.length > 0) setIsDropdownOpen(true);
-                    }}
-                    onKeyDown={handleKeyDown}
-                    autoComplete="off"
-                  />
+            <div className="hero-value-props-row">
+              <span className="hero-value-prop-item">
+                <Compass size={15} /> Plan your way
+              </span>
+              <span className="hero-value-prop-item">
+                <Wallet size={15} /> Keep costs clear
+              </span>
+              <span className="hero-value-prop-item">
+                <Camera size={15} /> Save every moment
+              </span>
+            </div>
+
+            {/* Visual Stories Grid (Amalfi Coast destination & Polaroid memory scrapbook) */}
+            <div className="hero-cards-showcase">
+              {/* Visual Destination Card */}
+              <div
+                className="hero-story-card"
+                onClick={() => handleSelectQuickDest('Amalfi Coast, Italy')}
+                title="Explore Amalfi Coast"
+              >
+                <img
+                  src="https://images.unsplash.com/photo-1533105079780-92b9be482077?auto=format&fit=crop&w=1000&q=80"
+                  alt="Amalfi Coast, Italy"
+                  className="hero-story-img"
+                  loading="eager"
+                />
+                <div className="hero-story-overlay">
+                  <span className="hero-story-subtitle">Find your next chapter</span>
+                  <div className="hero-story-headline">
+                    Somewhere worth getting lost in.
+                  </div>
+                  <div className="hero-story-location">
+                    <MapPin size={13} />
+                    <span>Amalfi Coast, Italy</span>
+                  </div>
                 </div>
 
-                {/* Inline Validation Error Message */}
-                {destinationError && (
-                  <div style={{ color: '#f43f5e', fontSize: '0.8rem', fontWeight: 600, marginTop: '0.4rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                    <AlertCircle size={14} />
-                    <span>Please enter a destination location before starting your plan.</span>
-                  </div>
-                )}
+              </div>
 
-                {/* Real-Time Destinations, Cities & Countries Dropdown */}
-                {isDropdownOpen && suggestions.length > 0 && (
-                  <div className="autocomplete-dropdown" style={{ maxHeight: '360px' }}>
-                    <div style={{ padding: '0.4rem 0.75rem 0.25rem', fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                      Suggested Destinations, Cities & Countries:
+              {/* Memories Scrapbook Preview Card */}
+              <div
+                className="hero-memories-card"
+                title="Capture travel scrapbooks, Polaroids, and memories"
+              >
+                <img
+                  src="/assets/features/memories_scrapbook_preview.jpg"
+                  alt="Travel memories and Polaroid scrapbook"
+                  className="hero-memories-img"
+                  loading="lazy"
+                />
+                <div className="hero-memories-overlay">
+                  <span className="hero-memories-badge">
+                    <Camera size={12} />
+                    <span>Captured Memories</span>
+                  </span>
+                  <div className="hero-memories-title">
+                    Hold onto the feeling. Every Polaroid, ticket & note.
+                  </div>
+                  <div className="hero-memories-sub">
+                    <span>Keep travel journals alive forever</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Guided walkthrough trigger button */}
+            <div className="hero-left-actions-row">
+              <button
+                type="button"
+                className="hero-how-it-works-btn"
+                onClick={startTour}
+                title="Start live in-app guided walkthrough"
+                aria-label="See how TripTrail works"
+              >
+                <span className="hero-play-icon-bubble">
+                  <Play size={12} fill="currentColor" />
+                </span>
+                <span>See how TripTrail works</span>
+                <ArrowRight size={14} className="hero-arrow-hover" />
+              </button>
+            </div>
+          </div>
+
+          {/* Right Column: Trip Planner Form Card */}
+          <div className="trip-creator-card" data-tour="hero-form-card">
+            {/* Header matching screenshot: MAKE IT HAPPEN / Where to next? */}
+            <div style={{ marginBottom: '1.25rem' }}>
+              <div className="card-header-eyebrow">MAKE IT HAPPEN</div>
+              <h2 className="card-header-main-title">Where to next?</h2>
+              <div className="card-header-subtext">Your trip details</div>
+            </div>
+
+            <form onSubmit={handleInitiatePlan} noValidate>
+              <div className="form-grid">
+                {/* Destination Search with Real-Time Auto-Suggestions */}
+                <div className="form-group" style={{ position: 'relative' }} ref={searchInputWrapperRef} data-tour="hero-destination">
+                  <label className="form-label">
+                    <MapPin size={17} /> Destination
+                  </label>
+                  <div className="input-wrapper">
+                    {isLoadingSuggestions ? (
+                      <Loader2 className="input-icon animate-spin" size={18} color="var(--accent-sunset)" />
+                    ) : (
+                      <Search className="input-icon" size={18} />
+                    )}
+                    <input
+                      type="text"
+                      className={`input-field ${destinationError ? 'input-field-error' : ''}`}
+                      style={destinationError ? { borderColor: '#f43f5e', boxShadow: '0 0 0 3px rgba(244, 63, 94, 0.25)' } : undefined}
+                      placeholder="Where would you like to go?"
+                      value={destination}
+                      onChange={(e) => {
+                        setDestination(e.target.value);
+                        if (e.target.value.trim()) setDestinationError(false);
+                        setSelectedPlaceSuggestion(undefined);
+                      }}
+                      onFocus={() => {
+                        if (suggestions.length > 0) setIsDropdownOpen(true);
+                      }}
+                      onKeyDown={handleKeyDown}
+                      autoComplete="off"
+                    />
+                  </div>
+
+                  {/* Inline Validation Error Message */}
+                  {destinationError && (
+                    <div style={{ color: '#f43f5e', fontSize: '0.8rem', fontWeight: 600, marginTop: '0.4rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                      <AlertCircle size={14} />
+                      <span>Please enter a destination location before starting your plan.</span>
                     </div>
-                    {suggestions.map((item, idx) => (
-                      <div
-                        key={item.id}
-                        className={`autocomplete-item ${idx === activeSuggestionIndex ? 'active' : ''}`}
-                        onClick={() => handleSelectSuggestion(item)}
-                        onMouseEnter={() => setActiveSuggestionIndex(idx)}
-                        style={{ alignItems: 'flex-start', padding: '0.65rem 0.85rem' }}
-                      >
-                        {item.photoUrl ? (
-                          <img
-                            src={item.photoUrl}
-                            alt={item.name}
-                            className="autocomplete-thumb"
-                            style={{ width: '52px', height: '52px', borderRadius: '8px', objectFit: 'cover' }}
-                          />
-                        ) : (
-                          <div
-                            className="autocomplete-thumb"
-                            style={{ width: '52px', height: '52px', borderRadius: '8px', background: 'var(--bg-surface-elevated)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
-                          >
-                            <MapPin size={22} color="var(--accent-sunset)" />
-                          </div>
-                        )}
-                        <div className="autocomplete-info" style={{ flex: 1 }}>
-                          <div className="autocomplete-name" style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
-                            <span>{item.name}</span>
-                            {item.flag && <span style={{ fontSize: '0.9rem' }}>{item.flag}</span>}
-                            <span
-                              style={{
-                                fontSize: '0.68rem',
-                                fontWeight: 700,
-                                textTransform: 'uppercase',
-                                padding: '1px 6px',
-                                borderRadius: '4px',
-                                background: item.type === 'country' ? 'rgba(59,130,246,0.15)' : item.type === 'island' ? 'rgba(20,184,166,0.15)' : item.type === 'town' ? 'rgba(234,179,8,0.15)' : 'rgba(255,107,74,0.15)',
-                                color: item.type === 'country' ? '#60a5fa' : item.type === 'island' ? '#2dd4bf' : item.type === 'town' ? '#facc15' : 'var(--accent-sunset)'
-                              }}
+                  )}
+
+                  {/* Real-Time Destinations, Cities & Countries Dropdown */}
+                  {isDropdownOpen && suggestions.length > 0 && (
+                    <div className="autocomplete-dropdown" style={{ maxHeight: '360px' }}>
+                      <div style={{ padding: '0.4rem 0.75rem 0.25rem', fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                        Suggested Destinations, Cities & Countries:
+                      </div>
+                      {suggestions.map((item, idx) => (
+                        <div
+                          key={item.id}
+                          className={`autocomplete-item ${idx === activeSuggestionIndex ? 'active' : ''}`}
+                          onClick={() => handleSelectSuggestion(item)}
+                          onMouseEnter={() => setActiveSuggestionIndex(idx)}
+                          style={{ alignItems: 'flex-start', padding: '0.65rem 0.85rem' }}
+                        >
+                          {item.photoUrl ? (
+                            <img
+                              src={item.photoUrl}
+                              alt={item.name}
+                              className="autocomplete-thumb"
+                              style={{ width: '52px', height: '52px', borderRadius: '8px', objectFit: 'cover' }}
+                            />
+                          ) : (
+                            <div
+                              className="autocomplete-thumb"
+                              style={{ width: '52px', height: '52px', borderRadius: '8px', background: 'var(--bg-surface-elevated)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
                             >
-                              {item.type === 'country' ? '🌍 Country' : item.type === 'island' ? '🏝️ Island' : item.type === 'town' ? '🏞️ Town' : item.type === 'region' ? '🗺️ Region' : item.type === 'landmark' ? '🏛️ Landmark' : '🏙️ City'}
-                            </span>
-                          </div>
-                          <div className="autocomplete-location" style={{ marginTop: '2px', fontSize: '0.78rem' }}>
-                            {item.locationName}
-                          </div>
-                          {item.tagline && (
-                            <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)', marginTop: '3px', lineHeight: 1.3, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
-                              {item.tagline}
+                              <MapPin size={22} color="var(--accent-sunset)" />
                             </div>
                           )}
+                          <div className="autocomplete-info" style={{ flex: 1 }}>
+                            <div className="autocomplete-name" style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
+                              <span>{item.name}</span>
+                              {item.flag && <span style={{ fontSize: '0.9rem' }}>{item.flag}</span>}
+                              <span
+                                style={{
+                                  fontSize: '0.68rem',
+                                  fontWeight: 700,
+                                  textTransform: 'uppercase',
+                                  padding: '1px 6px',
+                                  borderRadius: '4px',
+                                  background: item.type === 'country' ? 'rgba(59,130,246,0.15)' : item.type === 'island' ? 'rgba(20,184,166,0.15)' : item.type === 'town' ? 'rgba(234,179,8,0.15)' : 'rgba(255,107,74,0.15)',
+                                  color: item.type === 'country' ? '#60a5fa' : item.type === 'island' ? '#2dd4bf' : item.type === 'town' ? '#facc15' : 'var(--accent-sunset)'
+                                }}
+                              >
+                                {item.type === 'country' ? '🌍 Country' : item.type === 'island' ? '🏝️ Island' : item.type === 'town' ? '🏞️ Town' : item.type === 'region' ? '🗺️ Region' : item.type === 'landmark' ? '🏛️ Landmark' : '🏙️ City'}
+                              </span>
+                            </div>
+                            <div className="autocomplete-location" style={{ marginTop: '2px', fontSize: '0.78rem' }}>
+                              {item.locationName}
+                            </div>
+                            {item.tagline && (
+                              <div style={{ fontSize: '0.74rem', color: 'var(--text-secondary)', marginTop: '3px', lineHeight: 1.3, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+                                {item.tagline}
+                              </div>
+                            )}
+                          </div>
+                          {item.vibeTag && (
+                            <span className="badge badge-category" style={{ fontSize: '0.7rem', alignSelf: 'center', textTransform: 'capitalize' }}>
+                              {item.vibeTag}
+                            </span>
+                          )}
                         </div>
-                        {item.vibeTag && (
-                          <span className="badge badge-category" style={{ fontSize: '0.7rem', alignSelf: 'center', textTransform: 'capitalize' }}>
-                            {item.vibeTag}
-                          </span>
-                        )}
-                      </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {/* Quick suggestions */}
+                  <div className="quick-destinations-list">
+                    <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)', fontWeight: 700 }}>Popular:</span>
+                    {POPULAR_DESTINATION_SUGGESTIONS.slice(0, 6).map((d) => (
+                      <button
+                        key={d.name}
+                        type="button"
+                        className="quick-dest-chip"
+                        onClick={() => handleSelectQuickDest(d.name)}
+                      >
+                        {d.name}
+                      </button>
                     ))}
                   </div>
-                )}
+                </div>
 
-                {/* Quick suggestions */}
-                <div className="quick-destinations-list">
-                  <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)', fontWeight: 700 }}>Popular:</span>
-                  {POPULAR_DESTINATION_SUGGESTIONS.slice(0, 6).map((d) => (
-                    <button
-                      key={d.name}
-                      type="button"
-                      className="quick-dest-chip"
-                      onClick={() => handleSelectQuickDest(d.name)}
+                {/* Trip Dates Range Picker */}
+                <div className="form-group" data-tour="hero-dates">
+                  <label className="form-label">
+                    <Calendar size={17} /> Trip Dates
+                  </label>
+                  <DateRangePicker
+                    startDate={startDate}
+                    endDate={endDate}
+                    onChange={handleDateRangeChange}
+                    hideLabel
+                  />
+                </div>
+              </div>
+
+              {/* Travel Party Type */}
+              <div className="form-group" style={{ marginBottom: '1.5rem' }} data-tour="hero-party">
+                <label className="form-label">
+                  <Users size={17} /> Traveling with
+                </label>
+                <div className="party-grid">
+                  {[
+                    { id: 'solo', label: 'Solo', emoji: '🧭' },
+                    { id: 'couple', label: 'Couple', emoji: '💕' },
+                    { id: 'family', label: 'Family', emoji: '🏡' },
+                    { id: 'friends', label: 'Friends', emoji: '👥' }
+                  ].map((item) => (
+                    <div
+                      key={item.id}
+                      className={`party-card ${partyType === item.id ? 'active' : ''}`}
+                      onClick={() => setPartyType(item.id as PartyType)}
                     >
-                      {d.name}
-                    </button>
+                      <span className="party-card-emoji">{item.emoji}</span>
+                      <span className="party-card-title">{item.label}</span>
+                    </div>
                   ))}
                 </div>
               </div>
 
-              {/* Trip Dates Range Picker */}
-              <div className="form-group" data-tour="hero-dates">
-                <label className="form-label">
-                  <Calendar size={18} /> Trip Dates
-                </label>
-                <DateRangePicker
-                  startDate={startDate}
-                  endDate={endDate}
-                  onChange={handleDateRangeChange}
-                  hideLabel
+              {/* Budget Range Slider */}
+              <div data-tour="hero-budget" style={{ marginBottom: '1.25rem' }}>
+                <BudgetRangeSlider
+                  budget={budget}
+                  onChange={setBudget}
+                  currency={currency}
                 />
               </div>
-            </div>
 
-            {/* Travel Party Type */}
-            <div className="form-group" style={{ marginBottom: '1.75rem' }} data-tour="hero-party">
-              <label className="form-label">
-                <Users size={17} /> Who is travelling with you?
-              </label>
-              <div className="party-grid">
-                {[
-                  { id: 'solo', label: 'Solo', emoji: '🧭' },
-                  { id: 'couple', label: 'Couple', emoji: '💕' },
-                  { id: 'family', label: 'Family', emoji: '🏡' },
-                  { id: 'friends', label: 'Friends', emoji: '👥' }
-                ].map((item) => (
-                  <div
-                    key={item.id}
-                    className={`party-card ${partyType === item.id ? 'active' : ''}`}
-                    onClick={() => setPartyType(item.id as PartyType)}
-                  >
-                    <span className="party-card-emoji">{item.emoji}</span>
-                    <span className="party-card-title">{item.label}</span>
+              {/* Always visible Personalize Section */}
+              <div className="personalize-section-header">
+                <span className="personalize-title-text">Personalize your trip</span>
+                <span className="personalize-subtitle-text">Interests & special requests • optional</span>
+              </div>
+
+              <div className="personalize-content-always-visible">
+                {/* Vibe Multi-select Pills */}
+                <div className="form-group" style={{ marginBottom: '1.5rem' }} data-tour="hero-vibes">
+                  <label className="form-label">
+                    <Flame size={17} /> Your Interests
+                  </label>
+                  <div className="vibe-pills-grid">
+                    {VIBE_OPTIONS.map((vibe) => {
+                      const isSelected = selectedVibes.includes(vibe.label);
+                      return (
+                        <button
+                          key={vibe.id}
+                          type="button"
+                          className={`vibe-pill ${isSelected ? 'active' : ''}`}
+                          onClick={() => toggleVibe(vibe.label)}
+                        >
+                          <span>{vibe.icon}</span>
+                          <span>{vibe.label}</span>
+                        </button>
+                      );
+                    })}
                   </div>
-                ))}
-              </div>
-            </div>
+                </div>
 
-            {/* Budget Range Slider (Excluding Flights) */}
-            <div data-tour="hero-budget">
-              <BudgetRangeSlider
-                budget={budget}
-                onChange={setBudget}
-                currency={currency}
-              />
-            </div>
-
-            {/* Vibe Multi-select Pills */}
-            <div className="form-group" style={{ marginBottom: '1.75rem' }} data-tour="hero-vibes">
-              <label className="form-label">
-                <Flame size={17} /> What vibes do you want? (Select all that apply)
-              </label>
-              <div className="vibe-pills-grid">
-                {VIBE_OPTIONS.map((vibe) => {
-                  const isSelected = selectedVibes.includes(vibe.label);
-                  return (
-                    <button
-                      key={vibe.id}
-                      type="button"
-                      className={`vibe-pill ${isSelected ? 'active' : ''}`}
-                      onClick={() => toggleVibe(vibe.label)}
-                    >
-                      <span>{vibe.icon}</span>
-                      <span>{vibe.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Special Instructions / Personal Preferences Section */}
-            <div className="form-group" style={{ marginBottom: '2.1rem' }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', marginBottom: '0.5rem' }}>
-                <label className="form-label" style={{ margin: 0 }}>
-                  <Sparkles size={17} /> Special Instructions & Preferences (Optional)
-                </label>
-                {specialInstructions && (
-                  <button
-                    type="button"
-                    onClick={() => setSpecialInstructions('')}
-                    style={{
-                      background: 'none',
-                      border: 'none',
-                      color: 'var(--text-muted)',
-                      fontSize: '0.75rem',
-                      fontWeight: 600,
-                      cursor: 'pointer',
-                      padding: '1px 4px',
-                      borderRadius: '4px',
-                      textDecoration: 'underline'
-                    }}
-                  >
-                    Clear
-                  </button>
-                )}
-              </div>
-
-              <div style={{ position: 'relative' }}>
-                <textarea
-                  className="input-field special-instructions-textarea"
-                  placeholder="e.g., Pure vegetarian food, prefer quiet cafes, elderly traveler (minimal stairs), golden hour photo spots..."
-                  value={specialInstructions}
-                  onChange={(e) => setSpecialInstructions(e.target.value)}
-                  rows={2}
-                  maxLength={500}
-                />
-                {specialInstructions.length > 0 && (
-                  <div
-                    style={{
-                      textAlign: 'right',
-                      marginTop: '0.35rem',
-                      fontSize: '0.72rem',
-                      color: 'var(--text-muted)'
-                    }}
-                  >
-                    {specialInstructions.length}/500
+                {/* Special Instructions / Notes */}
+                <div className="form-group" style={{ marginBottom: '0.75rem' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', marginBottom: '0.45rem' }}>
+                    <label className="form-label" style={{ margin: 0 }}>
+                      <Sparkles size={17} /> Anything else we should know?
+                    </label>
+                    {specialInstructions && (
+                      <button
+                        type="button"
+                        onClick={() => setSpecialInstructions('')}
+                        style={{
+                          background: 'none',
+                          border: 'none',
+                          color: 'var(--text-muted)',
+                          fontSize: '0.75rem',
+                          fontWeight: 600,
+                          cursor: 'pointer',
+                          padding: '1px 4px',
+                          borderRadius: '4px',
+                          textDecoration: 'underline'
+                        }}
+                      >
+                        Clear
+                      </button>
+                    )}
                   </div>
-                )}
-              </div>
-            </div>
 
-            {/* Submit Action */}
-            <div style={{ display: 'flex', justifyContent: 'center', paddingTop: '0.35rem' }} data-tour="hero-start-btn">
-              <button
-                type="submit"
-                className="btn btn-primary btn-lg"
-                style={{ width: '100%', maxWidth: '380px' }}
-              >
-                <span>Start Planning Journey</span>
-                <ArrowRight size={18} />
-              </button>
-            </div>
-          </form>
+                  <div style={{ position: 'relative' }}>
+                    <textarea
+                      className="input-field special-instructions-textarea"
+                      placeholder="e.g., Pure vegetarian food, prefer quiet cafes, elderly traveler (minimal stairs), golden hour photo spots..."
+                      value={specialInstructions}
+                      onChange={(e) => setSpecialInstructions(e.target.value)}
+                      rows={2}
+                      maxLength={500}
+                    />
+                    {specialInstructions.length > 0 && (
+                      <div
+                        style={{
+                          textAlign: 'right',
+                          marginTop: '0.35rem',
+                          fontSize: '0.72rem',
+                          color: 'var(--text-muted)'
+                        }}
+                      >
+                        {specialInstructions.length}/500
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Submit Action matching screenshot: Continue to planning */}
+              <div className="hero-submit-wrap" data-tour="hero-start-btn">
+                <button
+                  type="submit"
+                  className="btn btn-primary hero-submit-btn"
+                >
+                  <span>Continue to planning</span>
+                  <ArrowRight size={17} />
+                </button>
+              </div>
+            </form>
+          </div>
         </div>
       </section>
 
@@ -1020,8 +1094,8 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
               {/* Choice 1: AI Templates */}
               <div
                 style={{
-                  background: aiCredits.isLimitReached ? 'rgba(255, 255, 255, 0.03)' : 'var(--bg-surface-elevated)',
-                  border: aiCredits.isLimitReached ? '1px solid rgba(255, 107, 74, 0.35)' : '1px solid var(--border-accent)',
+                  background: 'var(--bg-surface-elevated)',
+                  border: '1px solid var(--border-accent)',
                   borderRadius: 'var(--radius-lg)',
                   padding: '1.75rem 1.25rem',
                   cursor: 'pointer',
@@ -1029,14 +1103,7 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
                   transition: 'all 0.2s ease',
                   position: 'relative'
                 }}
-                onClick={() => {
-                  if (aiCredits.isLimitReached) {
-                    setShowAIOptionsPrompt(false);
-                    setIsQuotaExceededOpen(true);
-                  } else {
-                    handleConfirmStart('ai');
-                  }
-                }}
+                onClick={() => handleConfirmStart('ai')}
                 onMouseEnter={(e) => {
                   e.currentTarget.style.transform = 'translateY(-3px)';
                   e.currentTarget.style.boxShadow = 'var(--shadow-md)';
@@ -1046,32 +1113,12 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
                   e.currentTarget.style.boxShadow = 'none';
                 }}
               >
-                {/* Credit Status Badge */}
-                <div
-                  style={{
-                    position: 'absolute',
-                    top: '12px',
-                    right: '12px',
-                    fontSize: '0.7rem',
-                    fontWeight: 800,
-                    padding: '0.2rem 0.55rem',
-                    borderRadius: '9999px',
-                    background: aiCredits.isLimitReached ? 'rgba(244, 63, 94, 0.15)' : 'rgba(255, 107, 74, 0.12)',
-                    color: aiCredits.isLimitReached ? '#f43f5e' : 'var(--accent-sunset-light)',
-                    border: aiCredits.isLimitReached ? '1px solid rgba(244, 63, 94, 0.3)' : '1px solid rgba(255, 107, 74, 0.25)'
-                  }}
-                >
-                  {aiCredits.isLimitReached ? '5 / 5 Used' : `⚡ ${aiCredits.remaining} / ${aiCredits.max} Free`}
-                </div>
-
                 <div style={{ fontSize: '2.2rem', marginBottom: '0.5rem' }}>✨</div>
-                <h4 style={{ fontSize: '1.15rem', marginBottom: '0.4rem', color: aiCredits.isLimitReached ? 'var(--text-muted)' : 'var(--accent-sunset-light)' }}>
+                <h4 style={{ fontSize: '1.15rem', marginBottom: '0.4rem', color: 'var(--accent-sunset-light)' }}>
                   AI Tailored Blueprints
                 </h4>
                 <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
-                  {aiCredits.isLimitReached
-                    ? 'Free AI credit limit reached (5/5). Click to explore alternative options.'
-                    : 'Get 3 custom starter itineraries matching your exact vibes & customize freely.'}
+                  Generate tailored starter itineraries matching your exact vibes, then customize every detail freely.
                 </p>
               </div>
 
@@ -1115,19 +1162,6 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
             </button>
           </div>
         </div>
-      )}
-
-      {/* AI Quota Exceeded Modal */}
-      {isQuotaExceededOpen && (
-        <AIQuotaExceededModal
-          isOpen={isQuotaExceededOpen}
-          destination={destination}
-          onClose={() => setIsQuotaExceededOpen(false)}
-          onSelfPlan={() => {
-            setIsQuotaExceededOpen(false);
-            handleConfirmStart('self');
-          }}
-        />
       )}
 
       {/* Custom Confirmation Modal for Deleting Trip */}

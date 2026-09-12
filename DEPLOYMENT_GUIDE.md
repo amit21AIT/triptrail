@@ -77,7 +77,7 @@ This guide details everything you need to deploy **TripTrail** (Frontend + Backe
 - [x] **No Leaked AI Keys**: Your `GEMINI_API_KEY` lives exclusively in the backend environment variables. Client bundles never contain the secret key.
 - [x] **Strict Multi-Tenant Isolation**: Trips and memories have user-level ownership checks (`userId`). Private trips cannot be read or modified by other accounts.
 - [x] **Brute-Force Protection**: Strict rate limiters protect `/api/auth/login` and `/api/auth/register` (max 25 attempts/15 min).
-- [x] **AI Quota Safeguard**: Server-side rate limiter caps `/api/ai/generate` to prevent runaway API billing.
+- [x] **AI Burst Protection**: A short server-side request-rate limiter protects `/api/ai/generate` from automated bursts while keeping itinerary generation freely available.
 - [x] **Secure Headers**: `helmet` is enabled with CORS origin restrictions and content security policies.
 - [x] **Password Security**: Passwords are salted and hashed using `bcrypt` (12 rounds) before storage.
 
