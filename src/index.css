@@ -2286,7 +2286,8 @@ select.input-field option,
 
 /* Trip collection search: one compact control row, visually distinct from filters. */
 .trip-collection-toolbar {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 198px;
   align-items: center;
   gap: 0.75rem;
   margin-bottom: 1.5rem;
@@ -2343,7 +2344,7 @@ select.input-field option,
 
 .trip-sort-control {
   width: 198px;
-  flex: 0 0 198px;
+  min-width: 198px;
 }
 
 .trip-sort-control .custom-dropdown-trigger {
@@ -8260,7 +8261,7 @@ select.input-field option,
 
   .trip-collection-toolbar {
     align-items: stretch;
-    flex-direction: column;
+    grid-template-columns: 1fr;
     gap: 0.65rem;
     margin-bottom: 1.25rem;
   }
@@ -8270,7 +8271,7 @@ select.input-field option,
     width: 100%;
   }
 
-  .trip-sort-control { flex: 1 1 auto; }
+  .trip-sort-control { min-width: 0; }
 
   .trips-grid {
     grid-template-columns: 1fr;
