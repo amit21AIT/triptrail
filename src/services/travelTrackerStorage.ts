@@ -1,5 +1,6 @@
 import type { TrackedCountry, TrackedState, TravelTrackerStats, WorldCountryMeta } from '../types/travelTracker';
 import { ALL_WORLD_COUNTRIES, getCountryByCode, getCountryByName } from './countriesList';
+import { COUNTRY_STATES_META } from './countryStatesMeta';
 export { ALL_WORLD_COUNTRIES, getCountryByCode, getCountryByName };
 
 export const SOLID_VISITED_PALETTES = [
@@ -48,7 +49,8 @@ export function getHomeCountryConfig(countryCode: string) {
       totalStates: 50,
       center: [37.8, -96] as [number, number],
       zoom: 4,
-      isStateLevel: true
+      isStateLevel: true,
+      divisionType: 'State'
     };
   }
 
@@ -61,20 +63,38 @@ export function getHomeCountryConfig(countryCode: string) {
       totalStates: 36,
       center: [23.5, 80] as [number, number],
       zoom: 4,
-      isStateLevel: true
+      isStateLevel: true,
+      divisionType: 'State / UT'
     };
   }
 
-  const meta = WORLD_COUNTRIES_REGISTRY.find(c => c.countryCode === country.code);
+  const meta = COUNTRY_STATES_META[country.code];
+  const worldMeta = WORLD_COUNTRIES_REGISTRY.find(c => c.countryCode === country.code);
+
+  if (meta) {
+    return {
+      code: country.code,
+      name: country.name,
+      flag: country.flag,
+      file: `/geo/states/${country.code}.json`,
+      totalStates: meta.totalStates,
+      center: (worldMeta?.coordinates || meta.center) as [number, number],
+      zoom: meta.zoom,
+      isStateLevel: true,
+      divisionType: meta.divisionType || 'State / Province'
+    };
+  }
+
   return {
     code: country.code,
     name: country.name,
     flag: country.flag,
     file: '/geo/world-countries-clean.json',
     totalStates: 1,
-    center: (meta?.coordinates || [20, 0]) as [number, number],
+    center: (worldMeta?.coordinates || [20, 0]) as [number, number],
     zoom: 4,
-    isStateLevel: false
+    isStateLevel: false,
+    divisionType: 'Region'
   };
 }
 

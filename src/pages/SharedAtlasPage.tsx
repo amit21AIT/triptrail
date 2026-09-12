@@ -209,13 +209,20 @@ export const SharedAtlasPage: React.FC = () => {
 
     const getStateMatch = (feature: any) => {
       const props = feature.properties || {};
-      const name = (props.name || props.st_nm || props.STATE_NAME || '').toLowerCase();
-      const code = (props.code || props.postal || '').toUpperCase();
+      const name = (props.name || props.NAME_1 || props.name_en || props.st_nm || props.STATE_NAME || '').toLowerCase().trim();
+      const code = (props.code || props.iso_3166_2 || props.postal || '').toUpperCase().trim();
+      const region = (props.region || '').toLowerCase().trim();
 
-      return profile.trackedStates.find(s =>
-        (s.stateCode && s.stateCode.toUpperCase() === code) ||
-        (s.stateName && s.stateName.toLowerCase() === name)
-      );
+      return profile.trackedStates.find(s => {
+        const sName = s.stateName.toLowerCase().trim();
+        const sCode = s.stateCode ? s.stateCode.toUpperCase().trim() : '';
+        return (
+          (sCode && sCode === code) ||
+          sName === name ||
+          (region && sName === region) ||
+          (name.length > 3 && sName.length > 3 && (name.includes(sName) || sName.includes(name)))
+        );
+      });
     };
 
     // Render World Map Snapshot
@@ -284,8 +291,6 @@ export const SharedAtlasPage: React.FC = () => {
 
     // Render Home Territory Snapshot
     if (activeMapNav === 'home' && homeGeoJson && homeConfig) {
-      map.setView(homeConfig.center, homeConfig.zoom);
-
       const geoLayer = L.geoJSON(homeGeoJson, {
         style: (feature: any) => {
           const tracked = getStateMatch(feature);
@@ -302,7 +307,7 @@ export const SharedAtlasPage: React.FC = () => {
         },
         onEachFeature: (feature: any, layer: L.Layer) => {
           const props = feature.properties || {};
-          const stateName = props.name || props.st_nm || props.STATE_NAME || 'Region';
+          const stateName = props.name || props.NAME_1 || props.name_en || props.st_nm || props.STATE_NAME || 'Region';
           const tracked = getStateMatch(feature);
           const isVisited = tracked?.status === 'visited' || tracked?.status === 'lived';
           const isBucket = tracked?.status === 'bucket_list';
@@ -344,6 +349,18 @@ export const SharedAtlasPage: React.FC = () => {
       }).addTo(map);
 
       geoLayerRef.current = geoLayer;
+
+      // Automatically frame and fit map bounds to home country
+      try {
+        const bounds = geoLayer.getBounds();
+        if (bounds && bounds.isValid()) {
+          map.fitBounds(bounds, { padding: [30, 30], maxZoom: 6 });
+        } else {
+          map.setView(homeConfig.center, homeConfig.zoom);
+        }
+      } catch {
+        map.setView(homeConfig.center, homeConfig.zoom);
+      }
     }
   }, [profile, worldGeoJson, homeGeoJson, activeMapNav, homeConfig, theme]);
 

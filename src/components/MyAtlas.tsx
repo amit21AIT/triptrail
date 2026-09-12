@@ -163,7 +163,10 @@ export const MyAtlas: React.FC<MyAtlasProps> = ({
   useEffect(() => {
     const homeConfig = getHomeCountryConfig(homeCountryCode);
     fetch(homeConfig.file)
-      .then(res => res.json())
+      .then(res => {
+        if (!res.ok) throw new Error(`HTTP error ${res.status}`);
+        return res.json();
+      })
       .then(data => {
         if (homeConfig.isStateLevel) {
           setHomeGeoJson(data);
@@ -179,15 +182,28 @@ export const MyAtlas: React.FC<MyAtlasProps> = ({
       })
       .catch(err => {
         console.error('Failed to load home geojson:', err);
+        // Fallback to world countries clean if state file fails
+        if (worldGeoJson) {
+          const countryFeature = worldGeoJson.features?.find((f: any) => {
+            const p = f.properties || {};
+            const name = (p.name || p.ADMIN || p.NAME || '').toLowerCase();
+            const iso = (p.iso_a2 || p.id || '').toUpperCase();
+            return iso === homeConfig.code || name === homeConfig.name.toLowerCase();
+          });
+          if (countryFeature) {
+            setHomeGeoJson({ type: 'FeatureCollection', features: [countryFeature] });
+          }
+        }
       });
-  }, [homeCountryCode]);
+  }, [homeCountryCode, worldGeoJson]);
 
-  // Helpers to extract State/Province name and code from diverse GeoJSON formats (US, India, etc.)
+  // Helpers to extract State/Province name and code from diverse GeoJSON formats (US, India, Natural Earth, etc.)
   const getFeatureStateName = (feature: any): string => {
     const p = feature?.properties || {};
     return (
-      p.NAME_1 ||
       p.name ||
+      p.NAME_1 ||
+      p.name_en ||
       p.NAME ||
       p.ST_NM ||
       p.state ||
@@ -202,6 +218,7 @@ export const MyAtlas: React.FC<MyAtlasProps> = ({
     const p = feature?.properties || {};
     return (
       p.code ||
+      p.iso_3166_2 ||
       p.STATE ||
       p.id ||
       (p.ID_1 !== undefined ? String(p.ID_1) : '') ||
@@ -238,16 +255,17 @@ export const MyAtlas: React.FC<MyAtlasProps> = ({
       .split('|')
       .map((v: string) => v.trim())
       .filter(Boolean);
+    const regionName = (p.region || '').toLowerCase().trim();
 
     return trackedStates.find(s => {
       const sName = s.stateName.toLowerCase().trim();
-      const sCode = s.stateCode.toUpperCase().trim();
+      const sCode = s.stateCode ? s.stateCode.toUpperCase().trim() : '';
       return (
         sName === stateName ||
         (stateCode && sCode === stateCode) ||
+        (regionName && sName === regionName) ||
         varNames.includes(sName) ||
-        stateName.includes(sName) ||
-        sName.includes(stateName)
+        (stateName.length > 3 && sName.length > 3 && (stateName.includes(sName) || sName.includes(stateName)))
       );
     });
   };
@@ -885,8 +903,8 @@ export const MyAtlas: React.FC<MyAtlasProps> = ({
                 <>
                   <div className="roammap-stat-pill">
                     <span className="stat-pill-label">{homeConfig.flag} {homeConfig.name} States Visited:</span>
-                    <span className="stat-pill-val" style={{ color: '#10b981' }}>{homeVisitedCount} / {homeConfig.totalStates}</span>
-                    <span className="stat-pill-sub">({Math.round((homeVisitedCount / homeConfig.totalStates) * 100)}% explored)</span>
+                    <span className="stat-pill-val" style={{ color: '#10b981' }}>{homeVisitedCount} / {homeGeoJson?.features?.length || homeConfig.totalStates}</span>
+                    <span className="stat-pill-sub">({Math.round((homeVisitedCount / (homeGeoJson?.features?.length || homeConfig.totalStates || 1)) * 100)}% explored)</span>
                   </div>
                   <div className="roammap-stat-pill">
                     <span className="stat-pill-label">Bucket List States:</span>

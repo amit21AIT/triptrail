@@ -25,7 +25,7 @@ import {
 } from 'lucide-react';
 import type { Trip, PartyType } from '../types/trip';
 import { formatCurrency, formatBudgetCompact, formatDateRange, getSeasonFromDate, getCurrencyBudgetConfig } from '../types/trip';
-import { POPULAR_DESTINATION_SUGGESTIONS, VIBE_OPTIONS } from '../services/destinationsData';
+import { VIBE_OPTIONS } from '../services/destinationsData';
 import { searchDestinationsAutocomplete } from '../services/geocoding';
 import type { DestinationSuggestion } from '../services/geocoding';
 import { ConfirmModal } from './ConfirmModal';
@@ -536,7 +536,6 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
             <div style={{ marginBottom: '1.25rem' }}>
               <div className="card-header-eyebrow">MAKE IT HAPPEN</div>
               <h2 className="card-header-main-title">Where to next?</h2>
-              <div className="card-header-subtext">Your trip details</div>
             </div>
 
             <form onSubmit={handleInitiatePlan} noValidate>
@@ -645,20 +644,6 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
                     </div>
                   )}
 
-                  {/* Quick suggestions */}
-                  <div className="quick-destinations-list">
-                    <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)', fontWeight: 700 }}>Popular:</span>
-                    {POPULAR_DESTINATION_SUGGESTIONS.slice(0, 6).map((d) => (
-                      <button
-                        key={d.name}
-                        type="button"
-                        className="quick-dest-chip"
-                        onClick={() => handleSelectQuickDest(d.name)}
-                      >
-                        {d.name}
-                      </button>
-                    ))}
-                  </div>
                 </div>
 
                 {/* Trip Dates Range Picker */}
