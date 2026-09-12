@@ -20,7 +20,8 @@ import {
   Globe,
   Lock,
   Calendar,
-  Wallet
+  Wallet,
+  SlidersHorizontal
 } from 'lucide-react';
 import type { Trip, PartyType } from '../types/trip';
 import { formatCurrency, formatBudgetCompact, formatDateRange, getSeasonFromDate, getCurrencyBudgetConfig } from '../types/trip';
@@ -33,6 +34,7 @@ import { useAuth } from '../context/AuthContext';
 import { DateRangePicker, calculateDaysInclusive } from './common/DateRangePicker';
 import { ReviewsSection } from './common/ReviewsSection';
 import { Footer } from './common/Footer';
+import { CustomDropdown } from './common/CustomDropdown';
 import { ShareModal } from './ShareModal';
 import { useTour } from '../context/TourContext';
 import { useToast } from './Toast';
@@ -249,15 +251,20 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
   };
 
   const [currentPage, setCurrentPage] = useState<number>(1);
+  const [tripSearch, setTripSearch] = useState('');
+  const [tripSort, setTripSort] = useState<'updated' | 'departure' | 'name'>('updated');
   const TRIPS_PER_PAGE = 9;
 
   const sortedTrips = [...savedTrips].sort((a, b) => {
+    if (tripSort === 'name') return a.title.localeCompare(b.title);
+    if (tripSort === 'departure') return (a.startDate || '9999').localeCompare(b.startDate || '9999');
     const timeA = new Date(a.updatedAt || a.createdAt || 0).getTime();
     const timeB = new Date(b.updatedAt || b.createdAt || 0).getTime();
     return timeB - timeA;
   });
 
   const filteredTrips = sortedTrips.filter(t => {
+    if (!`${t.title} ${t.destination} ${t.country || ''}`.toLowerCase().includes(tripSearch.trim().toLowerCase())) return false;
     if (shelfFilter === 'all') return true;
     return t.status === shelfFilter;
   });
@@ -804,10 +811,10 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
           <div>
             <h2 className="shelf-title">
               <Compass size={26} color="#ff8b70" />
-              <span>Your Trip Collections & Memories</span>
+              <span>Your trips</span>
             </h2>
             <p style={{ fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
-              Saved in your private workspace • Zero tracking
+              Pick up a plan, review your expenses, or revisit a journey.
             </p>
           </div>
 
@@ -834,6 +841,27 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
           </div>
         </div>
 
+        <div className="trip-collection-toolbar">
+          <div className="trip-search-control">
+            <Search size={17} aria-hidden="true" />
+            <input type="search" aria-label="Search your trips" placeholder="Search trips" value={tripSearch} onChange={e => { setTripSearch(e.target.value); setCurrentPage(1); }} />
+            {tripSearch && <button type="button" className="trip-search-clear" aria-label="Clear trip search" onClick={() => { setTripSearch(''); setCurrentPage(1); }}>Clear</button>}
+          </div>
+          <CustomDropdown
+            className="trip-sort-control"
+            minWidth="198px"
+            align="right"
+            icon={<SlidersHorizontal size={16} />}
+            triggerPrefix="Sort by"
+            options={[
+              { value: 'updated', label: 'Recently updated' },
+              { value: 'departure', label: 'Departure date' },
+              { value: 'name', label: 'Trip name' }
+            ]}
+            value={tripSort}
+            onChange={(value) => { setTripSort(value); setCurrentPage(1); }}
+          />
+        </div>
         {filteredTrips.length === 0 ? (
           <div style={{
             textAlign: 'center',
@@ -843,7 +871,7 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
             borderRadius: 'var(--radius-xl)'
           }}>
             <p style={{ color: 'var(--text-muted)', marginBottom: '1rem', fontSize: '1.05rem' }}>
-              No trips found under this filter. Plan a new trip above!
+              {tripSearch ? 'No matching trips. Try a different destination or clear your search.' : 'No trips in this view yet. Start a plan above.'}
             </p>
           </div>
         ) : (

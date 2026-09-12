@@ -61,7 +61,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             data-tour="nav-tab-planner"
           >
             <Edit3 size={15} />
-            <span>Trip Canvas</span>
+            <span>Planner</span>
           </button>
 
           <button
@@ -70,7 +70,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             data-tour="nav-tab-itinerary"
           >
             <Eye size={15} />
-            <span>Itinerary Magazine</span>
+            <span>Itinerary</span>
           </button>
 
           <button
@@ -224,7 +224,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           <div className="mobile-nav-icon-wrap">
             <Edit3 size={18} />
           </div>
-          <span>Canvas</span>
+          <span>Planner</span>
         </button>
 
         <button
@@ -235,7 +235,7 @@ export const Navbar: React.FC<NavbarProps> = ({
           <div className="mobile-nav-icon-wrap">
             <Eye size={18} />
           </div>
-          <span>Magazine</span>
+          <span>Itinerary</span>
         </button>
 
         <button

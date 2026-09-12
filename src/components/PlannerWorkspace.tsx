@@ -43,6 +43,7 @@ import { useAuth } from '../context/AuthContext';
 import { useTour } from '../context/TourContext';
 import { MapView } from './MapView';
 import { DayPhotoCollage } from './DayPhotoCollage';
+import { TripOverview } from './TripOverview';
 import { AddPlaceModal } from './AddPlaceModal';
 import { BookingModal } from './BookingModal';
 import { ExpenseModal } from './ExpenseModal';
@@ -485,6 +486,13 @@ export const PlannerWorkspace: React.FC<PlannerWorkspaceProps> = ({
             </div>
           )}
         </div>
+
+        <TripOverview key={trip.id} trip={trip} currency={currency} onUpdateTrip={onUpdateTrip} onSelectDay={(day) => {
+          setSelectedDayNumber(day);
+          setSelectedActivityId(null);
+          setMobileViewMode('plan');
+          requestAnimationFrame(() => document.querySelector('.day-selector-bar')?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
+        }} />
 
         {/* Tablet & Mobile View Switcher Tabs (Only shown on screens < 1024px) */}
         <div className="planner-mobile-view-tabs no-print">

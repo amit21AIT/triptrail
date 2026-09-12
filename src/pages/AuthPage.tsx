@@ -305,7 +305,7 @@ export const AuthPage: React.FC = () => {
         <div className="auth-hero-column">
           <div className="auth-hero-badge">
             <Sparkles size={14} color="var(--accent-sunset)" />
-            <span>AI-Powered Visual Travel Studio</span>
+            <span>Your travel plans, together</span>
           </div>
 
           <h1 className="auth-hero-title">
@@ -315,7 +315,7 @@ export const AuthPage: React.FC = () => {
           </h1>
 
           <p className="auth-hero-subtitle">
-            Turn raw wanderlust into bespoke multi-day itineraries, aesthetic travel magazine publications, and interactive world scratch maps.
+            Build a day-by-day itinerary, keep reservations in one place, track shared expenses, and bring home a book of memories.
           </p>
 
           {/* Floating Destination Cards Showcase */}
@@ -759,7 +759,7 @@ export const AuthPage: React.FC = () => {
             )}
 
             <div className="auth-footer-notice">
-              🔒 Encrypted with SHA-256 and stored securely in local workspace storage.
+              Explore the demo first. Create an account when you are ready to plan your own trip.
             </div>
           </div>
         </div>

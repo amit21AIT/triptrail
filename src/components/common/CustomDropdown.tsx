@@ -21,6 +21,7 @@ interface CustomDropdownProps<T = string | number> {
   id?: string;
   searchable?: boolean;
   searchPlaceholder?: string;
+  triggerPrefix?: string;
 }
 
 export function CustomDropdown<T extends string | number>({
@@ -35,7 +36,8 @@ export function CustomDropdown<T extends string | number>({
   direction = 'down',
   id,
   searchable,
-  searchPlaceholder = 'Search...'
+  searchPlaceholder = 'Search...',
+  triggerPrefix
 }: CustomDropdownProps<T>) {
   const [isOpen, setIsOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -116,7 +118,7 @@ export function CustomDropdown<T extends string | number>({
             <span className="custom-dropdown-opt-icon">{selectedOption.icon}</span>
           )}
           <span className="custom-dropdown-selected-label">
-            {selectedOption ? selectedOption.label : placeholder}
+            {triggerPrefix ? `${triggerPrefix}: ${selectedOption ? selectedOption.label : placeholder}` : (selectedOption ? selectedOption.label : placeholder)}
           </span>
           {selectedOption?.badge !== undefined && (
             <span className="custom-dropdown-badge">{selectedOption.badge}</span>

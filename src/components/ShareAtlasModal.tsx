@@ -42,13 +42,13 @@ export const ShareAtlasModal: React.FC<ShareAtlasModalProps> = ({
   const [copiedLink, setCopiedLink] = useState(false);
   const [showQRCode, setShowQRCode] = useState(false);
 
-  if (!isOpen) return null;
-
   React.useEffect(() => {
     if (isOpen) {
       syncAtlasToPublicRegistry(effectiveUserId, currentUser);
     }
-  }, [isOpen, effectiveUserId]);
+  }, [isOpen, effectiveUserId, currentUser]);
+
+  if (!isOpen) return null;
 
   const handleCopyLink = () => {
     syncAtlasToPublicRegistry(effectiveUserId, currentUser);
