@@ -663,8 +663,9 @@ h6 {
 /* Balanced Split Landing Screen Top Section */
 .landing-hero-split {
   display: grid;
-  grid-template-columns: minmax(380px, 480px) 1.25fr;
-  gap: 3.5rem;
+  grid-template-columns: minmax(420px, 490px) 1.25fr;
+  column-gap: clamp(3.5rem, 4.8vw, 5.25rem);
+  row-gap: 2.5rem;
   align-items: start;
   margin-bottom: 2.5rem;
   position: relative;
@@ -756,8 +757,8 @@ h6 {
 .hero-value-props-row {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 1.1rem;
+  flex-wrap: nowrap;
+  gap: 0.65rem;
   font-size: 0.82rem;
   font-weight: 650;
   color: var(--text-secondary);
@@ -772,6 +773,8 @@ h6 {
   border-radius: var(--radius-full);
   background: var(--bg-surface-elevated);
   border: 1px solid var(--border-subtle);
+  white-space: nowrap;
+  flex-shrink: 0;
   transition: all var(--transition-fast);
 }
 
