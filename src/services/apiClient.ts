@@ -50,6 +50,7 @@ class ApiClient {
     try {
       const response = await fetch(url, {
         ...options,
+        credentials: 'include',
         headers
       });
 
@@ -127,6 +128,10 @@ class ApiClient {
     });
   }
 
+  async logout() {
+    return this.request<{ message: string }>('/auth/logout', { method: 'POST' });
+  }
+
   async getMe() {
     return this.request<{ user: any }>('/auth/me');
   }
@@ -165,17 +170,15 @@ class ApiClient {
   }
 
   // AI Generation
-  async generateAIBlueprints(params: any, clientApiKey?: string) {
-    const headers: Record<string, string> = {};
-    if (clientApiKey) {
-      headers['x-groq-api-key'] = clientApiKey;
-    }
-
+  async generateAIBlueprints(params: any) {
     return this.request<{ blueprints: any[]; meta?: any }>('/ai/generate', {
       method: 'POST',
-      headers,
       body: JSON.stringify(params)
     });
+  }
+
+  async getAIQuota() {
+    return this.request<{ quota: { limit: number; used: number; remaining: number; resetAt: string } }>('/ai/quota');
   }
 
   // Visited countries tracking

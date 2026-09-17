@@ -5,7 +5,7 @@ import { useTheme } from '../context/ThemeContext';
 import { useGoogleLogin } from '@react-oauth/google';
 import { ALL_WORLD_COUNTRIES } from '../services/countriesList';
 import { validatePasswordStrength } from '../services/auth';
-import { fetchGoogleUserInfo, getActiveGoogleClientId } from '../services/googleAuth';
+import { getActiveGoogleClientId } from '../services/googleAuth';
 import { detectCountryFromTimezone } from '../services/timezoneUtils';
 import { NewUserProfileModal } from '../components/auth/NewUserProfileModal';
 import { EmailOtpVerification } from '../components/auth/EmailOtpVerification';
@@ -94,17 +94,12 @@ export const AuthPage: React.FC = () => {
     navigate(fromLocation, { replace: true });
   };
 
-  const handleGoogleAuthSuccess = async (googlePayload: any) => {
+  const handleGoogleAuthSuccess = async (accessToken: string) => {
     setIsSubmitting(true);
     setErrorMessage(null);
     try {
       const detectedCountry = detectCountryFromTimezone();
-      const user = await signInWithGoogle({
-        email: googlePayload.email,
-        name: googlePayload.name,
-        avatarUrl: googlePayload.picture,
-        homeCountry: detectedCountry
-      });
+      const user = await signInWithGoogle(accessToken, detectedCountry);
 
       // If new user or profile not completed, show the profile details screen
       if (user.isProfileCompleted === false) {
@@ -125,8 +120,7 @@ export const AuthPage: React.FC = () => {
       setIsSubmitting(true);
       setErrorMessage(null);
       try {
-        const userInfo = await fetchGoogleUserInfo(tokenResponse.access_token);
-        await handleGoogleAuthSuccess(userInfo);
+        await handleGoogleAuthSuccess(tokenResponse.access_token);
       } catch (err: any) {
         setErrorMessage(err?.message || 'Failed to retrieve profile from Google UserInfo API.');
         setIsSubmitting(false);

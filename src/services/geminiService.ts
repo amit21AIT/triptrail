@@ -1,6 +1,6 @@
 import { formatDateRange, getSeasonFromDate, formatCurrency, sortActivitiesByTime } from '../types/trip';
 import type { AITripTemplate, PartyType, DayPlan, Activity } from '../types/trip';
-import { getRandomPlacePhoto } from './destinationsData';
+import { CURATED_DESTINATIONS, getRandomPlacePhoto } from './destinationsData';
 import { resolveDestinationCoordinates } from './geocoding';
 import { optimizeDayRoute } from './mapAndRouting';
 import { logAIGenerationRun } from './aiLogger';
@@ -121,26 +121,50 @@ async function enrichAndGeocodeActivities(
   const BATCH_DELAY_MS = 250;
   const coordResults = new Map<string, [number, number] | null>();
   const photoResults = new Map<string, string>();
-
-  for (let i = 0; i < tasks.length; i += BATCH_SIZE) {
-    const batch = tasks.slice(i, i + BATCH_SIZE);
-    const [batchCoords, batchPhotos] = await Promise.all([
-      Promise.all(batch.map(t => geocodeSinglePlace(t.name, destination, baseLat, baseLng, t.locationName))),
-      Promise.all(batch.map(t => fetchRealPlacePhoto(t.name, t.locationName || destination, t.category)))
-    ]);
-
-    batch.forEach((t, idx) => {
-      const key = `${t.dayIdx}-${t.actIdx}`;
-      coordResults.set(key, batchCoords[idx]);
-      if (batchPhotos[idx]) {
-        photoResults.set(key, batchPhotos[idx]);
-      }
-    });
-
-    if (i + BATCH_SIZE < tasks.length) {
-      await new Promise(resolve => setTimeout(resolve, BATCH_DELAY_MS));
+  const curatedPlaces = new Map<string, { coordinates: [number, number]; photoUrl: string }>();
+  for (const destinationEntry of Object.values(CURATED_DESTINATIONS)) {
+    for (const place of destinationEntry.pois) {
+      if (Math.abs(place.lat - baseLat) > 15 || Math.abs(place.lng - baseLng) > 15) continue;
+      curatedPlaces.set(place.name.toLowerCase().trim(), {
+        coordinates: [place.lat, place.lng],
+        photoUrl: place.photoUrl
+      });
     }
   }
+
+  const geocodeAll = async () => {
+    for (let i = 0; i < tasks.length; i += BATCH_SIZE) {
+      const batch = tasks.slice(i, i + BATCH_SIZE);
+      const results = await Promise.all(batch.map(t => {
+        const curated = curatedPlaces.get(t.name.toLowerCase().trim());
+        return curated
+          ? Promise.resolve(curated.coordinates)
+          : geocodeSinglePlace(t.name, destination, baseLat, baseLng, t.locationName);
+      }));
+      batch.forEach((t, idx) => coordResults.set(`${t.dayIdx}-${t.actIdx}`, results[idx]));
+      if (i + BATCH_SIZE < tasks.length) {
+        await new Promise(resolve => setTimeout(resolve, BATCH_DELAY_MS));
+      }
+    }
+  };
+
+  const fetchAllPhotos = async () => {
+    for (let i = 0; i < tasks.length; i += BATCH_SIZE) {
+      const batch = tasks.slice(i, i + BATCH_SIZE);
+      const results = await Promise.all(batch.map(t => {
+        const curated = curatedPlaces.get(t.name.toLowerCase().trim());
+        return curated?.photoUrl
+          ? Promise.resolve(curated.photoUrl)
+          : fetchRealPlacePhoto(t.name, t.locationName || destination, t.category);
+      }));
+      batch.forEach((t, idx) => {
+        if (results[idx]) photoResults.set(`${t.dayIdx}-${t.actIdx}`, results[idx]);
+      });
+    }
+  };
+
+  // Both enrichments are independent. A slow photo lookup should not stall geocoding.
+  await Promise.all([geocodeAll(), fetchAllPhotos()]);
 
   // Apply verified coordinates, real photo, and Google Maps URL back to activities
   return days.map((day, di) => ({
@@ -166,7 +190,7 @@ const GROQ_STORAGE_KEY = 'user_groq_api_key';
 export function getGroqApiKey(): string {
   const stored = localStorage.getItem(GROQ_STORAGE_KEY);
   if (stored && stored.trim()) return stored.trim();
-  return (import.meta.env.VITE_GROQ_API_KEY || '').trim();
+  return '';
 }
 
 export function saveGroqApiKey(key: string): void {
@@ -227,8 +251,8 @@ interface RawBlueprint {
 }
 
 const GROQ_CANDIDATE_MODELS = [
-  'qwen/qwen3.8-27b',
   'openai/gpt-oss-120b',
+  'qwen/qwen3.8-27b',
   'openai/gpt-oss-20b',
   'qwen/qwen3.6-27b'
 ];
@@ -689,32 +713,8 @@ export async function generateGeminiTripBlueprints(
 ): Promise<AITripTemplate[]> {
   const startTime = Date.now();
 
-  // 1. Direct Client-side Groq Engine (Parallel 2-Blueprint Generator)
-  const groqApiKey = getGroqApiKey();
-  if (groqApiKey) {
-    try {
-      const groqTemplates = await callGroqTripBlueprints(
-        groqApiKey,
-        destination,
-        daysCount,
-        partyType,
-        vibes,
-        budget,
-        currency,
-        startDate,
-        endDate,
-        specialInstructions,
-        selectedCoordinates
-      );
-      if (groqTemplates && groqTemplates.length > 0) {
-        return groqTemplates;
-      }
-    } catch (groqErr) {
-      console.warn('[AI Engine] Client-side Groq call failed, trying backend proxy...', groqErr);
-    }
-  }
-
-  // 2. Try Backend AI generation endpoint (also powered by Groq)
+  // The server owns the provider key and the daily quota. Never call Groq
+  // directly from the browser, even if an old local setting contains a key.
   try {
     const destinationCenter = selectedCoordinates || await resolveDestinationCoordinates(destination);
     const backendRes = await api.generateAIBlueprints(
@@ -724,16 +724,19 @@ export async function generateGeminiTripBlueprints(
         partyType,
         vibes,
         budget,
+        currency,
         specialInstructions,
         startDate,
         endDate,
         centerCoordinates: destinationCenter
-      },
-      groqApiKey || undefined
+      }
     );
 
     if (backendRes.limitReached) {
       throw new Error(backendRes.error || 'The AI service is temporarily busy. Please try again in a moment.');
+    }
+    if (!backendRes.success) {
+      throw new Error(backendRes.error || 'AI generation is temporarily unavailable.');
     }
 
     if (backendRes.success && backendRes.data?.blueprints && backendRes.data.blueprints.length > 0) {
@@ -771,10 +774,12 @@ export async function generateGeminiTripBlueprints(
         centerCoordinates: destinationCenter
       }));
     }
-  } catch {
+  } catch (error) {
+    if (error instanceof Error) throw error;
+    throw new Error('AI generation is temporarily unavailable.');
   }
 
-  const err = new Error('Groq AI generation is currently unavailable. Please check your Groq API key.');
+  const err = new Error('AI generation is temporarily unavailable. Please try again later.');
   logAIGenerationRun({
     destination,
     daysCount,

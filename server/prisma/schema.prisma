@@ -188,3 +188,16 @@ model AIUsageQuota {
   @@index([ipAddress])
   @@index([deviceFingerprint])
 }
+
+// Atomic, server-owned daily counters shared by all API instances.
+model AIDailyUsage {
+  id        String   @id @default(cuid())
+  scopeKey  String
+  day       String   // UTC date, YYYY-MM-DD
+  count     Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([scopeKey, day])
+  @@index([day])
+}

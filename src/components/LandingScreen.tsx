@@ -41,6 +41,7 @@ import { useToast } from './Toast';
 
 interface LandingScreenProps {
   savedTrips: Trip[];
+  aiRemaining?: number | null;
   onStartNewTrip: (
     destination: string,
     daysCount: number,
@@ -61,6 +62,7 @@ interface LandingScreenProps {
 
 export const LandingScreen: React.FC<LandingScreenProps> = ({
   savedTrips,
+  aiRemaining,
   onStartNewTrip,
   onOpenTrip,
   onDeleteTrip,
@@ -1105,8 +1107,10 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
 
             <div className="modal-form-grid-2" style={{ marginBottom: '2rem' }}>
               {/* Choice 1: AI Templates */}
-              <div
+              <button
+                type="button"
                 style={{
+                  width: '100%',
                   background: 'var(--bg-surface-elevated)',
                   border: '1px solid var(--border-accent)',
                   borderRadius: 'var(--radius-lg)',
@@ -1114,7 +1118,8 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
                   cursor: 'pointer',
                   textAlign: 'center',
                   transition: 'all 0.2s ease',
-                  position: 'relative'
+                  position: 'relative',
+                  font: 'inherit'
                 }}
                 onClick={() => handleConfirmStart('ai')}
                 onMouseEnter={(e) => {
@@ -1128,12 +1133,16 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
               >
                 <div style={{ fontSize: '2.2rem', marginBottom: '0.5rem' }}>✨</div>
                 <h4 style={{ fontSize: '1.15rem', marginBottom: '0.4rem', color: 'var(--accent-sunset-light)' }}>
-                  AI Tailored Blueprints
+                  {currentUser?.email.toLowerCase() === 'demo@roamcanvas.app' ? 'Sign in for AI Blueprints' : 'AI Tailored Blueprints'}
                 </h4>
                 <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
-                  Generate tailored starter itineraries matching your exact vibes, then customize every detail freely.
+                  {currentUser?.email.toLowerCase() === 'demo@roamcanvas.app'
+                    ? 'AI generation is unavailable in the demo. Sign in with your own account to create a blueprint.'
+                    : aiRemaining === 0
+                      ? 'Your 5 daily generations are used. You can plan manually or return after 00:00 UTC.'
+                      : `Generate a tailored itinerary, then customize it freely. ${aiRemaining === null || aiRemaining === undefined ? '5 AI generations per day.' : `${aiRemaining} of 5 left today.`}`}
                 </p>
-              </div>
+              </button>
 
               {/* Choice 2: Blank Self-Plan */}
               <div

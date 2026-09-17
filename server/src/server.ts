@@ -22,6 +22,7 @@ import { trackerRouter } from './routes/trackerRoutes.js';
 import { feedbackRouter } from './routes/feedbackRoutes.js';
 
 const app = express();
+if (env.NODE_ENV === 'production') app.set('trust proxy', 1);
 
 // Security Headers
 app.use(helmet({
@@ -34,14 +35,11 @@ app.use(cors({
     // Allow requests with no origin (e.g. mobile apps, curl, server-to-server)
     if (!origin) return callback(null, true);
     
-    const isAllowed =
-      env.NODE_ENV === 'development' ||
-      origin.includes('localhost') ||
-      origin.includes('127.0.0.1') ||
-      origin.endsWith('.vercel.app') ||
-      origin.endsWith('triptrail.site') ||
-      origin.includes('triptrail.site') ||
-      env.CORS_ORIGIN.some(allowed => allowed === '*' || allowed === origin || origin.startsWith(allowed));
+    let hostname = '';
+    try { hostname = new URL(origin).hostname; } catch { return callback(new Error('Invalid origin')); }
+    const isLocal = env.NODE_ENV === 'development' && (hostname === 'localhost' || hostname === '127.0.0.1');
+    const isTripTrail = hostname === 'triptrail.site' || hostname.endsWith('.triptrail.site');
+    const isAllowed = isLocal || isTripTrail || env.CORS_ORIGIN.some(allowed => allowed === origin);
 
     if (isAllowed) {
       return callback(null, true);
@@ -50,7 +48,7 @@ app.use(cors({
   },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'x-gemini-api-key', 'x-device-fingerprint']
+  allowedHeaders: ['Content-Type', 'Authorization', 'x-device-fingerprint']
 }));
 
 // Body Parsing & Cookie Parsing

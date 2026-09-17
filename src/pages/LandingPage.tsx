@@ -15,10 +15,11 @@ import { AIFailureModal } from '../components/AIFailureModal';
 import { UserProfileModal } from '../components/UserProfileModal';
 import { useToast } from '../components/Toast';
 import { getTrackedCountries } from '../services/travelTrackerStorage';
+import { api } from '../services/apiClient';
 
 export const LandingPage: React.FC = () => {
   const navigate = useNavigate();
-  const { currentUser, signOut, updateProfile } = useAuth();
+  const { currentUser, session, signOut, updateProfile } = useAuth();
   const { userTrips, saveTrip, deleteTrip, setCurrentTrip, refreshTrips } = useTrip();
   const { theme, toggleTheme } = useTheme();
   const toast = useToast();
@@ -29,12 +30,22 @@ export const LandingPage: React.FC = () => {
   const [isAIFailureOpen, setIsAIFailureOpen] = useState(false);
   const [aiFailureError, setAiFailureError] = useState<string>('');
   const [aiTemplates, setAiTemplates] = useState<AITripTemplate[]>([]);
+  const [aiRemaining, setAiRemaining] = useState<number | null>(null);
   const isGenerationCanceledRef = useRef(false);
 
   // Refresh saved trips on landing page mount so any newly created/edited trips are immediately shown
   React.useEffect(() => {
     refreshTrips();
   }, [refreshTrips]);
+
+  React.useEffect(() => {
+    if (!currentUser || currentUser.email.toLowerCase() === 'demo@roamcanvas.app') return;
+    let active = true;
+    api.getAIQuota().then(result => {
+      if (active && result.success && result.data?.quota) setAiRemaining(result.data.quota.remaining);
+    });
+    return () => { active = false; };
+  }, [currentUser]);
 
   const [pendingTripParams, setPendingTripParams] = useState<{
     destination: string;
@@ -125,6 +136,22 @@ export const LandingPage: React.FC = () => {
     endDate?: string
   ) => {
     if (mode === 'ai') {
+      if (currentUser?.email.toLowerCase() === 'demo@roamcanvas.app') {
+        toast.info('Sign in with your own account to create AI trip blueprints.');
+        signOut();
+        navigate('/auth', { state: { from: { pathname: '/' } } });
+        return;
+      }
+      if (!session?.token || session.token.split('.').length !== 3) {
+        toast.info('Please sign in again to use secure AI trip generation.');
+        signOut();
+        navigate('/auth', { state: { from: { pathname: '/' } } });
+        return;
+      }
+      if (aiRemaining === 0) {
+        toast.info('Your 5 AI generations for today are used. Please try again after 00:00 UTC.');
+        return;
+      }
       isGenerationCanceledRef.current = false;
       setPendingTripParams({ destination, daysCount, partyType, vibes, budget, selectedPlace, specialInstructions, startDate, endDate });
       setIsGeneratingAI(true);
@@ -144,9 +171,14 @@ export const LandingPage: React.FC = () => {
         );
         if (isGenerationCanceledRef.current) return;
         setAiTemplates(generated);
+        setAiRemaining(previous => previous === null ? null : Math.max(0, previous - 1));
         setIsGeneratingAI(false);
         setIsAITemplateOpen(true);
       } catch (err: any) {
+        // Accepted attempts count toward the server quota, even when the provider fails.
+        api.getAIQuota().then(result => {
+          if (result.success && result.data?.quota) setAiRemaining(result.data.quota.remaining);
+        });
         if (isGenerationCanceledRef.current) return;
         setIsGeneratingAI(false);
         console.warn('AI generation error, opening failure dialog:', err);
@@ -238,6 +270,7 @@ export const LandingPage: React.FC = () => {
 
       {/* Main Landing Screen */}
       <LandingScreen
+        aiRemaining={aiRemaining}
         savedTrips={userTrips}
         onStartNewTrip={handleStartNewTrip}
         onOpenTrip={handleOpenTrip}

@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import { z } from 'zod';
 import { prisma } from '../db.js';
 import { env } from '../config/env.js';
+import { AIQuotaExceeded, getAIQuota, reserveAIGeneration } from '../services/aiQuota.js';
 
 const aiGenerateSchema = z.object({
   destination: z.string().min(1, 'Destination is required'),
@@ -9,6 +10,7 @@ const aiGenerateSchema = z.object({
   partyType: z.string().default('solo'),
   vibes: z.array(z.string()).default([]),
   budget: z.number().positive().optional().default(75000),
+  currency: z.string().min(3).max(20).default('INR'),
   specialInstructions: z.string().optional(),
   startDate: z.string().optional(),
   endDate: z.string().optional(),
@@ -16,8 +18,8 @@ const aiGenerateSchema = z.object({
 });
 
 const GROQ_CANDIDATE_MODELS = [
-  'qwen/qwen3.8-27b',
   'openai/gpt-oss-120b',
+  'qwen/qwen3.8-27b',
   'qwen/qwen3.6-27b',
   'groq/compound'
 ];
@@ -63,6 +65,7 @@ function buildSingleBlueprintPrompt(
   partyType: string,
   vibes: string[],
   budget: number,
+  currency: string,
   paceType: 'balanced' | 'fast',
   specialInstructions?: string,
   centerCoordinates?: [number, number]
@@ -91,7 +94,7 @@ Generate a complete, non-repetitive ${daysCount}-day ${isBalanced ? 'Balanced' :
 - Destination: ${destination}
 - Duration: EXACTLY ${daysCount} distinct days (Day 1 through Day ${daysCount})
 - Travel Group: ${partyType}
-- Target Budget: INR ₹${budget.toLocaleString('en-IN')}
+- Target Budget: ${currency} ${budget.toLocaleString('en-IN')}
 - Desired Vibes: ${vibes.join(', ') || 'General Discovery, Culture & Highlights'}
 ${specialInstructions ? `- Special User Requests: "${specialInstructions}"` : ''}
 
@@ -104,7 +107,7 @@ Output ONLY valid JSON matching this schema:
     "style": "${isBalanced ? 'Balanced Trail' : 'Fast-Paced Explorer'}",
     "pace": "${isBalanced ? 'Balanced' : 'Active'}",
     "budget": ${Math.round(budget)},
-    "estimatedCostINR": "₹${Math.round(budget).toLocaleString('en-IN')}",
+    "estimatedCost": "${currency} ${Math.round(budget).toLocaleString('en-IN')}",
     "highlights": ["Highlight 1", "Highlight 2", "Highlight 3"],
     "keyLocations": ["Top Real Landmark 1", "Top Real Landmark 2", "Top Real Landmark 3"],
     "days": [
@@ -171,22 +174,48 @@ async function fetchGroqSingleBlueprint(
   return null;
 }
 
+async function isEligibleUser(req: Request): Promise<boolean> {
+  if (!req.user) return false;
+  const user = await prisma.user.findUnique({ where: { id: req.user.id }, select: { email: true, isEmailVerified: true } });
+  return !!user && user.isEmailVerified && user.email.toLowerCase() !== 'demo@roamcanvas.app';
+}
+
+export async function getAIBlueprintQuota(req: Request, res: Response): Promise<void> {
+  try {
+    if (!await isEligibleUser(req)) {
+      res.status(403).json({ success: false, error: 'Sign in with a personal account to use AI trip generation.' });
+      return;
+    }
+    res.json({ success: true, quota: await getAIQuota(req, res) });
+  } catch {
+    res.status(503).json({ success: false, error: 'AI quota is temporarily unavailable.' });
+  }
+}
+
 export async function generateAIBlueprints(req: Request, res: Response): Promise<void> {
   const startTime = Date.now();
-  const userId = req.user?.id || ((req.body?.userId as string) || '').trim() || undefined;
+  const userId = req.user!.id;
 
   try {
     const body = aiGenerateSchema.parse(req.body);
+    if (!await isEligibleUser(req)) {
+      res.status(403).json({ success: false, error: 'Sign in with a personal account to use AI trip generation.' });
+      return;
+    }
 
-    const groqApiKey = env.GROQ_API_KEY || (req.headers['x-groq-api-key'] as string);
+    const groqApiKey = env.GROQ_API_KEY;
 
     if (!groqApiKey) {
       res.status(400).json({
         success: false,
-        error: 'Groq API key is not configured on the server. Please provide it in server .env or settings.'
+        error: 'AI generation is not configured on the server.'
       });
       return;
     }
+
+    // Count accepted requests before contacting the paid provider. Failed provider
+    // calls still consume scarce API capacity, so retries count as new attempts.
+    const quota = await reserveAIGeneration(req, res);
 
     const calibration = calibrateTripParameters(body.destination, body.daysCount, body.budget);
 
@@ -196,6 +225,7 @@ export async function generateAIBlueprints(req: Request, res: Response): Promise
       body.partyType,
       body.vibes,
       Math.round(calibration.calibratedBudget * 0.95),
+      body.currency,
       'balanced',
       body.specialInstructions,
       body.centerCoordinates
@@ -207,6 +237,7 @@ export async function generateAIBlueprints(req: Request, res: Response): Promise
       body.partyType,
       body.vibes,
       Math.round(calibration.calibratedBudget * 1.05),
+      body.currency,
       'fast',
       body.specialInstructions,
       body.centerCoordinates
@@ -245,10 +276,15 @@ export async function generateAIBlueprints(req: Request, res: Response): Promise
       calibrationNote: calibration.calibrationNote,
       meta: {
         modelUsed: 'groq:parallel',
-        durationMs
+        durationMs,
+        quota
       }
     });
   } catch (error: any) {
+    if (error instanceof AIQuotaExceeded) {
+      res.status(429).json({ success: false, limitReached: true, error: error.message });
+      return;
+    }
     const durationMs = Date.now() - startTime;
     try {
       await prisma.aILog.create({

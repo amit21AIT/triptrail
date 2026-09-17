@@ -7,11 +7,12 @@ import {
   registerUser,
   sendRegistrationOtp,
   verifyRegistrationOtp,
-  authenticateWithGoogle,
+  establishServerSession,
   getOrCreateDemoAccount,
   signOutUser,
   updateUserProfile
 } from '../services/auth';
+import { api } from '../services/apiClient';
 
 interface AuthContextType {
   currentUser: User | null;
@@ -22,7 +23,7 @@ interface AuthContextType {
   signUp: (data: SignUpData) => Promise<User>;
   sendOtp: (email: string, name?: string) => Promise<{ success: boolean; message: string }>;
   verifyOtp: (email: string, otp: string) => Promise<boolean>;
-  signInWithGoogle: (googleUserData?: { email?: string; name?: string; avatarUrl?: string; homeCountry?: string }) => Promise<User>;
+  signInWithGoogle: (accessToken: string, homeCountry: string) => Promise<User>;
   signInWithDemo: () => Promise<User>;
   signOut: () => void;
   updateProfile: (updates: UserProfileUpdates) => User;
@@ -79,15 +80,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return verifyRegistrationOtp(email, otp);
   }, []);
 
-  const signInWithGoogle = useCallback(async (googleUserData?: {
-    email?: string;
-    name?: string;
-    avatarUrl?: string;
-    homeCountry?: string;
-  }): Promise<User> => {
+  const signInWithGoogle = useCallback(async (accessToken: string, homeCountry: string): Promise<User> => {
     setIsLoading(true);
     try {
-      const res = await authenticateWithGoogle(googleUserData);
+      const response = await api.googleLogin({ accessToken, homeCountry });
+      if (!response.success || !response.data?.user || !response.data?.token) {
+        throw new Error(response.error || 'Google sign-in could not be verified.');
+      }
+      const res = establishServerSession(response.data.user, response.data.token);
       setCurrentUser(res.user);
       setSession(res.session);
       return res.user;

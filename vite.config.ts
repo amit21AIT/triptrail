@@ -5,13 +5,13 @@ import react from '@vitejs/plugin-react'
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
   const cartoKey = env.CARTO_API_KEY || env.VITE_CARTO_API_KEY || process.env.CARTO_API_KEY || process.env.VITE_CARTO_API_KEY || '';
-  const groqKey = env.GROQ_API_KEY || env.VITE_GROQ_API_KEY || process.env.GROQ_API_KEY || process.env.VITE_GROQ_API_KEY || '';
 
   return {
     plugins: [react()],
+    // Do not expose the legacy VITE_GROQ_API_KEY still present in some local env files.
+    envPrefix: ['VITE_API_URL', 'VITE_CARTO_API_KEY', 'VITE_GOOGLE_CLIENT_ID'],
     define: {
-      'import.meta.env.VITE_CARTO_API_KEY': JSON.stringify(cartoKey),
-      'import.meta.env.VITE_GROQ_API_KEY': JSON.stringify(groqKey)
+      'import.meta.env.VITE_CARTO_API_KEY': JSON.stringify(cartoKey)
     }
   };
 });

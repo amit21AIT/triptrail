@@ -38,9 +38,10 @@ const loginSchema = z.object({
 
 const googleAuthSchema = z.object({
   // The raw Google Identity Services credential (signed JWT) — NOT user-controlled data
-  credential: z.string().min(10, 'Invalid Google credential token'),
+  credential: z.string().min(10, 'Invalid Google credential token').optional(),
+  accessToken: z.string().min(10, 'Invalid Google access token').optional(),
   homeCountry: z.string().optional()
-});
+}).refine(value => !!(value.credential || value.accessToken), 'Google credential is required');
 
 const updateProfileSchema = z.object({
   name: z.string().min(1).optional(),
@@ -350,21 +351,32 @@ export async function login(req: Request, res: Response): Promise<void> {
 export async function googleLogin(req: Request, res: Response): Promise<void> {
   const body = googleAuthSchema.parse(req.body);
 
-  // --- SECURITY: Cryptographically verify the Google ID token ---
-  // This prevents anyone from sending a fake email/name to this endpoint.
+  // Verify either a signed Google ID token or the OAuth access token used by
+  // the popup flow. Never trust profile fields submitted by the browser.
   let payload: { email?: string; name?: string; picture?: string; email_verified?: boolean };
   try {
-    const ticket = await googleOAuthClient.verifyIdToken({
-      idToken: body.credential,
-      // If GOOGLE_CLIENT_ID is configured, enforce audience check for extra security
-      audience: env.GOOGLE_CLIENT_ID || undefined
-    });
-    const p = ticket.getPayload();
+    let p: typeof payload | undefined;
+    if (body.credential) {
+      const ticket = await googleOAuthClient.verifyIdToken({
+        idToken: body.credential,
+        audience: env.GOOGLE_CLIENT_ID || undefined
+      });
+      p = ticket.getPayload() || undefined;
+    } else if (body.accessToken) {
+      const info = await googleOAuthClient.getTokenInfo(body.accessToken);
+      if (info.aud !== env.GOOGLE_CLIENT_ID) throw new Error('Wrong Google OAuth client');
+      const response = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+        headers: { Authorization: `Bearer ${body.accessToken}` },
+        signal: AbortSignal.timeout(8000)
+      });
+      if (!response.ok) throw new Error('Google profile lookup failed');
+      p = await response.json() as typeof payload;
+    }
     if (!p || !p.email) {
       res.status(401).json({ success: false, error: 'Google token verification failed: no email in payload' });
       return;
     }
-    if (p.email_verified === false) {
+    if (p.email_verified !== true) {
       res.status(401).json({ success: false, error: 'Google account email is not verified' });
       return;
     }
@@ -393,12 +405,18 @@ export async function googleLogin(req: Request, res: Response): Promise<void> {
         atlasShareHash: generateAtlasShareHash(),
         avatarUrl: payload.picture || null,
         homeCountry: body.homeCountry || 'IN',
-        isProfileCompleted: false
+        isProfileCompleted: false,
+        isEmailVerified: true,
+        emailVerifiedAt: new Date()
       }
     });
   } else {
     const updates: any = {};
     if (payload.picture && !user.avatarUrl) updates.avatarUrl = payload.picture;
+    if (!user.isEmailVerified) {
+      updates.isEmailVerified = true;
+      updates.emailVerifiedAt = new Date();
+    }
     if (!user.atlasShareHash) updates.atlasShareHash = generateAtlasShareHash();
     if (!user.username) updates.username = generateCleanUsername(user.name, user.email);
 

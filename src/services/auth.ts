@@ -63,6 +63,28 @@ function saveAllStoredAccounts(accounts: StoredUserAccount[]): void {
   localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(accounts));
 }
 
+export function establishServerSession(serverUser: User, token: string): { user: User; session: UserSession } {
+  const accounts = getAllStoredAccounts();
+  const existing = accounts.find(account => account.user.email.toLowerCase() === serverUser.email.toLowerCase());
+  // Keep a legacy local ID so existing offline trips remain visible. The JWT
+  // contains the real server user ID used by the AI quota and other API routes.
+  const user = existing
+    ? { ...existing.user, ...serverUser, id: existing.user.id }
+    : serverUser;
+  if (existing) existing.user = user;
+  else accounts.push({ user, passwordHash: '', salt: '' });
+  saveAllStoredAccounts(accounts);
+
+  const session: UserSession = {
+    token,
+    userId: user.id,
+    expiresAt: Date.now() + SESSION_DURATION_MS
+  };
+  sessionStore.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
+  localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
+  return { user, session };
+}
+
 // Password Strength Validator
 export interface PasswordValidationResult {
   isValid: boolean;
@@ -184,61 +206,21 @@ export async function registerUser(data: SignUpData): Promise<{ user: User; sess
     throw new Error('An account with this email address already exists. Please sign in instead.');
   }
 
-  const salt = generateRandomSalt();
-  const passwordHash = await hashPasswordWithSalt(data.password, salt);
-  const username = generateUsername(cleanName, cleanEmail);
-  const atlasShareHash = generateAtlasShareHash();
-
-  const newUser: User = {
-    id: `usr_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`,
-    email: cleanEmail,
-    name: cleanName,
-    username,
-    atlasShareHash,
-    avatarUrl: data.avatarUrl || getDefaultAvatarUrl(cleanName),
-    phone: data.phone?.trim() || undefined,
-    homeCountry: data.homeCountry,
-    bio: data.bio?.trim() || '',
-    isProfileCompleted: false, // New user needs to fill/confirm profile
-    isEmailVerified: true,
-    emailVerifiedAt: new Date().toISOString(),
-    createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString()
-  };
-
-  accounts.push({
-    user: newUser,
-    passwordHash,
-    salt
-  });
-  saveAllStoredAccounts(accounts);
-
-  // Background sync with backend database with OTP
-  api.register({
+  const result = await api.register({
     name: cleanName,
     email: cleanEmail,
     password: data.password,
-    otp: data.otp || '000000',
+    otp: data.otp,
     homeCountry: data.homeCountry,
     phone: data.phone,
-    avatarUrl: newUser.avatarUrl,
-    bio: newUser.bio
-  }).catch(() => {
-    // Offline safe fallback
+    avatarUrl: data.avatarUrl,
+    bio: data.bio
   });
+  if (!result.success || !result.data?.user || !result.data?.token) {
+    throw new Error(result.error || 'Could not create a secure account. Please try again.');
+  }
 
-  // Create session
-  const session: UserSession = {
-    token: `tok_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
-    userId: newUser.id,
-    expiresAt: Date.now() + SESSION_DURATION_MS
-  };
-  // Use sessionStorage for the local fallback session (clears on tab close)
-  sessionStore.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
-  // Also sync to localStorage so other tabs can detect the login
-  localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
-
-  return { user: newUser, session };
+  return establishServerSession(result.data.user, result.data.token);
 }
 
 // Sign In
@@ -249,48 +231,11 @@ export async function authenticateUser(credentials: AuthCredentials): Promise<{ 
     throw new Error('Please enter both email and password');
   }
 
-  const accounts = getAllStoredAccounts();
-  const account = accounts.find(a => a.user.email.toLowerCase() === cleanEmail);
-  if (!account) {
-    throw new Error('No account found with this email address.');
+  const result = await api.login({ email: cleanEmail, password: credentials.password });
+  if (!result.success || !result.data?.user || !result.data?.token) {
+    throw new Error(result.error || 'Could not verify your sign-in. Please try again.');
   }
-
-  const testHash = await hashPasswordWithSalt(credentials.password, account.salt);
-  if (testHash !== account.passwordHash) {
-    throw new Error('Incorrect password. Please try again.');
-  }
-
-  // Ensure user has atlasShareHash and username
-  let needsSave = false;
-  if (!account.user.atlasShareHash) {
-    account.user.atlasShareHash = generateAtlasShareHash();
-    needsSave = true;
-  }
-  if (!account.user.username) {
-    account.user.username = generateUsername(account.user.name, account.user.email);
-    needsSave = true;
-  }
-  if (needsSave) {
-    saveAllStoredAccounts(accounts);
-  }
-
-  // Background sync with backend
-  api.login({
-    email: cleanEmail,
-    password: credentials.password
-  }).catch(() => {
-    // Offline safe fallback
-  });
-
-  const session: UserSession = {
-    token: `tok_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
-    userId: account.user.id,
-    expiresAt: Date.now() + SESSION_DURATION_MS
-  };
-  sessionStore.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
-  localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
-
-  return { user: account.user, session };
+  return establishServerSession(result.data.user, result.data.token);
 }
 
 // Sign In or Sign Up with Google OAuth
@@ -421,6 +366,7 @@ export async function getOrCreateDemoAccount(): Promise<{ user: User; session: U
 
 // Sign Out
 export function signOutUser(): void {
+  void api.logout();
   sessionStore.removeItem(SESSION_STORAGE_KEY);
   localStorage.removeItem(SESSION_STORAGE_KEY);
 }
@@ -497,6 +443,12 @@ export function updateUserProfile(userId: string, updates: UserProfileUpdates): 
 
   accounts[index].user = updatedUser;
   saveAllStoredAccounts(accounts);
+  const activeSession = getActiveSession();
+  if (activeSession?.token.split('.').length === 3) {
+    void api.updateProfile(updates).then(result => {
+      if (!result.success) console.warn('Could not sync profile to the server:', result.error);
+    });
+  }
   return updatedUser;
 }
 
