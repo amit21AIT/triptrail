@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
+import { createHash } from 'node:crypto';
 import { OAuth2Client } from 'google-auth-library';
 import { z } from 'zod';
 import { prisma } from '../db.js';
@@ -69,6 +70,23 @@ function generateCleanUsername(name: string, email?: string): string {
   let clean = base.toLowerCase().trim().replace(/[^a-z0-9]/g, '_').replace(/_+/g, '_').replace(/^_|_$/g, '');
   if (!clean || clean.length < 2) clean = 'traveler';
   return clean;
+}
+
+async function generateAvailableUsername(name: string, email: string): Promise<string> {
+  const base = generateCleanUsername(name, email).slice(0, 40);
+  const existingBase = await prisma.user.findUnique({ where: { username: base } });
+  if (!existingBase) return base;
+
+  // Email-derived suffixes are stable across retries but do not expose the
+  // address itself. The loop also handles the extremely unlikely hash clash.
+  const suffix = createHash('sha256').update(email.toLowerCase()).digest('hex').slice(0, 8);
+  for (let attempt = 0; attempt < 100; attempt++) {
+    const candidate = `${base}_${suffix}${attempt === 0 ? '' : `_${attempt}`}`;
+    const existing = await prisma.user.findUnique({ where: { username: candidate } });
+    if (!existing) return candidate;
+  }
+
+  throw new Error('Could not allocate a unique username');
 }
 
 function createToken(user: { id: string; email: string; name: string }): string {
@@ -265,7 +283,7 @@ export async function register(req: Request, res: Response): Promise<void> {
   // 3. Create User Account
   const salt = await bcrypt.genSalt(12);
   const passwordHash = await bcrypt.hash(body.password, salt);
-  const username = generateCleanUsername(body.name, cleanEmail);
+  const username = await generateAvailableUsername(body.name, cleanEmail);
   const atlasShareHash = generateAtlasShareHash();
 
   const newUser = await prisma.user.create({
@@ -397,11 +415,12 @@ export async function googleLogin(req: Request, res: Response): Promise<void> {
 
   if (!user) {
     const rawName = (payload.name || cleanEmail.split('@')[0]).trim();
+    const username = await generateAvailableUsername(rawName, cleanEmail);
     user = await prisma.user.create({
       data: {
         email: cleanEmail,
         name: rawName,
-        username: generateCleanUsername(rawName, cleanEmail),
+        username,
         atlasShareHash: generateAtlasShareHash(),
         avatarUrl: payload.picture || null,
         homeCountry: body.homeCountry || 'IN',

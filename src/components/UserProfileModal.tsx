@@ -17,9 +17,9 @@ import {
   MessageSquare,
   Sparkles
 } from 'lucide-react';
-import type { User, UserStats } from '../types/auth';
+import type { User, UserProfileUpdates, UserStats } from '../types/auth';
 import { type Trip, SUPPORTED_CURRENCIES } from '../types/trip';
-import { updateUserProfile, computeUserStats } from '../services/auth';
+import { computeUserStats } from '../services/auth';
 import { ALL_WORLD_COUNTRIES, setUserHomeCountry } from '../services/travelTrackerStorage';
 import { getDefaultAvatarUrl, processProfileImageFile } from '../services/timezoneUtils';
 import { useToast } from './Toast';
@@ -30,7 +30,7 @@ interface UserProfileModalProps {
   user: User;
   stats?: UserStats;
   trips?: Trip[];
-  onUpdateUser: (updatedUser: User) => void;
+  onUpdateUser: (updates: UserProfileUpdates) => Promise<User>;
   onSignOut: () => void;
   onClose: () => void;
 }
@@ -88,7 +88,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
     setAvatarUrl(getDefaultAvatarUrl(name || 'Traveler'));
   };
 
-  const handleSave = (e: React.FormEvent) => {
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) {
       toast.error('Please enter a valid name');
@@ -102,7 +102,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
 
     setIsSaving(true);
     try {
-      const updated = updateUserProfile(user.id, {
+      await onUpdateUser({
         name: name.trim(),
         phone: phone.trim() || undefined,
         bio: bio.trim(),
@@ -112,7 +112,6 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
       });
 
       setUserHomeCountry(homeCountry, user.id);
-      onUpdateUser(updated);
       toast.success('Profile preferences updated!');
       onClose();
     } catch (err: any) {

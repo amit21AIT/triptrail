@@ -1,6 +1,5 @@
 import { Request, Response, NextFunction } from 'express';
 import { ZodError } from 'zod';
-import { env } from '../config/env.js';
 
 export function errorHandler(
   err: any,
@@ -24,13 +23,15 @@ export function errorHandler(
     return;
   }
 
-  // Custom Application Errors
+  // Custom application errors may expose a deliberate message for 4xx
+  // responses. Unexpected server/database errors stay in server logs only.
   const statusCode = err.statusCode || 500;
-  const message = err.message || 'Internal Server Error';
+  const message = statusCode >= 500
+    ? 'Something went wrong. Please try again.'
+    : (err.message || 'Request could not be completed.');
 
   res.status(statusCode).json({
     success: false,
-    error: message,
-    ...(env.NODE_ENV === 'development' ? { stack: err.stack } : {})
+    error: message
   });
 }

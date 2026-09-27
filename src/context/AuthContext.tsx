@@ -26,26 +26,57 @@ interface AuthContextType {
   signInWithGoogle: (accessToken: string, homeCountry: string) => Promise<User>;
   signInWithDemo: () => Promise<User>;
   signOut: () => void;
-  updateProfile: (updates: UserProfileUpdates) => User;
+  updateProfile: (updates: UserProfileUpdates) => Promise<User>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [currentUser, setCurrentUser] = useState<User | null>(() => getCurrentUser());
-  const [session, setSession] = useState<UserSession | null>(() => getActiveSession());
+  const [currentUser, setCurrentUser] = useState<User | null>(null);
+  const [session, setSession] = useState<UserSession | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
   // Initialize session on mount
   useEffect(() => {
-    try {
-      const activeUser = getCurrentUser();
-      const activeSession = getActiveSession();
-      setCurrentUser(activeUser);
-      setSession(activeSession);
-    } finally {
+    let cancelled = false;
+
+    const restoreSession = async () => {
+      const cachedUser = getCurrentUser();
+      const cachedSession = getActiveSession();
+
+      if (!cachedUser || !cachedSession || cachedSession.token.split('.').length !== 3) {
+        if (cachedSession) signOutUser();
+        if (!cancelled) {
+          setCurrentUser(null);
+          setSession(null);
+          setIsLoading(false);
+        }
+        return;
+      }
+
+      const response = await api.getMe();
+      if (cancelled) return;
+
+      if (response.success && response.data?.user) {
+        const restored = establishServerSession(response.data.user, cachedSession.token);
+        setCurrentUser(restored.user);
+        setSession(restored.session);
+      } else if (response.status === 401 || response.status === 404) {
+        // A rejected token must never leave the protected UI authenticated.
+        signOutUser();
+        setCurrentUser(null);
+        setSession(null);
+      } else {
+        // Preserve an already verified cached session during a temporary
+        // network outage; protected API calls will still remain server-gated.
+        setCurrentUser(cachedUser);
+        setSession(cachedSession);
+      }
       setIsLoading(false);
-    }
+    };
+
+    void restoreSession();
+    return () => { cancelled = true; };
   }, []);
 
   const signIn = useCallback(async (credentials: AuthCredentials): Promise<User> => {
@@ -114,9 +145,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setSession(null);
   }, []);
 
-  const updateProfile = useCallback((updates: UserProfileUpdates): User => {
+  const updateProfile = useCallback(async (updates: UserProfileUpdates): Promise<User> => {
     if (!currentUser) throw new Error('No user logged in');
-    const updated = updateUserProfile(currentUser.id, updates);
+    const updated = await updateUserProfile(currentUser.id, updates);
     setCurrentUser(updated);
     return updated;
   }, [currentUser]);

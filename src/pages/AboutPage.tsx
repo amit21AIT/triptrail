@@ -19,7 +19,6 @@ import {
 import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
 import { useTrip } from '../context/TripContext';
-import { useToast } from '../components/Toast';
 import { Navbar } from '../components/Navbar';
 import { Footer } from '../components/common/Footer';
 import { UserProfileModal } from '../components/UserProfileModal';
@@ -29,7 +28,6 @@ export const AboutPage: React.FC = () => {
   const { theme, toggleTheme } = useTheme();
   const { currentUser, updateProfile, signOut } = useAuth();
   const { userTrips } = useTrip();
-  const toast = useToast();
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
 
@@ -549,10 +547,7 @@ export const AboutPage: React.FC = () => {
           user={currentUser}
           trips={userTrips}
           onClose={() => setIsProfileModalOpen(false)}
-          onUpdateUser={(updated) => {
-            updateProfile(updated);
-            toast.success('Your profile settings have been updated.', 'Profile Saved');
-          }}
+          onUpdateUser={updateProfile}
           onSignOut={() => {
             signOut();
             setIsProfileModalOpen(false);

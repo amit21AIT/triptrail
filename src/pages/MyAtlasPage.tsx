@@ -6,7 +6,6 @@ import { useTheme } from '../context/ThemeContext';
 import { Navbar } from '../components/Navbar';
 import { MyAtlas } from '../components/MyAtlas';
 import { UserProfileModal } from '../components/UserProfileModal';
-import { useToast } from '../components/Toast';
 import { getTrackedCountries } from '../services/travelTrackerStorage';
 
 export const MyAtlasPage: React.FC = () => {
@@ -14,7 +13,6 @@ export const MyAtlasPage: React.FC = () => {
   const { currentUser, signOut, updateProfile } = useAuth();
   const { userTrips, currentTrip } = useTrip();
   const { theme, toggleTheme } = useTheme();
-  const toast = useToast();
 
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
 
@@ -59,10 +57,7 @@ export const MyAtlasPage: React.FC = () => {
           user={currentUser}
           trips={userTrips}
           onClose={() => setIsProfileModalOpen(false)}
-          onUpdateUser={(updated) => {
-            updateProfile(updated);
-            toast.success('Your profile settings have been updated.', 'Profile Saved');
-          }}
+          onUpdateUser={updateProfile}
           onSignOut={() => {
             signOut();
             setIsProfileModalOpen(false);

@@ -208,7 +208,7 @@ export const SharedItineraryPage: React.FC = () => {
           user={currentUser}
           trips={userTrips}
           onClose={() => setIsProfileModalOpen(false)}
-          onUpdateUser={(updated) => updateProfile(updated)}
+          onUpdateUser={updateProfile}
           onSignOut={() => {
             signOut();
             setIsProfileModalOpen(false);

@@ -25,14 +25,12 @@ import {
 import { getSavedTrips } from '../services/storage';
 import { Navbar } from '../components/Navbar';
 import { UserProfileModal } from '../components/UserProfileModal';
-import { useToast } from '../components/Toast';
 
 export const SharedAtlasPage: React.FC = () => {
   const { username } = useParams<{ username: string }>();
   const { currentUser, updateProfile, signOut } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
-  const toast = useToast();
 
   const userSavedTrips = currentUser ? getSavedTrips(currentUser.id) : [];
 
@@ -1014,10 +1012,7 @@ export const SharedAtlasPage: React.FC = () => {
           user={currentUser}
           trips={userSavedTrips}
           onClose={() => setIsProfileModalOpen(false)}
-          onUpdateUser={(updated) => {
-            updateProfile(updated);
-            toast.success('Your profile settings have been updated.', 'Profile Saved');
-          }}
+          onUpdateUser={updateProfile}
           onSignOut={() => {
             signOut();
             setIsProfileModalOpen(false);

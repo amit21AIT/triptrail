@@ -31,7 +31,7 @@ class ApiClient {
   private async request<T>(
     endpoint: string,
     options: RequestInit = {}
-  ): Promise<{ success: boolean; data?: T; error?: string; limitReached?: boolean }> {
+  ): Promise<{ success: boolean; data?: T; error?: string; limitReached?: boolean; status?: number }> {
     const cleanEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
     const url = `${getNormalizedApiBaseUrl()}${cleanEndpoint}`;
     const token = this.getAuthToken();
@@ -60,13 +60,15 @@ class ApiClient {
         return {
           success: false,
           error: json.error || `HTTP ${response.status}: Request failed`,
-          limitReached: json.limitReached || response.status === 429
+          limitReached: json.limitReached || response.status === 429,
+          status: response.status
         };
       }
 
       return {
         success: true,
-        data: json as T
+        data: json as T,
+        status: response.status
       };
     } catch (err: any) {
       return {

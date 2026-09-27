@@ -108,7 +108,9 @@ export const AuthPage: React.FC = () => {
         handleSuccessRedirect(user.name);
       }
     } catch (err: any) {
-      setErrorMessage(err?.message || 'Google authentication verification failed.');
+      console.error('Google sign-in failed:', err);
+      setErrorMessage(null);
+      toast.error('We couldn’t sign you in with Google. Please try again.', 'Sign-in unsuccessful');
     } finally {
       setIsSubmitting(false);
     }
@@ -122,31 +124,33 @@ export const AuthPage: React.FC = () => {
       try {
         await handleGoogleAuthSuccess(tokenResponse.access_token);
       } catch (err: any) {
-        setErrorMessage(err?.message || 'Failed to retrieve profile from Google UserInfo API.');
+        console.error('Google sign-in callback failed:', err);
+        setErrorMessage(null);
+        toast.error('We couldn’t sign you in with Google. Please try again.', 'Sign-in unsuccessful');
         setIsSubmitting(false);
       }
     },
     onError: (errorResponse) => {
       console.error('Google OAuth Error:', errorResponse);
-      setErrorMessage(
-        'Google OAuth Error: Please check that VITE_GOOGLE_CLIENT_ID is set in .env and http://localhost:5173 is added to Authorized JavaScript origins in Google Cloud Console.'
-      );
+      setErrorMessage(null);
+      toast.error('Google sign-in was cancelled or could not be completed. Please try again.', 'Sign-in unsuccessful');
       setIsSubmitting(false);
     }
   });
 
   const handleGoogleSignIn = () => {
     if (!googleClientId) {
-      setErrorMessage(
-        'Google Client ID is missing. Please set VITE_GOOGLE_CLIENT_ID in your .env file.'
-      );
+      console.error('Google sign-in is unavailable because the OAuth client ID is missing.');
+      toast.error('Google sign-in is temporarily unavailable. Please try again later.', 'Sign-in unavailable');
       return;
     }
     setErrorMessage(null);
     try {
       triggerGoogleLogin();
     } catch (err: any) {
-      setErrorMessage(err?.message || 'Could not launch Google Sign In.');
+      console.error('Could not launch Google sign-in:', err);
+      setErrorMessage(null);
+      toast.error('Google sign-in could not be opened. Please try again.', 'Sign-in unsuccessful');
     }
   };
 
@@ -764,10 +768,10 @@ export const AuthPage: React.FC = () => {
         <NewUserProfileModal
           isOpen={!!pendingNewUser}
           user={pendingNewUser}
-          onComplete={(completedUser) => {
-            updateProfile(completedUser);
+          onComplete={async (completedUser) => {
+            const savedUser = await updateProfile(completedUser);
             setPendingNewUser(null);
-            handleSuccessRedirect(completedUser.name);
+            handleSuccessRedirect(savedUser.name);
           }}
         />
       )}

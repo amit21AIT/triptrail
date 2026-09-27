@@ -1,7 +1,6 @@
 import type { User, UserSession, AuthCredentials, SignUpData, UserProfileUpdates, UserStats } from '../types/auth';
 import type { Trip } from '../types/trip';
 import { DEMO_USER_TRIPS } from './destinationsData';
-import { detectCountryFromTimezone, getDefaultAvatarUrl } from './timezoneUtils';
 import { api } from './apiClient';
 
 export function generateAtlasShareHash(): string {
@@ -22,6 +21,7 @@ export function generateUsername(name: string, email?: string): string {
 
 const USERS_STORAGE_KEY = 'roamcanvas_users_db';
 const SESSION_STORAGE_KEY = 'roamcanvas_active_session';
+const CURRENT_USER_STORAGE_KEY = 'roamcanvas_current_user';
 const SESSION_DURATION_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
 
 // SECURITY: Session token is stored in sessionStorage (not localStorage).
@@ -63,6 +63,20 @@ function saveAllStoredAccounts(accounts: StoredUserAccount[]): void {
   localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(accounts));
 }
 
+function isStorageQuotaError(error: unknown): boolean {
+  return error instanceof DOMException && (
+    error.name === 'QuotaExceededError' ||
+    error.name === 'NS_ERROR_DOM_QUOTA_REACHED' ||
+    error.code === 22
+  );
+}
+
+function cacheCurrentUser(user: User): void {
+  // Keep the active identity in sessionStorage, whose quota is independent
+  // from the trip/photo-heavy localStorage database.
+  sessionStore.setItem(CURRENT_USER_STORAGE_KEY, JSON.stringify(user));
+}
+
 export function establishServerSession(serverUser: User, token: string): { user: User; session: UserSession } {
   const accounts = getAllStoredAccounts();
   const existing = accounts.find(account => account.user.email.toLowerCase() === serverUser.email.toLowerCase());
@@ -73,7 +87,14 @@ export function establishServerSession(serverUser: User, token: string): { user:
     : serverUser;
   if (existing) existing.user = user;
   else accounts.push({ user, passwordHash: '', salt: '' });
-  saveAllStoredAccounts(accounts);
+  try {
+    saveAllStoredAccounts(accounts);
+  } catch (error) {
+    if (!isStorageQuotaError(error)) throw error;
+    // Authentication must not fail because offline trip/photo storage is full.
+    // The verified server user remains available for this browser session.
+  }
+  cacheCurrentUser(user);
 
   const session: UserSession = {
     token,
@@ -81,7 +102,11 @@ export function establishServerSession(serverUser: User, token: string): { user:
     expiresAt: Date.now() + SESSION_DURATION_MS
   };
   sessionStore.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
-  localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
+  try {
+    localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
+  } catch (error) {
+    if (!isStorageQuotaError(error)) throw error;
+  }
   return { user, session };
 }
 
@@ -238,63 +263,6 @@ export async function authenticateUser(credentials: AuthCredentials): Promise<{ 
   return establishServerSession(result.data.user, result.data.token);
 }
 
-// Sign In or Sign Up with Google OAuth
-export async function authenticateWithGoogle(googleUserData?: {
-  email?: string;
-  name?: string;
-  avatarUrl?: string;
-  homeCountry?: string;
-}): Promise<{ user: User; session: UserSession }> {
-  const accounts = getAllStoredAccounts();
-  const defaultGoogleEmail = googleUserData?.email || 'traveler.google@gmail.com';
-  const defaultGoogleName = googleUserData?.name || 'Google Voyager';
-  const detectedCountry = googleUserData?.homeCountry || detectCountryFromTimezone();
-  const defaultGoogleAvatar = googleUserData?.avatarUrl || getDefaultAvatarUrl(defaultGoogleName);
-
-  const cleanEmail = defaultGoogleEmail.trim().toLowerCase();
-  let existingAccount = accounts.find(a => a.user.email.toLowerCase() === cleanEmail);
-
-  if (!existingAccount) {
-    // First-time Google user -> mark isProfileCompleted: false
-    const newUser: User = {
-      id: `usr_google_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`,
-      email: cleanEmail,
-      name: defaultGoogleName,
-      avatarUrl: defaultGoogleAvatar,
-      homeCountry: detectedCountry,
-      phone: '',
-      bio: '',
-      isProfileCompleted: false, // Prompts profile details for new user
-      preferredCurrency: detectedCountry === 'IN' ? 'INR (₹)' : detectedCountry === 'GB' ? 'GBP (£)' : detectedCountry === 'EU' ? 'EUR (€)' : 'USD ($)',
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString()
-    };
-
-    const salt = generateRandomSalt();
-    const passwordHash = await hashPasswordWithSalt('GoogleSSO_Secure_Auth_2026', salt);
-    existingAccount = { user: newUser, passwordHash, salt };
-    accounts.push(existingAccount);
-    saveAllStoredAccounts(accounts);
-  } else {
-    // Update avatar/name if changed in Google profile
-    if (googleUserData?.avatarUrl && googleUserData.avatarUrl !== existingAccount.user.avatarUrl) {
-      existingAccount.user.avatarUrl = googleUserData.avatarUrl;
-      saveAllStoredAccounts(accounts);
-    }
-  }
-
-  // Create active session
-  const session: UserSession = {
-    token: `tok_google_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
-    userId: existingAccount.user.id,
-    expiresAt: Date.now() + SESSION_DURATION_MS
-  };
-  sessionStore.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
-  localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
-
-  return { user: existingAccount.user, session };
-}
-
 // Get or Initialize Rich Showcase Demo Account
 export async function getOrCreateDemoAccount(): Promise<{ user: User; session: UserSession }> {
   const accounts = getAllStoredAccounts();
@@ -337,37 +305,36 @@ export async function getOrCreateDemoAccount(): Promise<{ user: User; session: U
     if (updated) saveAllStoredAccounts(accounts);
   }
 
-  api.demoLogin().catch(() => {
-    // Safe offline
-  });
+  const result = await api.demoLogin();
+  if (!result.success || !result.data?.user || !result.data?.token) {
+    throw new Error(result.error || 'The demo workspace could not be authenticated. Please try again.');
+  }
+
+  // Demo access uses the same server-issued JWT as every other account. This
+  // keeps protected APIs consistent and prevents a refresh from exposing a
+  // client-only, half-authenticated state.
+  const established = establishServerSession(result.data.user, result.data.token);
 
   // Seed demo trips ONLY on first-ever access (when no trip data exists at all).
   // Never overwrite existing trips — the user may have created new ones.
-  const userKey = `roamcanvas_user_trips_${account.user.id}`;
+  const userKey = `roamcanvas_user_trips_${established.user.id}`;
   const existingTrips = localStorage.getItem(userKey);
   if (!existingTrips) {
     const customizedDemoTrips = DEMO_USER_TRIPS.map(t => ({
       ...t,
-      userId: account!.user.id
+      userId: established.user.id
     }));
     localStorage.setItem(userKey, JSON.stringify(customizedDemoTrips));
   }
 
-  const session: UserSession = {
-    token: `tok_demo_${Date.now()}`,
-    userId: account.user.id,
-    expiresAt: Date.now() + SESSION_DURATION_MS
-  };
-  sessionStore.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
-  localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
-
-  return { user: account.user, session };
+  return established;
 }
 
 // Sign Out
 export function signOutUser(): void {
   void api.logout();
   sessionStore.removeItem(SESSION_STORAGE_KEY);
+  sessionStore.removeItem(CURRENT_USER_STORAGE_KEY);
   localStorage.removeItem(SESSION_STORAGE_KEY);
 }
 
@@ -406,6 +373,14 @@ export function saveOrUpdateUser(user: User): void {
 export function getCurrentUser(): User | null {
   const session = getActiveSession();
   if (!session) return null;
+
+  try {
+    const cachedUser = JSON.parse(sessionStore.getItem(CURRENT_USER_STORAGE_KEY) || 'null') as User | null;
+    if (cachedUser?.id === session.userId) return cachedUser;
+  } catch {
+    sessionStore.removeItem(CURRENT_USER_STORAGE_KEY);
+  }
+
   const accounts = getAllStoredAccounts();
   const account = accounts.find(a => a.user.id === session.userId);
   if (!account) return null;
@@ -428,27 +403,40 @@ export function getCurrentUser(): User | null {
 }
 
 // Update Profile
-export function updateUserProfile(userId: string, updates: UserProfileUpdates): User {
+export async function updateUserProfile(userId: string, updates: UserProfileUpdates): Promise<User> {
   const accounts = getAllStoredAccounts();
   const index = accounts.findIndex(a => a.user.id === userId);
-  if (index === -1) {
+  const currentUser = index >= 0 ? accounts[index].user : getCurrentUser();
+  if (!currentUser || currentUser.id !== userId) {
     throw new Error('User not found');
   }
 
+  const activeSession = getActiveSession();
+  if (!activeSession || activeSession.token.split('.').length !== 3) {
+    throw new Error('Your session is no longer valid. Please sign in again.');
+  }
+
+  const result = await api.updateProfile(updates);
+  if (!result.success || !result.data?.user) {
+    throw new Error(result.error || 'Could not save your profile. Please try again.');
+  }
+
   const updatedUser: User = {
-    ...accounts[index].user,
-    ...updates,
-    updatedAt: new Date().toISOString()
+    ...currentUser,
+    ...result.data.user,
+    // Preserve the local identity key so existing offline trips remain linked.
+    id: currentUser.id
   };
 
-  accounts[index].user = updatedUser;
-  saveAllStoredAccounts(accounts);
-  const activeSession = getActiveSession();
-  if (activeSession?.token.split('.').length === 3) {
-    void api.updateProfile(updates).then(result => {
-      if (!result.success) console.warn('Could not sync profile to the server:', result.error);
-    });
+  if (index >= 0) {
+    accounts[index].user = updatedUser;
+    try {
+      saveAllStoredAccounts(accounts);
+    } catch (error) {
+      if (!isStorageQuotaError(error)) throw error;
+    }
   }
+  cacheCurrentUser(updatedUser);
   return updatedUser;
 }
 

@@ -20,7 +20,7 @@ import { CustomDropdown } from '../common/CustomDropdown';
 interface NewUserProfileModalProps {
   isOpen: boolean;
   user: User;
-  onComplete: (updatedUser: User) => void;
+  onComplete: (updatedUser: User) => Promise<void> | void;
 }
 
 export const NewUserProfileModal: React.FC<NewUserProfileModalProps> = ({
@@ -68,16 +68,13 @@ export const NewUserProfileModal: React.FC<NewUserProfileModalProps> = ({
     setAvatarUrl(getDefaultAvatarUrl(name || 'Traveler'));
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const finalName = name.trim() || user.name || 'Traveler';
     const finalHomeCountry = homeCountry || 'US';
 
     setIsSubmitting(true);
     try {
-      // Synchronize My Atlas Home Country storage
-      setUserHomeCountry(finalHomeCountry, user.id);
-
       const updatedUserData: User = {
         ...user,
         name: finalName,
@@ -89,7 +86,9 @@ export const NewUserProfileModal: React.FC<NewUserProfileModalProps> = ({
         updatedAt: new Date().toISOString()
       };
 
-      onComplete(updatedUserData);
+      await onComplete(updatedUserData);
+      // Synchronize My Atlas only after the server has accepted the profile.
+      setUserHomeCountry(finalHomeCountry, user.id);
     } catch (err: any) {
       toast.error(err?.message || 'Failed to save profile');
       setIsSubmitting(false);

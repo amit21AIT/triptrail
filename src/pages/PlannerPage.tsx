@@ -6,7 +6,6 @@ import { useTheme } from '../context/ThemeContext';
 import { Navbar } from '../components/Navbar';
 import { PlannerWorkspace } from '../components/PlannerWorkspace';
 import { UserProfileModal } from '../components/UserProfileModal';
-import { useToast } from '../components/Toast';
 import { getTrackedCountries } from '../services/travelTrackerStorage';
 import type { Trip } from '../types/trip';
 
@@ -16,7 +15,6 @@ export const PlannerPage: React.FC = () => {
   const { currentUser, signOut, updateProfile } = useAuth();
   const { currentTrip, userTrips, loadTripById, saveTrip } = useTrip();
   const { theme, toggleTheme } = useTheme();
-  const toast = useToast();
 
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
 
@@ -89,10 +87,7 @@ export const PlannerPage: React.FC = () => {
           user={currentUser}
           trips={userTrips}
           onClose={() => setIsProfileModalOpen(false)}
-          onUpdateUser={(updated) => {
-            updateProfile(updated);
-            toast.success('Your profile settings have been updated.', 'Profile Saved');
-          }}
+          onUpdateUser={updateProfile}
           onSignOut={() => {
             signOut();
             setIsProfileModalOpen(false);

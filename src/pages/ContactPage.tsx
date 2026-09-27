@@ -355,10 +355,7 @@ export const ContactPage: React.FC = () => {
           user={currentUser}
           trips={userTrips}
           onClose={() => setIsProfileModalOpen(false)}
-          onUpdateUser={(updated) => {
-            updateProfile(updated);
-            toast.success('Your profile settings have been updated.', 'Profile Saved');
-          }}
+          onUpdateUser={updateProfile}
           onSignOut={() => {
             signOut();
             setIsProfileModalOpen(false);
