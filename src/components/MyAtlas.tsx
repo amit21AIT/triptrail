@@ -23,7 +23,8 @@ import {
   SOLID_VISITED_PALETTES,
   LIGHT_BUCKET_PALETTES,
   getHomeCountryConfig,
-  WORLD_COUNTRIES_REGISTRY,
+  ALL_WORLD_COUNTRIES,
+  resolveCountryMeta,
   getTrackedCountries,
   saveAllTrackedCountries,
   saveTrackedCountry,
@@ -32,8 +33,10 @@ import {
   saveTrackedState,
   deleteTrackedState,
   getUserHomeCountry,
-  calculateTrackerStats
+  calculateTrackerStats,
+  syncTrackedCountriesToBackend
 } from '../services/travelTrackerStorage';
+import { api } from '../services/apiClient';
 import { syncAtlasToPublicRegistry } from '../services/atlasShareService';
 import { ShareAtlasModal } from './ShareAtlasModal';
 import { useToast } from './Toast';
@@ -99,44 +102,46 @@ export const MyAtlas: React.FC<MyAtlasProps> = ({
     setTrackedStates(loadedStates);
 
     if (userId && userId !== 'guest') {
-      import('../services/apiClient').then(({ api }) => {
-        api.getTrackedCountries().then(res => {
-          if (res.success && res.data?.countries && res.data.countries.length > 0) {
-            const mapped: TrackedCountry[] = res.data.countries.map((c: any) => {
-              const reg = WORLD_COUNTRIES_REGISTRY.find(r => r.countryCode === c.countryCode);
-              const isBucket = c.status === 'bucketlist' || c.status === 'bucket_list';
-              return {
-                countryCode: c.countryCode,
-                countryName: c.countryName,
-                flag: c.flagEmoji || reg?.flag || '🏳️',
-                continent: reg?.continent || 'Europe',
-                status: isBucket ? 'bucket_list' : 'visited',
-                color: isBucket ? '#38bdf8' : '#ff6b4a',
-                coordinates: reg?.coordinates || [20, 0],
-                yearVisited: c.visitedYear || undefined,
-                notes: c.notes || undefined,
-                updatedAt: c.updatedAt || new Date().toISOString()
-              };
-            });
-            setTrackedCountries(prev => {
-              const merged = [...prev];
-              for (const item of mapped) {
-                const idx = merged.findIndex(m => m.countryCode === item.countryCode);
-                if (idx === -1) {
-                  merged.push(item);
+      api.getTrackedCountries().then(res => {
+        if (res.success && res.data?.countries && res.data.countries.length > 0) {
+          const mapped: TrackedCountry[] = res.data.countries.map((c: any) => {
+            const meta = resolveCountryMeta(c.countryName || c.countryCode, c.countryCode);
+            const isBucket = c.status === 'bucketlist' || c.status === 'bucket_list';
+            return {
+              countryCode: meta.countryCode,
+              countryName: c.countryName || meta.countryName,
+              flag: c.flagEmoji || meta.flag || '🏳️',
+              continent: c.continent || meta.continent,
+              status: isBucket ? 'bucket_list' : 'visited',
+              color: c.color || (isBucket ? '#38bdf8' : '#ff6b4a'),
+              coordinates: meta.coordinates,
+              yearVisited: c.visitedYear || undefined,
+              notes: c.notes || undefined,
+              updatedAt: c.updatedAt || new Date().toISOString()
+            };
+          });
+          setTrackedCountries(prev => {
+            const merged = [...prev];
+            for (const item of mapped) {
+              const idx = merged.findIndex(m => m.countryCode.toUpperCase() === item.countryCode.toUpperCase());
+              if (idx === -1) {
+                merged.push(item);
+              } else {
+                const localTime = merged[idx].updatedAt ? new Date(merged[idx].updatedAt!).getTime() : 0;
+                const cloudTime = item.updatedAt ? new Date(item.updatedAt).getTime() : 0;
+                if (cloudTime >= localTime) {
+                  merged[idx] = { ...merged[idx], ...item };
                 }
               }
-              saveAllTrackedCountries(merged, userId);
-              return merged;
-            });
-          } else if (loadedCountries.length > 0) {
-            // Push existing local countries to backend
-            import('../services/travelTrackerStorage').then(({ syncTrackedCountriesToBackend }) => {
-              syncTrackedCountriesToBackend(userId);
-            });
-          }
-        }).catch(() => {});
-      });
+            }
+            saveAllTrackedCountries(merged, userId);
+            return merged;
+          });
+        } else if (loadedCountries.length > 0) {
+          // Push existing local countries to backend
+          void syncTrackedCountriesToBackend(userId);
+        }
+      }).catch(() => {});
     }
   }, [userId, homeCountryCode]);
 
@@ -231,16 +236,35 @@ export const MyAtlas: React.FC<MyAtlasProps> = ({
   const getCountryMatch = (feature: any): TrackedCountry | undefined => {
     const props = feature.properties || {};
     const featureName = (props.name || props.ADMIN || props.NAME || props.NAME_EN || '').toLowerCase().trim();
-    const featureCode = (props.iso_a2 || props.ISO_A2 || props.id || '').toUpperCase().trim();
+    const rawCode = (props.iso_a2 || props.ISO_A2 || props.id || '').toUpperCase().trim();
+    const featureCode = rawCode && rawCode !== '-99' && /^[A-Z]{2,3}$/.test(rawCode) ? rawCode : '';
+
+    const GEO_NAME_TO_ISO: Record<string, string> = {
+      'united states of america': 'US',
+      'usa': 'US',
+      'united republic of tanzania': 'TZ',
+      'democratic republic of the congo': 'CD',
+      'republic of the congo': 'CG',
+      'czechia': 'CZ',
+      'russian federation': 'RU',
+      'ivory coast': 'CI',
+      "côte d'ivoire": 'CI',
+      'republic of serbia': 'RS',
+      'the bahamas': 'BS',
+      'eswatini': 'SZ',
+      'swaziland': 'SZ',
+      'timor-leste': 'TL',
+      'east timor': 'TL'
+    };
+    const fallbackIso = GEO_NAME_TO_ISO[featureName] || '';
 
     return trackedCountries.find(c => {
       const cName = c.countryName.toLowerCase().trim();
       const cCode = c.countryCode.toUpperCase().trim();
       return (
         (featureCode && cCode === featureCode) ||
-        cName === featureName ||
-        featureName.includes(cName) ||
-        cName.includes(featureName)
+        (fallbackIso && cCode === fallbackIso) ||
+        (Boolean(featureName) && cName === featureName)
       );
     });
   };
@@ -476,7 +500,9 @@ export const MyAtlas: React.FC<MyAtlasProps> = ({
               });
             },
             click: () => {
-              handleOpenCountryDrawer(countryName, tracked);
+              const rawIso = (props.iso_a2 || props.ISO_A2 || '').toUpperCase().trim();
+              const validIso = rawIso && rawIso !== '-99' && /^[A-Z]{2}$/.test(rawIso) ? rawIso : undefined;
+              handleOpenCountryDrawer(countryName, tracked, validIso);
             }
           });
         }
@@ -573,29 +599,27 @@ export const MyAtlas: React.FC<MyAtlasProps> = ({
   }, [activeSubNav, worldGeoJson, homeGeoJson, homeCountryCode, trackedCountries, trackedStates, theme]);
 
   // Open Drawer for Country
-  const handleOpenCountryDrawer = (countryName: string, existing?: TrackedCountry) => {
-    const meta = WORLD_COUNTRIES_REGISTRY.find(
-      c => c.countryName.toLowerCase() === countryName.toLowerCase() ||
-           countryName.toLowerCase().includes(c.countryName.toLowerCase()) ||
-           c.countryName.toLowerCase().includes(countryName.toLowerCase())
-    );
+  const handleOpenCountryDrawer = (countryName: string, existing?: TrackedCountry, featureIsoCode?: string) => {
+    const meta = resolveCountryMeta(countryName, featureIsoCode);
     const currentYear = new Date().getFullYear();
     const initialColor = existing ? existing.color : SOLID_VISITED_PALETTES[0].hex;
 
     if (existing) {
       setActiveCountry({
         ...existing,
+        flag: existing.flag || meta.flag,
+        continent: existing.continent || meta.continent,
         yearVisited: existing.status === 'bucket_list' ? Math.max(currentYear, existing.yearVisited || currentYear) : (existing.yearVisited || currentYear)
       });
     } else {
       setActiveCountry({
-        countryCode: meta ? meta.countryCode : countryName.slice(0, 2).toUpperCase(),
-        countryName: meta ? meta.countryName : countryName,
-        flag: meta ? meta.flag : '📍',
-        continent: meta?.continent,
+        countryCode: meta.countryCode,
+        countryName: meta.countryName,
+        flag: meta.flag || '📍',
+        continent: meta.continent,
         status: 'visited',
         color: initialColor,
-        coordinates: meta ? meta.coordinates : [0, 0],
+        coordinates: meta.coordinates,
         yearVisited: currentYear,
         rating: 5,
         notes: ''
@@ -769,14 +793,25 @@ export const MyAtlas: React.FC<MyAtlasProps> = ({
   // Filter Search results for Autocomplete Dropdown
   const searchResults = searchQuery.trim().length >= 2 ? (
     activeSubNav === 'world'
-      ? WORLD_COUNTRIES_REGISTRY.filter(c => c.countryName.toLowerCase().includes(searchQuery.toLowerCase())).slice(0, 6)
+      ? ALL_WORLD_COUNTRIES
+          .filter(c => {
+            const q = searchQuery.trim().toLowerCase();
+            return c.name.toLowerCase().includes(q) || c.code.toLowerCase() === q;
+          })
+          .slice(0, 8)
+          .map(c => ({
+            countryCode: c.code,
+            countryName: c.name,
+            flag: c.flag,
+            continent: c.continent
+          }))
       : (homeGeoJson?.features || [])
           .map((f: any) => ({
             name: getFeatureStateName(f),
             code: getFeatureStateCode(f)
           }))
-          .filter((item: any) => item.name && item.name !== 'State' && item.name.toLowerCase().includes(searchQuery.toLowerCase()))
-          .slice(0, 6)
+          .filter((item: any) => item.name && item.name !== 'State' && item.name.toLowerCase().includes(searchQuery.trim().toLowerCase()))
+          .slice(0, 8)
   ) : [];
 
   const homeConfig = getHomeCountryConfig(homeCountryCode);
@@ -968,8 +1003,11 @@ export const MyAtlas: React.FC<MyAtlasProps> = ({
                     onClick={() => {
                       setSearchQuery('');
                       if (activeSubNav === 'world') {
-                        const tracked = trackedCountries.find(c => c.countryName.toLowerCase() === name.toLowerCase());
-                        handleOpenCountryDrawer(name, tracked);
+                        const itemCode = typeof item === 'string' ? undefined : item.countryCode;
+                        const tracked = trackedCountries.find(
+                          c => (itemCode && c.countryCode.toUpperCase() === itemCode.toUpperCase()) || c.countryName.toLowerCase() === name.toLowerCase()
+                        );
+                        handleOpenCountryDrawer(name, tracked, itemCode);
                       } else {
                         const code = typeof item === 'string' ? '' : (item.code || '');
                         const tracked = trackedStates.find(s => s.stateName.toLowerCase() === name.toLowerCase() || (code && s.stateCode === code));
@@ -1099,7 +1137,7 @@ export const MyAtlas: React.FC<MyAtlasProps> = ({
                   <label className="form-label" style={{ fontSize: '0.76rem', marginBottom: '0.4rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                     Mark Status
                   </label>
-                  <div className="nav-segmented-controls" style={{ width: '100%', display: 'flex' }}>
+                  <div className="nav-segmented-controls" style={{ width: '100%', display: 'flex', background: 'var(--bg-surface)', padding: '4px' }}>
                     <button
                       type="button"
                       className={`nav-segment-btn ${(activeCountry?.status || activeState?.status) === 'visited' ? 'active' : ''}`}
@@ -1205,8 +1243,9 @@ export const MyAtlas: React.FC<MyAtlasProps> = ({
                               background: 'var(--bg-surface-hover)',
                               border: '1px solid var(--border-subtle)',
                               borderRadius: 'var(--radius-md)',
-                              width: '34px',
-                              height: '34px',
+                              width: '40px',
+                              height: '40px',
+                              flexShrink: 0,
                               display: 'flex',
                               alignItems: 'center',
                               justifyContent: 'center',
@@ -1252,7 +1291,7 @@ export const MyAtlas: React.FC<MyAtlasProps> = ({
                               if (activeCountry) setActiveCountry({ ...activeCountry, yearVisited: num });
                               if (activeState) setActiveState({ ...activeState, yearVisited: num });
                             }}
-                            style={{ padding: '0.45rem 0.75rem', fontSize: '0.9rem', textAlign: 'center', fontWeight: 600 }}
+                            style={{ height: '40px', minHeight: '40px', padding: '0 0.75rem', fontSize: '0.95rem', textAlign: 'center', fontWeight: 700 }}
                           />
                           <button
                             type="button"
@@ -1262,8 +1301,9 @@ export const MyAtlas: React.FC<MyAtlasProps> = ({
                               background: 'var(--bg-surface-hover)',
                               border: '1px solid var(--border-subtle)',
                               borderRadius: 'var(--radius-md)',
-                              width: '34px',
-                              height: '34px',
+                              width: '40px',
+                              height: '40px',
+                              flexShrink: 0,
                               display: 'flex',
                               alignItems: 'center',
                               justifyContent: 'center',

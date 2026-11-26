@@ -82,9 +82,9 @@ export async function reserveAIGeneration(req: Request, res: Response) {
     for (const scopeKey of scopes) {
       const updated = await tx.$queryRaw<{ count: number }[]>`
         INSERT INTO "AIDailyUsage" ("id", "scopeKey", "day", "count", "createdAt", "updatedAt")
-        VALUES (${randomUUID()}, ${scopeKey}, ${day}, 1, NOW(), NOW())
+        VALUES (${randomUUID()}, ${scopeKey}, ${day}, 1, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
         ON CONFLICT ("scopeKey", "day") DO UPDATE
-        SET "count" = "AIDailyUsage"."count" + 1, "updatedAt" = NOW()
+        SET "count" = "AIDailyUsage"."count" + 1, "updatedAt" = CURRENT_TIMESTAMP
         WHERE "AIDailyUsage"."count" < ${DAILY_LIMIT}
         RETURNING "count"
       `;
@@ -92,4 +92,17 @@ export async function reserveAIGeneration(req: Request, res: Response) {
     }
   });
   return { remaining: (await getAIQuota(req, res)).remaining, resetAt };
+}
+
+export async function releaseAIGeneration(req: Request, res: Response): Promise<void> {
+  const scopes = scopesFor(req, res);
+  const { day } = todayUTC();
+  await prisma.$transaction(
+    scopes.map(scopeKey =>
+      prisma.aIDailyUsage.updateMany({
+        where: { scopeKey, day, count: { gt: 0 } },
+        data: { count: { decrement: 1 } }
+      })
+    )
+  ).catch(() => {});
 }

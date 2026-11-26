@@ -180,11 +180,10 @@ export const ShareModal: React.FC<ShareModalProps> = ({
   return (
     <div className="modal-backdrop" onClick={onClose}>
       <div
-        className="modal-content"
+        className="modal-content modal-sheet"
         style={{
           maxWidth: '520px',
-          width: '92%',
-          overflow: 'hidden'
+          width: '92%'
         }}
         onClick={(e) => e.stopPropagation()}
       >
@@ -209,7 +208,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
         </div>
 
         {/* Modal Body */}
-        <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+        <div className="modal-body modal-scroll-body" style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
           {/* Privacy & Access Controls (Focused on this specific feature) */}
           <div className="clean-privacy-section">
             <label className="form-label" style={{ fontWeight: 800, color: 'var(--text-primary)', marginBottom: '0.5rem' }}>
@@ -352,7 +351,10 @@ export const ShareModal: React.FC<ShareModalProps> = ({
                 <button
                   type="button"
                   className="clean-social-icon-btn preview"
-                  onClick={() => window.open(currentShareUrl, '_blank')}
+                  onClick={() => {
+                    void ensurePublicForSharing();
+                    window.open(currentShareUrl, '_blank');
+                  }}
                   title="Open Public Preview in New Tab"
                 >
                   <ExternalLink size={13} />

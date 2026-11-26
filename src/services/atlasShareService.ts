@@ -2,12 +2,14 @@ import type { TrackedCountry, TrackedState, TravelTrackerStats } from '../types/
 import type { User } from '../types/auth';
 import { getCurrentUser } from './auth';
 import { api } from './apiClient';
+import { getDefaultAvatarUrl } from './timezoneUtils';
 import {
   getTrackedCountries,
   getTrackedStates,
   getUserHomeCountry,
   calculateTrackerStats,
-  syncTrackedCountriesToBackend
+  syncTrackedCountriesToBackend,
+  resolveCountryMeta
 } from './travelTrackerStorage';
 
 export interface SharedAtlasProfile {
@@ -329,17 +331,17 @@ export function syncAtlasToPublicRegistry(userId: string, currentUser?: User | n
   const isPublic = isAtlasPublic(userId);
   const username = activeUser?.username || generateUsername(activeUser);
   const atlasShareHash = activeUser?.atlasShareHash || (userId === 'usr_demo_elena_rostova' ? 'at_elena_voyage' : `at_${userId.replace(/[^a-z0-9]/gi, '').slice(-8)}`);
-  const name = activeUser?.name || 'Elena';
+  const name = activeUser?.name || 'Traveler';
 
   const profile: SharedAtlasProfile = {
     userId,
     username,
     atlasShareHash,
     name,
-    avatarUrl: activeUser?.avatarUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80',
-    bio: activeUser?.bio || 'Passionate traveler exploring the globe and capturing lifelong memories.',
+    avatarUrl: activeUser?.avatarUrl || getDefaultAvatarUrl(name),
+    bio: activeUser?.bio || undefined,
     homeCountry,
-    homeCity: activeUser?.homeCity || 'Mumbai',
+    homeCity: activeUser?.homeCity || undefined,
     isAtlasPublic: isPublic,
     trackedCountries,
     trackedStates,
@@ -456,10 +458,18 @@ export async function fetchPublicAtlasProfile(usernameOrHashOrId: string, curren
     const res = await api.getPublicAtlasProfile(cleanId);
     if (res.success && res.data?.profile) {
       const p = res.data.profile;
-      // Also calculate stats if not present
-      if (!p.stats) {
-        p.stats = calculateTrackerStats(p.trackedCountries || []);
+      if (Array.isArray(p.trackedCountries)) {
+        p.trackedCountries = p.trackedCountries.map((c: any) => {
+          const meta = resolveCountryMeta(c.countryName || c.countryCode, c.countryCode);
+          return {
+            ...c,
+            flag: c.flag && c.flag !== '🏳️' ? c.flag : meta.flag,
+            continent: c.continent && c.continent !== 'Global' ? c.continent : meta.continent,
+            coordinates: c.coordinates || meta.coordinates
+          };
+        });
       }
+      p.stats = calculateTrackerStats(p.trackedCountries || []);
       return p;
     }
   } catch (err) {

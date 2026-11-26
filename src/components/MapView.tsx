@@ -11,6 +11,15 @@ interface MapViewProps {
   zoomLevel?: number;
 }
 
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 export const MapView: React.FC<MapViewProps> = ({
   centerCoordinates,
   activities,
@@ -146,14 +155,17 @@ export const MapView: React.FC<MapViewProps> = ({
 
       const marker = L.marker(act.coordinates, { icon: customIcon });
 
+      const safePhotoUrl = act.photoUrl && /^(https?:|data:image\/)/i.test(act.photoUrl)
+        ? escapeHtml(act.photoUrl)
+        : '';
       const popupContent = `
         <div style="font-family: 'Plus Jakarta Sans', sans-serif; min-width: 180px; padding: 4px;">
-          ${act.photoUrl ? `<img src="${act.photoUrl}" style="width:100%; height:80px; object-fit:cover; border-radius:6px; margin-bottom:6px;" />` : ''}
-          <div style="font-weight:700; font-size:13px; color:#0f172a; margin-bottom:2px;">#${orderNum} ${act.name}</div>
-          <div style="font-size:11px; color:#64748b; margin-bottom:4px;">${act.locationName}</div>
+          ${safePhotoUrl ? `<img src="${safePhotoUrl}" style="width:100%; height:80px; object-fit:cover; border-radius:6px; margin-bottom:6px;" />` : ''}
+          <div style="font-weight:700; font-size:13px; color:#0f172a; margin-bottom:2px;">#${orderNum} ${escapeHtml(act.name || '')}</div>
+          <div style="font-size:11px; color:#64748b; margin-bottom:4px;">${escapeHtml(act.locationName || '')}</div>
           <div style="display:flex; justify-content:space-between; font-size:11px; font-weight:600; color:#ff6b4a;">
-            <span>⏱️ ${act.durationMinutes} mins</span>
-            <span style="text-transform:capitalize;">${act.timeOfDay}</span>
+            <span>⏱️ ${Number(act.durationMinutes) || 0} mins</span>
+            <span style="text-transform:capitalize;">${escapeHtml(act.timeOfDay || '')}</span>
           </div>
         </div>
       `;

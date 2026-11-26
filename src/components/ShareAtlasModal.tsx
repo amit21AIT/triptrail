@@ -84,11 +84,10 @@ export const ShareAtlasModal: React.FC<ShareAtlasModalProps> = ({
   return (
     <div className="modal-backdrop" onClick={onClose}>
       <div
-        className="modal-content"
+        className="modal-content modal-sheet"
         style={{
           maxWidth: '500px',
-          width: '92%',
-          overflow: 'hidden'
+          width: '92%'
         }}
         onClick={(e) => e.stopPropagation()}
       >
@@ -129,7 +128,7 @@ export const ShareAtlasModal: React.FC<ShareAtlasModalProps> = ({
         </div>
 
         {/* Modal Body */}
-        <div className="modal-body" style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+        <div className="modal-body modal-scroll-body" style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
           {/* Sharable Link Box */}
           <div className="clean-link-section">
             <div className="clean-link-header-row">

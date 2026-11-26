@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   X,
@@ -59,6 +59,15 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const toast = useToast();
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -148,14 +157,9 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
   return (
     <div className="modal-backdrop" onClick={onClose}>
       <div
-        className="modal-content profile-modal-content"
+        className="modal-content modal-sheet profile-modal-content"
         style={{
           maxWidth: '620px',
-          padding: 0,
-          maxHeight: '92vh',
-          overflowY: 'auto',
-          overflowX: 'hidden',
-          WebkitOverflowScrolling: 'touch',
           borderRadius: 'var(--radius-2xl, 24px)',
           border: '1px solid var(--border-subtle)',
           boxShadow: '0 25px 60px -12px rgba(0, 0, 0, 0.6), 0 0 40px rgba(255, 107, 74, 0.08)',
@@ -164,12 +168,12 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
         onClick={(e) => e.stopPropagation()}
       >
         {/* =========================================================================
-            HEADER: Sunset Gradient Glow & Identity Card
+            HEADER: Sunset Gradient Glow & Identity Card (Pinned)
            ========================================================================= */}
         <div
-          className="profile-modal-header"
+          className="modal-sheet-header profile-modal-header"
           style={{
-            padding: '1.75rem 2rem 1.5rem',
+            padding: '1.5rem 1.75rem 1.25rem',
             background: 'linear-gradient(135deg, rgba(255, 107, 74, 0.16) 0%, rgba(244, 63, 94, 0.08) 50%, rgba(56, 189, 248, 0.06) 100%)',
             borderBottom: '1px solid var(--border-subtle)',
             position: 'relative'
@@ -180,24 +184,25 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
             className="modal-close-btn"
             style={{
               position: 'absolute',
-              top: '1.25rem',
-              right: '1.25rem',
+              top: '1rem',
+              right: '1rem',
               background: 'rgba(255, 255, 255, 0.08)',
               border: '1px solid var(--border-subtle)'
             }}
             onClick={onClose}
+            aria-label="Close profile modal"
           >
             <X size={16} />
           </button>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
             {/* Avatar with Sunset Ring */}
             <div style={{ position: 'relative', flexShrink: 0 }}>
               <div
                 className="profile-modal-avatar"
                 style={{
-                  width: '76px',
-                  height: '76px',
+                  width: '72px',
+                  height: '72px',
                   borderRadius: '50%',
                   background: 'var(--bg-surface)',
                   border: '2.5px solid var(--accent-sunset)',
@@ -222,25 +227,28 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
             </div>
 
             {/* Name, Email & Micro Photo Controls */}
-            <div style={{ flex: 1 }}>
+            <div style={{ flex: 1, minWidth: 0, paddingRight: '2.25rem' }}>
               <h2
                 style={{
-                  fontSize: '1.45rem',
+                  fontSize: '1.35rem',
                   fontWeight: 800,
-                  margin: '0 0 0.2rem',
+                  margin: '0 0 0.15rem',
                   color: 'var(--text-primary)',
                   letterSpacing: '-0.02em',
-                  fontFamily: 'var(--font-heading)'
+                  fontFamily: 'var(--font-heading)',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  whiteSpace: 'nowrap'
                 }}
               >
                 {user.name}
               </h2>
-              <p style={{ fontSize: '0.84rem', color: 'var(--text-secondary)', margin: 0 }}>
+              <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', margin: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 {user.email}
               </p>
 
               {/* Photo Action Pills */}
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', marginTop: '0.65rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.45rem', marginTop: '0.6rem' }}>
                 <input
                   type="file"
                   ref={fileInputRef}
@@ -319,91 +327,91 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
         </div>
 
         {/* =========================================================================
-            TRAVEL STATS SHELF: Clean 4-Column Stat Tiles
+            FORM SHELL: Inner Scroll Body (Stats + Fields + Community) + Pinned Footer
            ========================================================================= */}
-        <div
-          className="profile-modal-stats"
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(4, 1fr)',
-            padding: '1rem 1.5rem',
-            background: 'var(--bg-surface-elevated)',
-            borderBottom: '1px solid var(--border-subtle)',
-            gap: '0.75rem'
-          }}
-        >
-          <div style={{ textAlign: 'center' }}>
-            <div style={{ fontSize: '1.35rem', fontWeight: 900, color: 'var(--accent-sunset-light)', fontFamily: 'var(--font-heading)', lineHeight: 1.2 }}>
-              {userStats.totalTrips}
-            </div>
-            <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700, letterSpacing: '0.05em', marginTop: '2px' }}>
-              Trips
-            </div>
-          </div>
+        <form onSubmit={handleSave} noValidate className="modal-sheet-form">
+          <div className="modal-scroll-body">
+            {/* TRAVEL STATS SHELF: Clean 4-Column Stat Tiles */}
+            <div
+              className="profile-modal-stats"
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(4, 1fr)',
+                padding: '0.9rem 1.5rem',
+                background: 'var(--bg-surface-elevated)',
+                borderBottom: '1px solid var(--border-subtle)',
+                gap: '0.75rem'
+              }}
+            >
+              <div style={{ textAlign: 'center' }}>
+                <div style={{ fontSize: '1.35rem', fontWeight: 900, color: 'var(--accent-sunset-light)', fontFamily: 'var(--font-heading)', lineHeight: 1.2 }}>
+                  {userStats.totalTrips}
+                </div>
+                <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700, letterSpacing: '0.05em', marginTop: '2px' }}>
+                  Trips
+                </div>
+              </div>
 
-          <div style={{ textAlign: 'center' }}>
-            <div style={{ fontSize: '1.35rem', fontWeight: 900, color: 'var(--accent-emerald)', fontFamily: 'var(--font-heading)', lineHeight: 1.2 }}>
-              {userStats.completedTrips}
-            </div>
-            <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700, letterSpacing: '0.05em', marginTop: '2px' }}>
-              Completed
-            </div>
-          </div>
+              <div style={{ textAlign: 'center' }}>
+                <div style={{ fontSize: '1.35rem', fontWeight: 900, color: 'var(--accent-emerald)', fontFamily: 'var(--font-heading)', lineHeight: 1.2 }}>
+                  {userStats.completedTrips}
+                </div>
+                <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700, letterSpacing: '0.05em', marginTop: '2px' }}>
+                  Completed
+                </div>
+              </div>
 
-          <div style={{ textAlign: 'center' }}>
-            <div style={{ fontSize: '1.35rem', fontWeight: 900, color: 'var(--accent-azure)', fontFamily: 'var(--font-heading)', lineHeight: 1.2 }}>
-              {userStats.totalPlacesVisited}
-            </div>
-            <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700, letterSpacing: '0.05em', marginTop: '2px' }}>
-              Stops
-            </div>
-          </div>
+              <div style={{ textAlign: 'center' }}>
+                <div style={{ fontSize: '1.35rem', fontWeight: 900, color: 'var(--accent-azure)', fontFamily: 'var(--font-heading)', lineHeight: 1.2 }}>
+                  {userStats.totalPlacesVisited}
+                </div>
+                <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700, letterSpacing: '0.05em', marginTop: '2px' }}>
+                  Stops
+                </div>
+              </div>
 
-          <div style={{ textAlign: 'center' }}>
-            <div style={{ fontSize: '1.35rem', fontWeight: 900, color: 'var(--accent-sunset)', fontFamily: 'var(--font-heading)', lineHeight: 1.2 }}>
-              {userStats.totalPhotosCaptured}
-            </div>
-            <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700, letterSpacing: '0.05em', marginTop: '2px' }}>
-              Photos
-            </div>
-          </div>
-        </div>
-
-        {/* =========================================================================
-            FORM BODY: Personal Details & Travel Preferences
-           ========================================================================= */}
-        <form onSubmit={handleSave} noValidate className="modal-body">
-          <div className="modal-form-grid-2" style={{ gap: '1rem', marginBottom: '1rem' }}>
-            <div className="form-group" style={{ marginBottom: 0 }}>
-              <label className="form-label" style={{ fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.35rem' }}>
-                Full Name
-              </label>
-              <input
-                type="text"
-                className="input-field"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                style={{ height: '42px', padding: '0 0.9rem', fontSize: '0.88rem', boxSizing: 'border-box' }}
-              />
-            </div>
-
-            <div className="form-group" style={{ marginBottom: 0 }}>
-              <label className="form-label" style={{ fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.35rem' }}>
-                Phone Number (Optional)
-              </label>
-              <div className="input-wrapper" style={{ height: '42px' }}>
-                <Phone className="input-icon" size={15} />
-                <input
-                  type="tel"
-                  className="input-field"
-                  placeholder="+1 (555) 019-2834"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  style={{ height: '42px', padding: '0 0.9rem 0 2.3rem', fontSize: '0.88rem', boxSizing: 'border-box' }}
-                />
+              <div style={{ textAlign: 'center' }}>
+                <div style={{ fontSize: '1.35rem', fontWeight: 900, color: 'var(--accent-sunset)', fontFamily: 'var(--font-heading)', lineHeight: 1.2 }}>
+                  {userStats.totalPhotosCaptured}
+                </div>
+                <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700, letterSpacing: '0.05em', marginTop: '2px' }}>
+                  Photos
+                </div>
               </div>
             </div>
-          </div>
+
+            <div className="profile-modal-body-pad">
+              <div className="modal-form-grid-2" style={{ gap: '1rem', marginBottom: '1rem' }}>
+                <div className="form-group" style={{ marginBottom: 0 }}>
+                  <label className="form-label" style={{ fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.35rem' }}>
+                    Full Name
+                  </label>
+                  <input
+                    type="text"
+                    className="input-field"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    style={{ height: '44px', minHeight: '44px', padding: '0 0.9rem', boxSizing: 'border-box' }}
+                  />
+                </div>
+
+                <div className="form-group" style={{ marginBottom: 0 }}>
+                  <label className="form-label" style={{ fontSize: '0.8rem', fontWeight: 700, marginBottom: '0.35rem' }}>
+                    Phone Number (Optional)
+                  </label>
+                  <div className="input-wrapper" style={{ height: '44px' }}>
+                    <Phone className="input-icon" size={15} />
+                    <input
+                      type="tel"
+                      className="input-field"
+                      placeholder="+1 (555) 019-2834"
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                      style={{ height: '44px', minHeight: '44px', padding: '0 0.9rem 0 2.75rem', boxSizing: 'border-box' }}
+                    />
+                  </div>
+                </div>
+              </div>
 
           <div className="modal-form-grid-2" style={{ gap: '1rem', marginBottom: '1rem' }}>
             <div className="form-group" style={{ marginBottom: 0 }}>
@@ -464,7 +472,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
           {/* =========================================================================
               CLEAN COMMUNITY & QUICK DISCOVERY STRIP (Sleek & Eye-Pleasing)
              ========================================================================= */}
-          <div className="profile-community-strip">
+          <div className="profile-community-strip" style={{ marginBottom: 0 }}>
             {/* Left: Creator Project Tag */}
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', minWidth: 0 }}>
               <div
@@ -572,11 +580,13 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
               </a>
             </div>
           </div>
+          </div>
+          </div>
 
           {/* =========================================================================
-              FOOTER ACTIONS: Export Data, Sign Out, Save Changes
+              FOOTER ACTIONS: Export Data, Sign Out, Save Changes (Pinned)
              ========================================================================= */}
-          <div className="profile-modal-footer">
+          <div className="modal-sheet-footer profile-modal-footer">
             {/* Left Secondary Utilities */}
             <div className="profile-modal-footer-secondary">
               <button

@@ -60,13 +60,14 @@ export function CustomDropdown<T extends string | number>({
     );
   }, [options, isSearchable, searchQuery]);
 
-  // Focus search input when dropdown opens
+  // Focus search input and ensure dropdown is comfortably scrolled into view when opened
   useEffect(() => {
     if (isOpen) {
       setSearchQuery('');
+      dropdownRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       if (isSearchable) {
         const timer = setTimeout(() => {
-          searchInputRef.current?.focus();
+          searchInputRef.current?.focus({ preventScroll: true });
         }, 60);
         return () => clearTimeout(timer);
       }

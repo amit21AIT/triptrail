@@ -1,7 +1,9 @@
 /**
  * Production API Client for TripTrail
- * Handles token authorization, request intercepting, and error normalization.
+ * Handles token authorization, request intercepting, timeouts, and error normalization.
  */
+
+import { getDeviceFingerprint } from './deviceFingerprint';
 
 function getNormalizedApiBaseUrl(): string {
   const isLocal = typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
@@ -14,14 +16,17 @@ function getNormalizedApiBaseUrl(): string {
   return raw;
 }
 
-import { getDeviceFingerprint } from './deviceFingerprint';
-
 class ApiClient {
   private getAuthToken(): string | null {
     try {
-      const session = localStorage.getItem('roamcanvas_active_session');
-      if (!session) return null;
-      const parsed = JSON.parse(session);
+      const raw =
+        sessionStorage.getItem('roamcanvas_active_session') ||
+        localStorage.getItem('roamcanvas_active_session');
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (parsed.expiresAt && typeof parsed.expiresAt === 'number' && parsed.expiresAt < Date.now()) {
+        return null;
+      }
       return parsed.token || null;
     } catch {
       return null;
@@ -30,7 +35,8 @@ class ApiClient {
 
   private async request<T>(
     endpoint: string,
-    options: RequestInit = {}
+    options: RequestInit = {},
+    timeoutMs = 25000
   ): Promise<{ success: boolean; data?: T; error?: string; limitReached?: boolean; status?: number }> {
     const cleanEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
     const url = `${getNormalizedApiBaseUrl()}${cleanEndpoint}`;
@@ -40,27 +46,39 @@ class ApiClient {
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
       'x-device-fingerprint': deviceFingerprint,
-      ...(options.headers as Record<string, string> || {})
+      ...((options.headers as Record<string, string>) || {})
     };
 
     if (token) {
       headers['Authorization'] = `Bearer ${token}`;
     }
 
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    if (options.signal) {
+      options.signal.addEventListener('abort', () => controller.abort());
+    }
+
     try {
       const response = await fetch(url, {
         ...options,
+        signal: controller.signal,
         credentials: 'include',
         headers
       });
+      clearTimeout(timer);
 
       const json = await response.json().catch(() => ({}));
 
       if (!response.ok) {
+        const isGatewayWakeup = response.status === 502 || response.status === 503 || response.status === 504;
+        const fallbackMsg = isGatewayWakeup
+          ? 'The server is waking up or temporarily busy. Please try again in a few seconds.'
+          : `Request failed (HTTP ${response.status})`;
         return {
           success: false,
-          error: json.error || `HTTP ${response.status}: Request failed`,
-          limitReached: json.limitReached || response.status === 429,
+          error: json.error || fallbackMsg,
+          limitReached: Boolean(json.limitReached || response.status === 429),
           status: response.status
         };
       }
@@ -71,9 +89,16 @@ class ApiClient {
         status: response.status
       };
     } catch (err: any) {
+      clearTimeout(timer);
+      if (err?.name === 'AbortError') {
+        return {
+          success: false,
+          error: 'The server took too long to respond (it may be waking up). Please try again.'
+        };
+      }
       return {
         success: false,
-        error: err?.message || 'Network error: Failed to connect to server'
+        error: 'Unable to reach the TripTrail server. Please check your internet connection and try again.'
       };
     }
   }
@@ -81,7 +106,7 @@ class ApiClient {
   // Health check
   async checkHealth(): Promise<boolean> {
     try {
-      const res = await fetch(`${getNormalizedApiBaseUrl()}/health`, { signal: AbortSignal.timeout(3000) });
+      const res = await fetch(`${getNormalizedApiBaseUrl()}/health`, { signal: AbortSignal.timeout(4000) });
       return res.ok;
     } catch {
       return false;
@@ -151,32 +176,32 @@ class ApiClient {
   }
 
   async getTrip(id: string) {
-    return this.request<{ trip: any }>(`/trips/${id}`);
+    return this.request<{ trip: any }>(`/trips/${encodeURIComponent(id)}`);
   }
 
   async saveTrip(trip: any) {
     return this.request<{ trip: any }>('/trips', {
       method: 'POST',
       body: JSON.stringify(trip)
-    });
+    }, 35000);
   }
 
   async deleteTrip(id: string) {
-    return this.request<{ message: string }>(`/trips/${id}`, {
+    return this.request<{ message: string }>(`/trips/${encodeURIComponent(id)}`, {
       method: 'DELETE'
     });
   }
 
   async getPublicTrip(shareSlug: string) {
-    return this.request<{ trip: any }>(`/trips/public/${shareSlug}`);
+    return this.request<{ trip: any }>(`/trips/public/${encodeURIComponent(shareSlug)}`);
   }
 
   // AI Generation
   async generateAIBlueprints(params: any) {
-    return this.request<{ blueprints: any[]; meta?: any }>('/ai/generate', {
+    return this.request<{ blueprints: any[]; calibrationNote?: string; meta?: any }>('/ai/generate', {
       method: 'POST',
       body: JSON.stringify(params)
-    });
+    }, 60000);
   }
 
   async getAIQuota() {
@@ -205,7 +230,7 @@ class ApiClient {
 
   // Public Atlas
   async getPublicAtlasProfile(identifier: string) {
-    return this.request<{ profile: any }>(`/tracker/public/${identifier}`);
+    return this.request<{ profile: any }>(`/tracker/public/${encodeURIComponent(identifier)}`);
   }
 }
 

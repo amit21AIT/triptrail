@@ -202,8 +202,14 @@ export const SUPPORTED_CURRENCIES: Record<string, CurrencyInfo> = {
   THB: { code: 'THB', symbol: '฿', name: 'Thai Baht (THB)' }
 };
 
+export function normalizeCurrencyCode(code: string = 'INR'): string {
+  if (!code) return 'INR';
+  const clean = code.trim().slice(0, 3).toUpperCase();
+  return SUPPORTED_CURRENCIES[clean] ? clean : (/^[A-Z]{3}$/.test(clean) ? clean : 'INR');
+}
+
 export function getCurrencySymbol(code: string = 'INR'): string {
-  const cleanCode = code ? code.slice(0, 3).toUpperCase() : 'INR';
+  const cleanCode = normalizeCurrencyCode(code);
   return SUPPORTED_CURRENCIES[cleanCode]?.symbol || (cleanCode === 'USD' ? '$' : cleanCode === 'EUR' ? '€' : '₹');
 }
 
@@ -214,7 +220,7 @@ export function formatCurrency(amount: number, currencyCode: string = 'INR'): st
   if (isNaN(amount) || amount <= 0) {
     return `${getCurrencySymbol(currencyCode)}0`;
   }
-  const cleanCode = currencyCode ? currencyCode.slice(0, 3).toUpperCase() : 'INR';
+  const cleanCode = normalizeCurrencyCode(currencyCode);
   const sym = getCurrencySymbol(cleanCode);
   const locale = cleanCode === 'INR' ? 'en-IN' : 'en-US';
   return `${sym}${Math.round(amount).toLocaleString(locale)}`;
@@ -465,6 +471,16 @@ export function parseYMD(dateStr?: string): { year: number; month: number; day: 
   const parts = raw.split('-').map(Number);
   if (parts.length < 3 || isNaN(parts[0]) || isNaN(parts[1]) || isNaN(parts[2])) return null;
   return { year: parts[0], month: parts[1] - 1, day: parts[2] };
+}
+
+export function getDayDateString(startDate?: string, dayOffsetZeroIndexed: number = 0): string | undefined {
+  const parsed = parseYMD(startDate);
+  if (!parsed) return undefined;
+  const d = new Date(parsed.year, parsed.month, parsed.day + dayOffsetZeroIndexed);
+  const yyyy = d.getFullYear();
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  return `${yyyy}-${mm}-${dd}`;
 }
 
 /**

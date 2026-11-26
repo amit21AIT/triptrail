@@ -1,3 +1,5 @@
+import nodemailer from 'nodemailer';
+
 interface SendOtpEmailOptions {
   toEmail: string;
   otpCode: string;
@@ -5,8 +7,11 @@ interface SendOtpEmailOptions {
 }
 
 /**
- * Dispatches verification OTP code to the recipient via Plunk API (HTTPS).
- * Plunk Endpoint: https://next-api.useplunk.com/v1/send
+ * Dispatches verification OTP code to the recipient via configured email provider:
+ * 1. Plunk REST API (PLUNK_API_KEY)
+ * 2. Resend REST API (RESEND_API_KEY)
+ * 3. Brevo REST API (BREVO_API_KEY)
+ * 4. SMTP via Nodemailer (SMTP_HOST + SMTP_USER + SMTP_PASS)
  */
 export async function sendOtpVerificationEmail({
   toEmail,
@@ -15,8 +20,14 @@ export async function sendOtpVerificationEmail({
 }: SendOtpEmailOptions): Promise<{ sent: boolean }> {
   const nameDisplay = recipientName ? recipientName.trim() : 'Explorer';
   const plunkApiKey = (process.env.PLUNK_API_KEY || '').trim();
-  const rawFrom = (process.env.EMAIL_FROM || process.env.PLUNK_FROM_EMAIL || process.env.SMTP_USER || '').trim();
-  // Extract clean email address if formatted as 'Name <email@domain.com>'
+  const resendApiKey = (process.env.RESEND_API_KEY || '').trim();
+  const brevoApiKey = (process.env.BREVO_API_KEY || '').trim();
+  const smtpHost = (process.env.SMTP_HOST || '').trim();
+  const smtpUser = (process.env.SMTP_USER || '').trim();
+  const smtpPass = (process.env.SMTP_PASS || '').trim();
+  const smtpPort = parseInt(process.env.SMTP_PORT || '465', 10);
+
+  const rawFrom = (process.env.EMAIL_FROM || process.env.PLUNK_FROM_EMAIL || smtpUser || '').trim();
   const fromEmail = rawFrom.includes('<') ? rawFrom.replace(/.*<(.+)>.*/, '$1').trim() : (rawFrom || 'noreply@triptrail.app');
   const fromName = 'TripTrail Verification';
   const subject = `Your TripTrail Verification Code: ${otpCode}`;
@@ -72,47 +83,124 @@ export async function sendOtpVerificationEmail({
 </html>
   `;
 
-  if (!plunkApiKey) {
-    console.warn(`\n[EMAIL NOTICE] No PLUNK_API_KEY configured.\n[OTP CODE] For ${toEmail}: ${otpCode}\n`);
-    if (process.env.NODE_ENV !== 'production') {
-      return { sent: true };
+  const errors: string[] = [];
+
+  // 1. Plunk REST API
+  if (plunkApiKey) {
+    try {
+      const res = await fetch('https://next-api.useplunk.com/v1/send', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${plunkApiKey}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          to: toEmail,
+          from: fromEmail,
+          name: fromName,
+          subject,
+          body: htmlContent
+        }),
+        signal: AbortSignal.timeout(10000)
+      });
+
+      if (res.ok) {
+        console.log(`[EMAIL PLUNK SUCCESS] Verification OTP sent to ${toEmail}`);
+        return { sent: true };
+      }
+      const errJson: any = await res.json().catch(() => null);
+      const errMsg: string = errJson?.error?.message || errJson?.message || `Plunk HTTP ${res.status}`;
+      console.error('[EMAIL PLUNK ERROR]', errJson || errMsg);
+      errors.push(errMsg);
+    } catch (err: any) {
+      console.error('[EMAIL PLUNK FATAL]', err?.message || err);
+      errors.push(err?.message || 'Plunk request failed');
     }
-    throw new Error('PLUNK_API_KEY is not configured in your deployment environment variables.');
   }
 
-  // Dispatch via Plunk REST API (Port 443 HTTPS)
-  try {
-    const res = await fetch('https://next-api.useplunk.com/v1/send', {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${plunkApiKey}`,
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({
+  // 2. Resend REST API
+  if (resendApiKey) {
+    try {
+      const res = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${resendApiKey}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          from: `${fromName} <${fromEmail}>`,
+          to: [toEmail],
+          subject,
+          html: htmlContent
+        }),
+        signal: AbortSignal.timeout(10000)
+      });
+      if (res.ok) {
+        console.log(`[EMAIL RESEND SUCCESS] Verification OTP sent to ${toEmail}`);
+        return { sent: true };
+      }
+      const errJson: any = await res.json().catch(() => null);
+      errors.push(errJson?.message || `Resend HTTP ${res.status}`);
+    } catch (err: any) {
+      errors.push(err?.message || 'Resend request failed');
+    }
+  }
+
+  // 3. Brevo REST API
+  if (brevoApiKey) {
+    try {
+      const res = await fetch('https://api.brevo.com/v3/smtp/email', {
+        method: 'POST',
+        headers: {
+          'api-key': brevoApiKey,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          sender: { name: fromName, email: fromEmail },
+          to: [{ email: toEmail, name: nameDisplay }],
+          subject,
+          htmlContent
+        }),
+        signal: AbortSignal.timeout(10000)
+      });
+      if (res.ok) {
+        console.log(`[EMAIL BREVO SUCCESS] Verification OTP sent to ${toEmail}`);
+        return { sent: true };
+      }
+      const errJson: any = await res.json().catch(() => null);
+      errors.push(errJson?.message || `Brevo HTTP ${res.status}`);
+    } catch (err: any) {
+      errors.push(err?.message || 'Brevo request failed');
+    }
+  }
+
+  // 4. SMTP via Nodemailer
+  if (smtpHost && smtpUser && smtpPass) {
+    try {
+      const transporter = nodemailer.createTransport({
+        host: smtpHost,
+        port: smtpPort,
+        secure: smtpPort === 465,
+        auth: { user: smtpUser, pass: smtpPass }
+      });
+      await transporter.sendMail({
+        from: `"${fromName}" <${fromEmail}>`,
         to: toEmail,
-        from: fromEmail,
-        name: fromName,
         subject,
-        body: htmlContent
-      })
-    });
-
-    if (res.ok) {
-      console.log(`[EMAIL PLUNK SUCCESS] Verification OTP successfully sent via Plunk to ${toEmail}`);
+        html: htmlContent
+      });
+      console.log(`[EMAIL SMTP SUCCESS] Verification OTP sent to ${toEmail}`);
       return { sent: true };
+    } catch (err: any) {
+      console.error('[EMAIL SMTP ERROR]', err?.message || err);
+      errors.push(err?.message || 'SMTP delivery failed');
     }
-
-    const errJson: any = await res.json().catch(() => null);
-    const errMsg: string = errJson?.error?.message || errJson?.message || `Plunk API HTTP status ${res.status}`;
-    console.error(`[EMAIL PLUNK ERROR]`, errJson || errMsg);
-
-    if (errMsg.includes('belongs to a different project') || errMsg.includes('domain') || errMsg.includes('Sender email')) {
-      throw new Error(`Plunk Domain Error: ${errMsg}. In Plunk (useplunk.com), please verify your sending domain and set EMAIL_FROM to an email using that domain (e.g. noreply@yourdomain.com).`);
-    }
-
-    throw new Error(`Failed to send verification email via Plunk: ${errMsg}`);
-  } catch (fetchErr: any) {
-    console.error(`[EMAIL PLUNK FATAL]`, fetchErr?.message || fetchErr);
-    throw fetchErr;
   }
+
+  if (process.env.NODE_ENV !== 'production') {
+    console.warn(`\n[DEV EMAIL FALLBACK] OTP for ${toEmail}: ${otpCode}\n`);
+    return { sent: true };
+  }
+
+  throw new Error(errors[0] || 'Email verification service is temporarily unavailable. Please try signing in with Google or try again shortly.');
 }

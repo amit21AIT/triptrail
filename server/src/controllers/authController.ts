@@ -45,16 +45,27 @@ const googleAuthSchema = z.object({
 }).refine(value => !!(value.credential || value.accessToken), 'Google credential is required');
 
 const updateProfileSchema = z.object({
-  name: z.string().min(1).optional(),
-  avatarUrl: z.string().optional(),
-  phone: z.string().optional(),
-  bio: z.string().optional(),
-  homeCity: z.string().optional(),
-  homeCountry: z.string().optional(),
-  preferredCurrency: z.string().optional(),
-  favoriteVibes: z.array(z.string()).optional(),
+  name: z.string().trim().min(1, 'Name cannot be empty').max(100).optional(),
+  avatarUrl: z.string().nullable().optional(),
+  phone: z.string().max(40).nullable().optional(),
+  bio: z.string().max(1000).nullable().optional(),
+  homeCity: z.string().max(150).nullable().optional(),
+  homeCountry: z.string().max(10).nullable().optional(),
+  preferredCurrency: z.string().max(30).nullable().optional(),
+  favoriteVibes: z.array(z.string()).nullable().optional(),
   isProfileCompleted: z.boolean().optional()
 });
+
+function getAuthCookieOptions() {
+  const isProd = env.NODE_ENV === 'production';
+  return {
+    httpOnly: true,
+    secure: isProd,
+    sameSite: (isProd ? 'none' : 'lax') as 'none' | 'lax',
+    path: '/',
+    maxAge: 7 * 24 * 60 * 60 * 1000
+  };
+}
 
 function generateAtlasShareHash(): string {
   const chars = '23456789abcdefghjkmnpqrstuvwxyz';
@@ -65,6 +76,21 @@ function generateAtlasShareHash(): string {
   return hash;
 }
 
+async function generateUniqueAtlasShareHash(): Promise<string> {
+  for (let attempt = 0; attempt < 20; attempt++) {
+    const candidate = generateAtlasShareHash();
+    const existing = await prisma.user.findUnique({ where: { atlasShareHash: candidate } });
+    if (!existing) return candidate;
+  }
+  return `at_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+}
+
+function normalizeCurrencyCode(raw?: string | null): string {
+  if (!raw) return 'INR';
+  const clean = raw.trim().slice(0, 3).toUpperCase();
+  return /^[A-Z]{3}$/.test(clean) ? clean : 'INR';
+}
+
 function generateCleanUsername(name: string, email?: string): string {
   const base = name || (email ? email.split('@')[0] : 'traveler');
   let clean = base.toLowerCase().trim().replace(/[^a-z0-9]/g, '_').replace(/_+/g, '_').replace(/^_|_$/g, '');
@@ -72,10 +98,10 @@ function generateCleanUsername(name: string, email?: string): string {
   return clean;
 }
 
-async function generateAvailableUsername(name: string, email: string): Promise<string> {
+async function generateAvailableUsername(name: string, email: string, excludeUserId?: string): Promise<string> {
   const base = generateCleanUsername(name, email).slice(0, 40);
   const existingBase = await prisma.user.findUnique({ where: { username: base } });
-  if (!existingBase) return base;
+  if (!existingBase || existingBase.id === excludeUserId) return base;
 
   // Email-derived suffixes are stable across retries but do not expose the
   // address itself. The loop also handles the extremely unlikely hash clash.
@@ -83,7 +109,7 @@ async function generateAvailableUsername(name: string, email: string): Promise<s
   for (let attempt = 0; attempt < 100; attempt++) {
     const candidate = `${base}_${suffix}${attempt === 0 ? '' : `_${attempt}`}`;
     const existing = await prisma.user.findUnique({ where: { username: candidate } });
-    if (!existing) return candidate;
+    if (!existing || existing.id === excludeUserId) return candidate;
   }
 
   throw new Error('Could not allocate a unique username');
@@ -98,8 +124,8 @@ function createToken(user: { id: string; email: string; name: string }): string 
 }
 
 function sanitizeUser(user: any) {
-  const { passwordHash, salt, ...safeUser } = user;
-  let favoriteVibes = [];
+  const { passwordHash: _passwordHash, salt: _salt, ...safeUser } = user;
+  let favoriteVibes: string[] = [];
   try {
     favoriteVibes = typeof safeUser.favoriteVibes === 'string' ? JSON.parse(safeUser.favoriteVibes) : (safeUser.favoriteVibes || []);
   } catch {
@@ -107,6 +133,21 @@ function sanitizeUser(user: any) {
   }
   return {
     ...safeUser,
+    avatarUrl: safeUser.avatarUrl ?? undefined,
+    phone: safeUser.phone ?? undefined,
+    bio: safeUser.bio ?? undefined,
+    homeCity: safeUser.homeCity ?? undefined,
+    homeCountry: safeUser.homeCountry || 'IN',
+    preferredCurrency: normalizeCurrencyCode(safeUser.preferredCurrency),
+    emailVerifiedAt: safeUser.emailVerifiedAt
+      ? (typeof safeUser.emailVerifiedAt === 'string' ? safeUser.emailVerifiedAt : safeUser.emailVerifiedAt.toISOString())
+      : undefined,
+    createdAt: safeUser.createdAt
+      ? (typeof safeUser.createdAt === 'string' ? safeUser.createdAt : safeUser.createdAt.toISOString())
+      : new Date().toISOString(),
+    updatedAt: safeUser.updatedAt
+      ? (typeof safeUser.updatedAt === 'string' ? safeUser.updatedAt : safeUser.updatedAt.toISOString())
+      : new Date().toISOString(),
     atlasShareHash: safeUser.atlasShareHash || (safeUser.id ? `at_${safeUser.id.replace(/[^a-z0-9]/gi, '').slice(-8)}` : undefined),
     username: safeUser.username || generateCleanUsername(safeUser.name, safeUser.email),
     favoriteVibes
@@ -157,7 +198,9 @@ export async function sendOtp(req: Request, res: Response): Promise<void> {
     }
   });
 
-  console.log(`\n========================================\n[AUTH OTP DISPATCH] Recipient: ${cleanEmail} | OTP Code: ${otpCode}\n========================================\n`);
+  if (env.NODE_ENV !== 'production') {
+    console.log(`\n========================================\n[AUTH OTP DISPATCH] Recipient: ${cleanEmail} | OTP Code: ${otpCode}\n========================================\n`);
+  }
 
   try {
     await sendOtpVerificationEmail({
@@ -167,9 +210,11 @@ export async function sendOtp(req: Request, res: Response): Promise<void> {
     });
   } catch (emailErr: any) {
     console.error(`[OTP SEND ERROR]`, emailErr?.message || emailErr);
-    res.status(500).json({
+    res.status(503).json({
       success: false,
-      error: emailErr?.message || 'Failed to send verification email. Please check your email address.'
+      error: env.NODE_ENV === 'production'
+        ? 'Could not send verification email right now. Please sign in with Google or try again shortly.'
+        : (emailErr?.message || 'Failed to send verification email. Please check your email address.')
     });
     return;
   }
@@ -284,7 +329,7 @@ export async function register(req: Request, res: Response): Promise<void> {
   const salt = await bcrypt.genSalt(12);
   const passwordHash = await bcrypt.hash(body.password, salt);
   const username = await generateAvailableUsername(body.name, cleanEmail);
-  const atlasShareHash = generateAtlasShareHash();
+  const atlasShareHash = await generateUniqueAtlasShareHash();
 
   const newUser = await prisma.user.create({
     data: {
@@ -295,9 +340,9 @@ export async function register(req: Request, res: Response): Promise<void> {
       passwordHash,
       salt,
       homeCountry: body.homeCountry,
-      phone: body.phone,
-      avatarUrl: body.avatarUrl,
-      bio: body.bio,
+      phone: body.phone || null,
+      avatarUrl: body.avatarUrl || null,
+      bio: body.bio || null,
       isProfileCompleted: false,
       isEmailVerified: true,
       emailVerifiedAt: new Date()
@@ -311,12 +356,7 @@ export async function register(req: Request, res: Response): Promise<void> {
 
   const token = createToken(newUser);
 
-  res.cookie('token', token, {
-    httpOnly: true,
-    secure: env.NODE_ENV === 'production',
-    sameSite: 'lax',
-    maxAge: 7 * 24 * 60 * 60 * 1000
-  });
+  res.cookie('token', token, getAuthCookieOptions());
 
   res.status(201).json({
     success: true,
@@ -336,7 +376,9 @@ export async function login(req: Request, res: Response): Promise<void> {
   if (!user || !user.passwordHash) {
     res.status(401).json({
       success: false,
-      error: 'Invalid email or password'
+      error: user && !user.passwordHash
+        ? 'This account uses Google Sign-In. Please click "Continue with Google" to sign in.'
+        : 'Invalid email or password'
     });
     return;
   }
@@ -352,12 +394,7 @@ export async function login(req: Request, res: Response): Promise<void> {
 
   const token = createToken(user);
 
-  res.cookie('token', token, {
-    httpOnly: true,
-    secure: env.NODE_ENV === 'production',
-    sameSite: 'lax',
-    maxAge: 7 * 24 * 60 * 60 * 1000
-  });
+  res.cookie('token', token, getAuthCookieOptions());
 
   res.json({
     success: true,
@@ -368,6 +405,10 @@ export async function login(req: Request, res: Response): Promise<void> {
 
 export async function googleLogin(req: Request, res: Response): Promise<void> {
   const body = googleAuthSchema.parse(req.body);
+  const allowedClientIds = (env.GOOGLE_CLIENT_ID || '')
+    .split(',')
+    .map(id => id.trim())
+    .filter(Boolean);
 
   // Verify either a signed Google ID token or the OAuth access token used by
   // the popup flow. Never trust profile fields submitted by the browser.
@@ -377,12 +418,14 @@ export async function googleLogin(req: Request, res: Response): Promise<void> {
     if (body.credential) {
       const ticket = await googleOAuthClient.verifyIdToken({
         idToken: body.credential,
-        audience: env.GOOGLE_CLIENT_ID || undefined
+        audience: allowedClientIds.length > 0 ? allowedClientIds : undefined
       });
       p = ticket.getPayload() || undefined;
     } else if (body.accessToken) {
       const info = await googleOAuthClient.getTokenInfo(body.accessToken);
-      if (info.aud !== env.GOOGLE_CLIENT_ID) throw new Error('Wrong Google OAuth client');
+      if (allowedClientIds.length > 0 && info.aud && !allowedClientIds.includes(info.aud)) {
+        throw new Error('Wrong Google OAuth client');
+      }
       const response = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
         headers: { Authorization: `Bearer ${body.accessToken}` },
         signal: AbortSignal.timeout(8000)
@@ -400,6 +443,7 @@ export async function googleLogin(req: Request, res: Response): Promise<void> {
     }
     payload = p;
   } catch (verifyErr: any) {
+    console.warn('[Google Auth] Credential verification failed:', verifyErr?.message || verifyErr);
     res.status(401).json({
       success: false,
       error: 'Invalid Google credential. Please sign in again.'
@@ -416,12 +460,13 @@ export async function googleLogin(req: Request, res: Response): Promise<void> {
   if (!user) {
     const rawName = (payload.name || cleanEmail.split('@')[0]).trim();
     const username = await generateAvailableUsername(rawName, cleanEmail);
+    const atlasShareHash = await generateUniqueAtlasShareHash();
     user = await prisma.user.create({
       data: {
         email: cleanEmail,
         name: rawName,
         username,
-        atlasShareHash: generateAtlasShareHash(),
+        atlasShareHash,
         avatarUrl: payload.picture || null,
         homeCountry: body.homeCountry || 'IN',
         isProfileCompleted: false,
@@ -436,8 +481,8 @@ export async function googleLogin(req: Request, res: Response): Promise<void> {
       updates.isEmailVerified = true;
       updates.emailVerifiedAt = new Date();
     }
-    if (!user.atlasShareHash) updates.atlasShareHash = generateAtlasShareHash();
-    if (!user.username) updates.username = generateCleanUsername(user.name, user.email);
+    if (!user.atlasShareHash) updates.atlasShareHash = await generateUniqueAtlasShareHash();
+    if (!user.username) updates.username = await generateAvailableUsername(user.name, user.email, user.id);
 
     if (Object.keys(updates).length > 0) {
       user = await prisma.user.update({
@@ -449,12 +494,7 @@ export async function googleLogin(req: Request, res: Response): Promise<void> {
 
   const token = createToken(user);
 
-  res.cookie('token', token, {
-    httpOnly: true,
-    secure: env.NODE_ENV === 'production',
-    sameSite: 'lax',
-    maxAge: 7 * 24 * 60 * 60 * 1000
-  });
+  res.cookie('token', token, getAuthCookieOptions());
 
   res.json({
     success: true,
@@ -473,20 +513,25 @@ export async function demoLogin(_req: Request, res: Response): Promise<void> {
   if (!demoUser) {
     const salt = await bcrypt.genSalt(10);
     const passwordHash = await bcrypt.hash('RoamCanvas2026!', salt);
+    const username = await generateAvailableUsername('elena', demoEmail);
+    const existingDemoHash = await prisma.user.findUnique({ where: { atlasShareHash: 'at_elena_voyage' } });
+    const atlasShareHash = existingDemoHash ? await generateUniqueAtlasShareHash() : 'at_elena_voyage';
 
     demoUser = await prisma.user.create({
       data: {
         email: demoEmail,
         name: 'Elena Rostova',
-        username: 'elena',
-        atlasShareHash: 'at_elena_voyage',
+        username,
+        atlasShareHash,
         avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80',
         bio: 'Travel photographer & slow-travel enthusiast exploring offbeat alleys, mountain sunrises & local food.',
         homeCity: 'Zurich, Switzerland',
         homeCountry: 'CH',
         phone: '+41 44 668 1800',
         isProfileCompleted: true,
-        preferredCurrency: 'EUR (€)',
+        isEmailVerified: true,
+        emailVerifiedAt: new Date(),
+        preferredCurrency: 'EUR',
         favoriteVibes: JSON.stringify(['Beach & Coastal', 'Food & Culinary', 'Connect with Nature', 'History & Culture']),
         passwordHash,
         salt
@@ -496,12 +541,7 @@ export async function demoLogin(_req: Request, res: Response): Promise<void> {
 
   const token = createToken(demoUser);
 
-  res.cookie('token', token, {
-    httpOnly: true,
-    secure: env.NODE_ENV === 'production',
-    sameSite: 'lax',
-    maxAge: 7 * 24 * 60 * 60 * 1000
-  });
+  res.cookie('token', token, getAuthCookieOptions());
 
   res.json({
     success: true,
@@ -538,13 +578,27 @@ export async function updateProfile(req: Request, res: Response): Promise<void> 
   }
 
   const body = updateProfileSchema.parse(req.body);
+  const updateData: Record<string, any> = {};
+
+  if (body.name !== undefined) updateData.name = body.name.trim();
+  if (body.avatarUrl !== undefined) updateData.avatarUrl = body.avatarUrl || null;
+  if (body.phone !== undefined) updateData.phone = body.phone?.trim() || null;
+  if (body.bio !== undefined) updateData.bio = body.bio?.trim() ?? null;
+  if (body.homeCity !== undefined) updateData.homeCity = body.homeCity?.trim() || null;
+  if (body.homeCountry !== undefined && body.homeCountry) updateData.homeCountry = body.homeCountry.trim().toUpperCase();
+  if (body.preferredCurrency !== undefined && body.preferredCurrency) {
+    updateData.preferredCurrency = normalizeCurrencyCode(body.preferredCurrency);
+  }
+  if (body.favoriteVibes !== undefined && body.favoriteVibes !== null) {
+    updateData.favoriteVibes = JSON.stringify(body.favoriteVibes);
+  }
+  if (body.isProfileCompleted !== undefined) {
+    updateData.isProfileCompleted = body.isProfileCompleted;
+  }
 
   const updated = await prisma.user.update({
     where: { id: req.user.id },
-    data: {
-      ...body,
-      favoriteVibes: body.favoriteVibes ? JSON.stringify(body.favoriteVibes) : undefined
-    }
+    data: updateData
   });
 
   res.json({
@@ -554,6 +608,7 @@ export async function updateProfile(req: Request, res: Response): Promise<void> 
 }
 
 export async function logout(_req: Request, res: Response): Promise<void> {
-  res.clearCookie('token');
+  const { maxAge: _maxAge, ...clearOpts } = getAuthCookieOptions();
+  res.clearCookie('token', clearOpts);
   res.json({ success: true, message: 'Logged out successfully' });
 }

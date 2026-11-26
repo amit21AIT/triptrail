@@ -11,7 +11,7 @@ import {
   FileText
 } from 'lucide-react';
 import type { Trip, TripExpense, ExpenseCategory } from '../types/trip';
-import { formatCurrency, getCurrencySymbol, getDefaultPartySplitCount } from '../types/trip';
+import { formatCurrency, getCurrencySymbol, getDefaultPartySplitCount, normalizeCurrencyCode } from '../types/trip';
 import { useAuth } from '../context/AuthContext';
 import { CustomDropdown } from './common/CustomDropdown';
 
@@ -56,7 +56,7 @@ export const ExpenseModal: React.FC<ExpenseModalProps> = ({
   onClose
 }) => {
   const { currentUser } = useAuth();
-  const currency = currentUser?.preferredCurrency || 'INR';
+  const currency = normalizeCurrencyCode(currentUser?.preferredCurrency || 'INR');
   const initialSplit = expenseToEdit?.splitCount || getDefaultPartySplitCount(trip.partyType);
   const [title, setTitle] = useState(expenseToEdit?.title || '');
   const [amountStr, setAmountStr] = useState(expenseToEdit?.amount ? String(expenseToEdit.amount) : '');
@@ -112,7 +112,7 @@ export const ExpenseModal: React.FC<ExpenseModalProps> = ({
       return;
     }
     if (parsedAmount <= 0) {
-      setError('Please enter a valid expense cost greater than ₹0.');
+      setError(`Please enter a valid expense cost greater than ${getCurrencySymbol(currency)}0.`);
       return;
     }
 

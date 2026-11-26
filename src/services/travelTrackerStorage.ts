@@ -1,6 +1,8 @@
 import type { TrackedCountry, TrackedState, TravelTrackerStats, WorldCountryMeta } from '../types/travelTracker';
 import { ALL_WORLD_COUNTRIES, getCountryByCode, getCountryByName } from './countriesList';
 import { COUNTRY_STATES_META } from './countryStatesMeta';
+import { getCurrentUser, isDemoUser } from './auth';
+import { api } from './apiClient';
 export { ALL_WORLD_COUNTRIES, getCountryByCode, getCountryByName };
 
 export const SOLID_VISITED_PALETTES = [
@@ -324,12 +326,57 @@ function getStorageKey(type: 'countries' | 'states' | 'homeCountry', userId?: st
   return `${STORAGE_KEY_PREFIX}${type}_${userId || 'guest'}`;
 }
 
+function isDemoTrackerUser(userId?: string): boolean {
+  if (!userId) return false;
+  if (userId === 'usr_demo_elena_rostova') return true;
+  const activeUser = getCurrentUser();
+  return Boolean(activeUser && activeUser.id === userId && isDemoUser(activeUser));
+}
+
+export function resolveCountryMeta(codeOrName: string, maybeIsoCode?: string): {
+  countryCode: string;
+  countryName: string;
+  flag: string;
+  continent: TrackedCountry['continent'];
+  coordinates: [number, number];
+} {
+  const cleanQuery = (codeOrName || '').trim();
+  const cleanIso = (maybeIsoCode || '').trim().toUpperCase();
+
+  const regByIso = cleanIso && cleanIso.length === 2
+    ? WORLD_COUNTRIES_REGISTRY.find(r => r.countryCode.toUpperCase() === cleanIso)
+    : undefined;
+  const regByQuery = !regByIso
+    ? WORLD_COUNTRIES_REGISTRY.find(
+        r => r.countryCode.toLowerCase() === cleanQuery.toLowerCase() ||
+             r.countryName.toLowerCase() === cleanQuery.toLowerCase()
+      )
+    : undefined;
+  const reg = regByIso || regByQuery;
+
+  const listByIso = cleanIso && cleanIso.length === 2 ? getCountryByCode(cleanIso) : undefined;
+  const listByCode = cleanQuery.length === 2 ? getCountryByCode(cleanQuery) : undefined;
+  const listByName = getCountryByName(cleanQuery);
+  const countryItem = listByIso || listByCode || listByName;
+
+  const validContinents = ['Europe', 'Asia', 'North America', 'South America', 'Africa', 'Oceania', 'Antarctica'] as const;
+  const rawContinent = reg?.continent || countryItem?.continent || 'Europe';
+  const continent = (validContinents.includes(rawContinent as any) ? rawContinent : 'Europe') as TrackedCountry['continent'];
+
+  return {
+    countryCode: reg?.countryCode || countryItem?.code || (cleanIso.length === 2 ? cleanIso : cleanQuery.replace(/[^a-zA-Z]/g, '').slice(0, 2).toUpperCase() || 'XX'),
+    countryName: reg?.countryName || countryItem?.name || cleanQuery || 'Country',
+    flag: reg?.flag || countryItem?.flag || '🌍',
+    continent,
+    coordinates: reg?.coordinates || [20, 0]
+  };
+}
+
 export function getTrackedCountries(userId?: string): TrackedCountry[] {
   try {
     const raw = localStorage.getItem(getStorageKey('countries', userId));
     if (!raw) {
-      // ONLY Elena Rostova's demo account has demo pre-seeded countries!
-      if (userId === 'usr_demo_elena_rostova') {
+      if (isDemoTrackerUser(userId)) {
         saveAllTrackedCountries(DEFAULT_INITIAL_TRACKED_COUNTRIES, userId);
         return DEFAULT_INITIAL_TRACKED_COUNTRIES;
       }
@@ -346,18 +393,18 @@ export async function syncTrackedCountriesToBackend(userId?: string): Promise<vo
   if (!userId || userId === 'guest') return;
   try {
     const countries = getTrackedCountries(userId);
-    const { getCurrentUser } = await import('./auth');
     const user = getCurrentUser();
-    const { api } = await import('./apiClient');
 
     await api.syncTrackedCountries(
       countries.map(c => ({
         countryCode: c.countryCode,
         countryName: c.countryName,
         status: c.status === 'bucket_list' ? 'bucketlist' : c.status,
-        visitedYear: c.yearVisited || (c as any).targetYear || null,
+        visitedYear: c.yearVisited || c.targetYear || null,
         notes: c.notes || null,
-        flagEmoji: c.flag || null
+        flagEmoji: c.flag || null,
+        color: c.color || null,
+        continent: c.continent || null
       })),
       userId,
       {
@@ -379,7 +426,7 @@ export function saveAllTrackedCountries(countries: TrackedCountry[], userId?: st
   try {
     localStorage.setItem(getStorageKey('countries', userId), JSON.stringify(countries));
     if (userId && userId !== 'guest') {
-      syncTrackedCountriesToBackend(userId);
+      void syncTrackedCountriesToBackend(userId);
     }
   } catch (err) {
     console.error('Failed to save tracked countries:', err);
@@ -414,7 +461,7 @@ export function getTrackedStates(countryCode: string, userId?: string): TrackedS
   try {
     const raw = localStorage.getItem(`${getStorageKey('states', userId)}_${countryCode}`);
     if (!raw) {
-      if (userId === 'usr_demo_elena_rostova') {
+      if (isDemoTrackerUser(userId)) {
         const defaults = DEFAULT_INITIAL_TRACKED_STATES[countryCode] || [];
         saveAllTrackedStates(countryCode, defaults, userId);
         return defaults;

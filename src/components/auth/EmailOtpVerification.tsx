@@ -61,8 +61,16 @@ export const EmailOtpVerification: React.FC<EmailOtpVerificationProps> = ({
   const handleKeyDown = (index: number, e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Backspace') {
       if (!digits[index] && index > 0) {
-        // Move to previous and clear it
+        const newDigits = [...digits];
+        newDigits[index - 1] = '';
+        setDigits(newDigits);
         inputRefs.current[index - 1]?.focus();
+      }
+    } else if (e.key === 'Enter') {
+      const fullCode = digits.join('');
+      if (fullCode.length === 6 && !isLoading) {
+        e.preventDefault();
+        void onVerify(fullCode);
       }
     } else if (e.key === 'ArrowLeft' && index > 0) {
       inputRefs.current[index - 1]?.focus();

@@ -12,6 +12,7 @@ import {
   signOutUser,
   updateUserProfile
 } from '../services/auth';
+import { migrateGuestTripsToUser } from '../services/storage';
 import { api } from '../services/apiClient';
 
 interface AuthContextType {
@@ -83,6 +84,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setIsLoading(true);
     try {
       const res = await authenticateUser(credentials);
+      migrateGuestTripsToUser(res.user.id);
       setCurrentUser(res.user);
       setSession(res.session);
       return res.user;
@@ -95,6 +97,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setIsLoading(true);
     try {
       const res = await registerUser(data);
+      migrateGuestTripsToUser(res.user.id);
       setCurrentUser(res.user);
       setSession(res.session);
       return res.user;
@@ -119,6 +122,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         throw new Error(response.error || 'Google sign-in could not be verified.');
       }
       const res = establishServerSession(response.data.user, response.data.token);
+      migrateGuestTripsToUser(res.user.id);
       setCurrentUser(res.user);
       setSession(res.session);
       return res.user;

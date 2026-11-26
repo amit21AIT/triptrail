@@ -20,7 +20,8 @@ import {
   formatBudgetCompact,
   calculateTripExpenseTotals,
   getDefaultPartySplitCount,
-  getCurrencySymbol
+  getCurrencySymbol,
+  normalizeCurrencyCode
 } from '../types/trip';
 import { useAuth } from '../context/AuthContext';
 import { ExpenseModal } from './ExpenseModal';
@@ -53,10 +54,10 @@ export const TripExpensesView: React.FC<TripExpensesViewProps> = ({
 }) => {
   const toast = useToast();
   const { currentUser } = useAuth();
-  const currency = currentUser?.preferredCurrency || 'INR';
+  const currency = normalizeCurrencyCode(currentUser?.preferredCurrency || 'INR');
   const formatMoney = (val: number) => formatCurrency(val, currency);
   const defaultSplit = getDefaultPartySplitCount(trip.partyType);
-  const expenses = trip.expenses || [];
+  const expenses = useMemo(() => trip.expenses || [], [trip.expenses]);
 
   // Modals state
   const [isExpenseModalOpen, setIsExpenseModalOpen] = useState(false);
@@ -178,7 +179,7 @@ export const TripExpensesView: React.FC<TripExpensesViewProps> = ({
       return {
         value: d.dayNumber as string | number,
         label: `Day ${d.dayNumber}`,
-        badge: spend > 0 ? formatBudgetCompact(spend) : count
+        badge: spend > 0 ? formatBudgetCompact(spend, currency) : count
       };
     }),
     {
@@ -186,7 +187,7 @@ export const TripExpensesView: React.FC<TripExpensesViewProps> = ({
       label: 'General / Misc',
       badge: expenses.filter(e => !e.dayNumber || e.dayNumber === 0).length
     }
-  ], [expenses, totals.byDay, trip.days]);
+  ], [expenses, totals.byDay, trip.days, currency]);
 
   // Prepare custom dropdown options for Categories filter
   const categoryFilterOptions = useMemo(() => [
@@ -195,9 +196,9 @@ export const TripExpensesView: React.FC<TripExpensesViewProps> = ({
       value: catKey as string | number,
       label: CATEGORY_META[catKey].label,
       icon: <span>{CATEGORY_META[catKey].icon}</span>,
-      badge: totals.byCategory[catKey] > 0 ? formatBudgetCompact(totals.byCategory[catKey]) : undefined
+      badge: totals.byCategory[catKey] > 0 ? formatBudgetCompact(totals.byCategory[catKey], currency) : undefined
     }))
-  ], [expenses.length, totals.byCategory]);
+  ], [expenses.length, totals.byCategory, currency]);
 
   return (
     <div className="trip-expenses-view" style={{ maxWidth: '1280px', margin: '0 auto', padding: '2rem 1.5rem 4rem' }}>

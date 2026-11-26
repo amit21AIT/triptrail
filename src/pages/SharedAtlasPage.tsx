@@ -196,12 +196,13 @@ export const SharedAtlasPage: React.FC = () => {
 
     const getCountryMatch = (feature: any) => {
       const props = feature.properties || {};
-      const name = (props.name || props.ADMIN || props.NAME || '').toLowerCase();
-      const code = (props.iso_a2 || props.ISO_A2 || props.id || '').toUpperCase();
+      const name = (props.name || props.ADMIN || props.NAME || '').toLowerCase().trim();
+      const rawCode = (props.iso_a2 || props.ISO_A2 || props.id || '').toUpperCase().trim();
+      const code = rawCode && rawCode !== '-99' && /^[A-Z]{2,3}$/.test(rawCode) ? rawCode : '';
 
       return profile.trackedCountries.find(c =>
-        (c.countryCode && c.countryCode.toUpperCase() === code) ||
-        (c.countryName && c.countryName.toLowerCase() === name)
+        (code && c.countryCode && c.countryCode.toUpperCase() === code) ||
+        (name && c.countryName && c.countryName.toLowerCase().trim() === name)
       );
     };
 

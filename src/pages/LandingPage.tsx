@@ -1,5 +1,6 @@
 import React, { useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { getDayDateString, normalizeCurrencyCode } from '../types/trip';
 import type { PartyType, AITripTemplate, DayPlan, Trip } from '../types/trip';
 import type { DestinationSuggestion, PlaceSuggestion } from '../services/geocoding';
 import { getCuratedDestination, getDestinationCenterCoordinates } from '../services/destinationsData';
@@ -77,7 +78,8 @@ export const LandingPage: React.FC = () => {
     selectedPlace?: DestinationSuggestion | PlaceSuggestion,
     specialInstructions?: string,
     startDate?: string,
-    endDate?: string
+    endDate?: string,
+    budget?: number
   ) => {
     const curated = getCuratedDestination(destination);
     const coverImage = selectedPlace?.photoUrl || (curated
@@ -86,11 +88,13 @@ export const LandingPage: React.FC = () => {
 
     const centerCoordinates: [number, number] = selectedPlace?.coordinates || (curated ? curated.center : getDestinationCenterCoordinates(destination));
     const country = selectedPlace?.country || (curated ? curated.country : '');
+    const effectiveStartDate = startDate || new Date().toISOString().split('T')[0];
 
     const days: DayPlan[] = [];
     for (let i = 1; i <= daysCount; i++) {
       days.push({
         dayNumber: i,
+        date: getDayDateString(effectiveStartDate, i - 1),
         title: `Day ${i} Exploration`,
         theme: i === 1 ? 'Arrival & Neighborhood Walk' : 'Handpicked Discoveries',
         activities: []
@@ -98,7 +102,7 @@ export const LandingPage: React.FC = () => {
     }
 
     const newTrip: Trip = {
-      id: `trip_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+      id: `trip_${Date.now()}_${Math.random().toString(36).slice(2, 11)}`,
       userId: currentUser?.id,
       title: `${destination} Getaway`,
       destination,
@@ -107,10 +111,10 @@ export const LandingPage: React.FC = () => {
       daysCount,
       partyType,
       vibes,
-      budget: undefined,
+      budget: budget && budget > 0 ? budget : undefined,
       specialInstructions,
-      startDate: startDate || new Date().toISOString().split('T')[0],
-      endDate: endDate || undefined,
+      startDate: effectiveStartDate,
+      endDate: endDate || getDayDateString(effectiveStartDate, Math.max(0, daysCount - 1)),
       status: 'draft',
       centerCoordinates,
       days,
@@ -156,7 +160,7 @@ export const LandingPage: React.FC = () => {
       setPendingTripParams({ destination, daysCount, partyType, vibes, budget, selectedPlace, specialInstructions, startDate, endDate });
       setIsGeneratingAI(true);
       try {
-        const currency = currentUser?.preferredCurrency || 'INR';
+        const currency = normalizeCurrencyCode(currentUser?.preferredCurrency || 'INR');
         const generated = await generateGeminiTripBlueprints(
           destination,
           daysCount,
@@ -175,7 +179,6 @@ export const LandingPage: React.FC = () => {
         setIsGeneratingAI(false);
         setIsAITemplateOpen(true);
       } catch (err: any) {
-        // Accepted attempts count toward the server quota, even when the provider fails.
         api.getAIQuota().then(result => {
           if (result.success && result.data?.quota) setAiRemaining(result.data.quota.remaining);
         });
@@ -186,7 +189,7 @@ export const LandingPage: React.FC = () => {
         setIsAIFailureOpen(true);
       }
     } else {
-      const newTrip = createBlankTrip(destination, daysCount, partyType, vibes, selectedPlace, specialInstructions, startDate, endDate);
+      const newTrip = createBlankTrip(destination, daysCount, partyType, vibes, selectedPlace, specialInstructions, startDate, endDate, budget);
       toast.success(`Created your ${destination} trip canvas!`, 'Trip Ready');
       navigate(`/plan/${newTrip.id}`);
     }
@@ -200,7 +203,6 @@ export const LandingPage: React.FC = () => {
       ? curated.coverImage
       : 'https://images.unsplash.com/photo-1488646953014-85cb44e25828?auto=format&fit=crop&w=1600&q=80');
 
-    // First check place coordinates, then template centerCoordinates, then find first valid activity coordinates, then fallback
     const firstActCoord = template.days
       .flatMap(d => d.activities)
       .find(a => a.coordinates && (a.coordinates[0] !== 0 || a.coordinates[1] !== 0))?.coordinates;
@@ -211,24 +213,30 @@ export const LandingPage: React.FC = () => {
       || (curated ? curated.center : getDestinationCenterCoordinates(pendingTripParams.destination));
 
     const country = pendingTripParams.selectedPlace?.country || (curated ? curated.country : '');
+    const effectiveStartDate = pendingTripParams.startDate || template.startDate || new Date().toISOString().split('T')[0];
+    const effectiveDaysCount = template.days.length || pendingTripParams.daysCount;
+    const daysWithDates = template.days.map((d, idx) => ({
+      ...d,
+      date: d.date || getDayDateString(effectiveStartDate, idx)
+    }));
 
     const newTrip: Trip = {
-      id: `trip_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+      id: `trip_${Date.now()}_${Math.random().toString(36).slice(2, 11)}`,
       userId: currentUser?.id,
       title: template.title,
       destination: pendingTripParams.destination,
       country,
       coverImage,
-      daysCount: pendingTripParams.daysCount,
+      daysCount: effectiveDaysCount,
       partyType: pendingTripParams.partyType,
       vibes: pendingTripParams.vibes,
-      budget: undefined,
+      budget: template.budget ?? pendingTripParams.budget,
       specialInstructions: pendingTripParams.specialInstructions,
-      startDate: pendingTripParams.startDate || template.startDate || new Date().toISOString().split('T')[0],
-      endDate: pendingTripParams.endDate || template.endDate || undefined,
+      startDate: effectiveStartDate,
+      endDate: pendingTripParams.endDate || template.endDate || getDayDateString(effectiveStartDate, Math.max(0, effectiveDaysCount - 1)),
       status: 'draft',
       centerCoordinates,
-      days: template.days,
+      days: daysWithDates,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString()
     };
@@ -304,6 +312,7 @@ export const LandingPage: React.FC = () => {
           daysCount={pendingTripParams.daysCount}
           partyType={pendingTripParams.partyType}
           budget={pendingTripParams.budget || 75000}
+          currency={normalizeCurrencyCode(currentUser?.preferredCurrency || 'INR')}
           errorMessage={aiFailureError}
           onRetry={() => {
             setIsAIFailureOpen(false);
@@ -333,7 +342,8 @@ export const LandingPage: React.FC = () => {
                 pendingTripParams.selectedPlace,
                 pendingTripParams.specialInstructions,
                 pendingTripParams.startDate,
-                pendingTripParams.endDate
+                pendingTripParams.endDate,
+                pendingTripParams.budget
               );
               setPendingTripParams(null);
               toast.success(`Created your ${pendingTripParams.destination} trip canvas!`, 'Trip Ready');
@@ -366,7 +376,8 @@ export const LandingPage: React.FC = () => {
                 pendingTripParams.selectedPlace,
                 pendingTripParams.specialInstructions,
                 pendingTripParams.startDate,
-                pendingTripParams.endDate
+                pendingTripParams.endDate,
+                pendingTripParams.budget
               );
               setPendingTripParams(null);
               navigate(`/plan/${blank.id}`);

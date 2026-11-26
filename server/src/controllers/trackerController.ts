@@ -3,17 +3,88 @@ import { z } from 'zod';
 import { prisma } from '../db.js';
 
 const syncCountrySchema = z.object({
-  countryCode: z.string().min(2).max(2).toUpperCase(),
-  countryName: z.string().min(1),
+  countryCode: z.string().min(2).max(3).toUpperCase(),
+  countryName: z.string().min(1).max(150),
   status: z.string().default('visited'),
   visitedYear: z.number().int().optional().nullable(),
   notes: z.string().optional().nullable(),
-  flagEmoji: z.string().optional().nullable()
+  flagEmoji: z.string().optional().nullable(),
+  color: z.string().max(20).optional().nullable(),
+  continent: z.string().max(40).optional().nullable()
 });
 
 const bulkSyncSchema = z.object({
   countries: z.array(syncCountrySchema)
 });
+
+function encodeTrackerNotes(notes?: string | null, color?: string | null, continent?: string | null): string | null {
+  if (!color && !continent) {
+    return notes || null;
+  }
+  return JSON.stringify({
+    __tt: 1,
+    notes: notes || '',
+    color: color || undefined,
+    continent: continent || undefined
+  });
+}
+
+function decodeTrackerNotes(raw?: string | null): { notes?: string; color?: string; continent?: string } {
+  if (!raw) return {};
+  if (raw.startsWith('{"__tt":')) {
+    try {
+      const parsed = JSON.parse(raw);
+      return {
+        notes: parsed.notes || undefined,
+        color: parsed.color || undefined,
+        continent: parsed.continent || undefined
+      };
+    } catch {
+      return { notes: raw };
+    }
+  }
+  return { notes: raw };
+}
+
+function computeStatsFromCountries(countries: Array<{ status: string; continent?: string }>) {
+  const visited = countries.filter(c => c.status === 'visited' || c.status === 'lived');
+  const bucketList = countries.filter(c => c.status === 'bucket_list' || c.status === 'bucketlist');
+  const continents = new Set(visited.map(c => c.continent).filter(c => c && c !== 'Global'));
+  const worldPercentage = Math.round((visited.length / 195) * 1000) / 10;
+
+  let explorerRank = 'Wanderer';
+  let rankEmoji = '🎒';
+  let nextRankThreshold = 5;
+
+  if (visited.length >= 25) {
+    explorerRank = 'Legendary Globetrotter';
+    rankEmoji = '👑';
+    nextRankThreshold = 50;
+  } else if (visited.length >= 15) {
+    explorerRank = 'Master Navigator';
+    rankEmoji = '🧭';
+    nextRankThreshold = 25;
+  } else if (visited.length >= 8) {
+    explorerRank = 'World Voyager';
+    rankEmoji = '✈️';
+    nextRankThreshold = 15;
+  } else if (visited.length >= 4) {
+    explorerRank = 'Passport Collector';
+    rankEmoji = '🌍';
+    nextRankThreshold = 8;
+  }
+
+  return {
+    visitedCount: visited.length,
+    bucketListCount: bucketList.length,
+    worldPercentage,
+    continentsExplored: Math.max(visited.length > 0 ? 1 : 0, continents.size),
+    totalContinents: 7,
+    explorerRank,
+    rankEmoji,
+    nextRankThreshold
+  };
+}
 
 export async function getTrackedCountries(req: Request, res: Response): Promise<void> {
   const userId = req.user?.id;
@@ -22,9 +93,19 @@ export async function getTrackedCountries(req: Request, res: Response): Promise<
     return;
   }
 
-  const countries = await prisma.visitedCountry.findMany({
+  const rows = await prisma.visitedCountry.findMany({
     where: { userId },
     orderBy: { updatedAt: 'desc' }
+  });
+
+  const countries = rows.map(row => {
+    const decoded = decodeTrackerNotes(row.notes);
+    return {
+      ...row,
+      notes: decoded.notes || null,
+      color: decoded.color || null,
+      continent: decoded.continent || null
+    };
   });
 
   res.json({
@@ -34,101 +115,88 @@ export async function getTrackedCountries(req: Request, res: Response): Promise<
 }
 
 export async function syncTrackedCountries(req: Request, res: Response): Promise<void> {
-  const userId = req.user?.id || (req.body as any).userId;
+  const userId = req.user?.id;
   if (!userId) {
-    res.status(400).json({ success: false, error: 'User identifier is required' });
+    res.status(401).json({ success: false, error: 'Unauthorized' });
+    return;
+  }
+
+  const dbUser = await prisma.user.findUnique({ where: { id: userId } });
+  if (!dbUser) {
+    res.status(404).json({ success: false, error: 'User account not found' });
     return;
   }
 
   const body = bulkSyncSchema.parse(req.body);
-  const userName = (req.body as any).userName || (req.body as any).name || 'Traveler';
-  const userEmail = (req.body as any).email || `${userId}@triptrail.local`;
-  const homeCountry = (req.body as any).homeCountry || 'IN';
-  const clientAtlasShareHash = (req.body as any).atlasShareHash;
-  const clientUsername = (req.body as any).username;
+  const clientAtlasShareHash = typeof (req.body as any).atlasShareHash === 'string' ? (req.body as any).atlasShareHash.trim() : undefined;
 
-  // Ensure user exists in database to prevent foreign key errors
-  let dbUser = await prisma.user.findUnique({ where: { id: userId } });
-  if (!dbUser && !userId.startsWith('usr_demo_')) {
-    try {
-      const chars = '23456789abcdefghjkmnpqrstuvwxyz';
-      let atlasShareHash = clientAtlasShareHash || 'at_';
-      if (!clientAtlasShareHash) {
-        for (let i = 0; i < 10; i++) {
-          atlasShareHash += chars.charAt(Math.floor(Math.random() * chars.length));
-        }
-      }
-      const username = clientUsername || userName.toLowerCase().trim().replace(/[^a-z0-9]/g, '_').replace(/_+/g, '_').replace(/^_|_$/g, '') || `traveler_${userId.slice(-6)}`;
-
-      dbUser = await prisma.user.create({
-        data: {
-          id: userId,
-          name: userName,
-          email: userEmail,
-          username,
-          atlasShareHash,
-          homeCountry,
-          avatarUrl: (req.body as any).avatarUrl || null,
-          bio: (req.body as any).bio || null,
-          isProfileCompleted: true
-        }
-      });
-    } catch {
-      // User may already exist with this email or concurrent insert
-    }
-  } else if (dbUser && clientAtlasShareHash && dbUser.atlasShareHash !== clientAtlasShareHash) {
-    try {
+  if (!dbUser.atlasShareHash && clientAtlasShareHash && clientAtlasShareHash.startsWith('at_')) {
+    const hashOwner = await prisma.user.findUnique({ where: { atlasShareHash: clientAtlasShareHash } });
+    if (!hashOwner) {
       await prisma.user.update({
         where: { id: userId },
-        data: {
-          atlasShareHash: clientAtlasShareHash,
-          username: clientUsername || undefined
-        }
-      });
-    } catch {
-      // Ignore
+        data: { atlasShareHash: clientAtlasShareHash }
+      }).catch(() => {});
     }
   }
 
-  if (body.countries.length > 0) {
-    await prisma.$transaction(
-      body.countries.map(c =>
-        prisma.visitedCountry.upsert({
-          where: {
-            userId_countryCode: {
-              userId,
-              countryCode: c.countryCode
-            }
-          },
-          create: {
+  const incomingCodes = body.countries.map(c => c.countryCode);
+
+  await prisma.$transaction(async (tx) => {
+    // Delete any countries the user unmarked
+    await tx.visitedCountry.deleteMany({
+      where: {
+        userId,
+        ...(incomingCodes.length > 0 ? { countryCode: { notIn: incomingCodes } } : {})
+      }
+    });
+
+    for (const c of body.countries) {
+      const encodedNotes = encodeTrackerNotes(c.notes, c.color, c.continent);
+      await tx.visitedCountry.upsert({
+        where: {
+          userId_countryCode: {
             userId,
-            countryCode: c.countryCode,
-            countryName: c.countryName,
-            status: c.status,
-            visitedYear: c.visitedYear || null,
-            notes: c.notes || null,
-            flagEmoji: c.flagEmoji || null
-          },
-          update: {
-            countryName: c.countryName,
-            status: c.status,
-            visitedYear: c.visitedYear || null,
-            notes: c.notes || null,
-            flagEmoji: c.flagEmoji || null,
-            updatedAt: new Date()
+            countryCode: c.countryCode
           }
-        })
-      )
-    );
-  }
+        },
+        create: {
+          userId,
+          countryCode: c.countryCode,
+          countryName: c.countryName,
+          status: c.status,
+          visitedYear: c.visitedYear || null,
+          notes: encodedNotes,
+          flagEmoji: c.flagEmoji || null
+        },
+        update: {
+          countryName: c.countryName,
+          status: c.status,
+          visitedYear: c.visitedYear || null,
+          notes: encodedNotes,
+          flagEmoji: c.flagEmoji || null,
+          updatedAt: new Date()
+        }
+      });
+    }
+  });
 
   const updated = await prisma.visitedCountry.findMany({
-    where: { userId }
+    where: { userId },
+    orderBy: { updatedAt: 'desc' }
   });
 
   res.json({
     success: true,
-    countries: updated
+    countries: updated.map(row => {
+      const decoded = decodeTrackerNotes(row.notes);
+      return {
+        ...row,
+        notes: decoded.notes || null,
+        color: decoded.color || null,
+        continent: decoded.continent || null
+      };
+    })
   });
 }
 
@@ -182,7 +250,6 @@ export async function getPublicAtlasProfile(req: Request, res: Response): Promis
       name: true,
       username: true,
       atlasShareHash: true,
-      email: true,
       avatarUrl: true,
       bio: true,
       homeCity: true,
@@ -190,7 +257,7 @@ export async function getPublicAtlasProfile(req: Request, res: Response): Promis
     }
   });
 
-  // 2. Fallback fuzzy search by nameSlug or email prefix
+  // 2. Fallback search by nameSlug
   if (!user) {
     const users = await prisma.user.findMany({
       select: {
@@ -198,7 +265,6 @@ export async function getPublicAtlasProfile(req: Request, res: Response): Promis
         name: true,
         username: true,
         atlasShareHash: true,
-        email: true,
         avatarUrl: true,
         bio: true,
         homeCity: true,
@@ -213,9 +279,6 @@ export async function getPublicAtlasProfile(req: Request, res: Response): Promis
       const nameSlug = u.name.toLowerCase().replace(/[^a-z0-9]/g, '_').replace(/_+/g, '_').replace(/^_|_$/g, '');
       if (nameSlug === clean) return true;
       if (nameSlug.replace(/[^a-z0-9]/g, '') === cleanAlphanumeric) return true;
-      const emailPrefix = u.email.split('@')[0].toLowerCase().replace(/[^a-z0-9]/g, '_');
-      if (emailPrefix === clean) return true;
-      if (emailPrefix.replace(/[^a-z0-9]/g, '') === cleanAlphanumeric) return true;
       return false;
     }) || null;
   }
@@ -236,9 +299,9 @@ export async function getPublicAtlasProfile(req: Request, res: Response): Promis
           homeCity: 'Zurich, Switzerland',
           isAtlasPublic: true,
           trackedCountries: [
-            { countryCode: 'IT', countryName: 'Italy', flag: '🇮🇹', continent: 'Europe', status: 'visited', yearVisited: 2025 },
-            { countryCode: 'FR', countryName: 'France', flag: '🇫🇷', continent: 'Europe', status: 'visited', yearVisited: 2024 },
-            { countryCode: 'CH', countryName: 'Switzerland', flag: '🇨🇭', continent: 'Europe', status: 'visited', yearVisited: 2023 }
+            { countryCode: 'IT', countryName: 'Italy', flag: '🇮🇹', continent: 'Europe', color: '#ff6b4a', coordinates: [41.8719, 12.5674], status: 'visited', yearVisited: 2025, updatedAt: new Date().toISOString() },
+            { countryCode: 'FR', countryName: 'France', flag: '🇫🇷', continent: 'Europe', color: '#8b5cf6', coordinates: [46.2276, 2.2137], status: 'visited', yearVisited: 2024, updatedAt: new Date().toISOString() },
+            { countryCode: 'CH', countryName: 'Switzerland', flag: '🇨🇭', continent: 'Europe', color: '#10b981', coordinates: [46.8182, 8.2275], status: 'visited', yearVisited: 2023, updatedAt: new Date().toISOString() }
           ],
           trackedStates: [],
           stats: {
@@ -247,9 +310,9 @@ export async function getPublicAtlasProfile(req: Request, res: Response): Promis
             worldPercentage: 1.5,
             continentsExplored: 1,
             totalContinents: 7,
-            explorerRank: 'Global Explorer',
-            rankEmoji: '✈️',
-            nextRankThreshold: 10
+            explorerRank: 'Wanderer',
+            rankEmoji: '🎒',
+            nextRankThreshold: 5
           },
           updatedAt: new Date().toISOString()
         }
@@ -261,7 +324,6 @@ export async function getPublicAtlasProfile(req: Request, res: Response): Promis
     return;
   }
 
-  // Ensure user has an atlasShareHash
   let atlasShareHash = user.atlasShareHash;
   if (!atlasShareHash) {
     const chars = '23456789abcdefghjkmnpqrstuvwxyz';
@@ -269,14 +331,10 @@ export async function getPublicAtlasProfile(req: Request, res: Response): Promis
     for (let i = 0; i < 10; i++) {
       atlasShareHash += chars.charAt(Math.floor(Math.random() * chars.length));
     }
-    try {
-      await prisma.user.update({
-        where: { id: user.id },
-        data: { atlasShareHash }
-      });
-    } catch {
-      // Ignore
-    }
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { atlasShareHash }
+    }).catch(() => {});
   }
 
   const countries = await prisma.visitedCountry.findMany({
@@ -285,6 +343,26 @@ export async function getPublicAtlasProfile(req: Request, res: Response): Promis
   });
 
   const nameSlug = user.username || user.name.toLowerCase().replace(/[^a-z0-9]/g, '_').replace(/_+/g, '_').replace(/^_|_$/g, '') || user.id;
+
+  const trackedCountries = countries.map(c => {
+    const decoded = decodeTrackerNotes(c.notes);
+    const isBucket = c.status === 'bucketlist' || c.status === 'bucket_list';
+    return {
+      countryCode: c.countryCode,
+      countryName: c.countryName,
+      flag: c.flagEmoji || '🏳️',
+      continent: decoded.continent || 'Global',
+      color: decoded.color || (isBucket ? '#38bdf8' : '#ff6b4a'),
+      coordinates: [20, 0] as [number, number],
+      status: isBucket ? 'bucket_list' : c.status,
+      yearVisited: !isBucket ? (c.visitedYear || undefined) : undefined,
+      targetYear: isBucket ? (c.visitedYear || undefined) : undefined,
+      notes: decoded.notes || undefined,
+      updatedAt: c.updatedAt.toISOString()
+    };
+  });
+
+  const stats = computeStatsFromCountries(trackedCountries);
 
   res.json({
     success: true,
@@ -298,27 +376,9 @@ export async function getPublicAtlasProfile(req: Request, res: Response): Promis
       homeCountry: user.homeCountry || 'IN',
       homeCity: user.homeCity || undefined,
       isAtlasPublic: true,
-      trackedCountries: countries.map(c => ({
-        countryCode: c.countryCode,
-        countryName: c.countryName,
-        flag: c.flagEmoji || '🏳️',
-        continent: 'Global',
-        status: c.status === 'bucketlist' ? 'bucket_list' : c.status,
-        yearVisited: c.visitedYear || undefined,
-        notes: c.notes || undefined,
-        updatedAt: c.updatedAt.toISOString()
-      })),
+      trackedCountries,
       trackedStates: [],
-      stats: {
-        visitedCount: countries.filter(c => c.status === 'visited').length,
-        bucketListCount: countries.filter(c => c.status === 'bucketlist').length,
-        worldPercentage: Number(((countries.filter(c => c.status === 'visited').length / 195) * 100).toFixed(1)),
-        continentsExplored: 1,
-        totalContinents: 7,
-        explorerRank: countries.filter(c => c.status === 'visited').length >= 10 ? 'World Voyager' : 'Global Explorer',
-        rankEmoji: '✈️',
-        nextRankThreshold: 10
-      },
+      stats,
       updatedAt: new Date().toISOString()
     }
   });

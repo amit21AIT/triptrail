@@ -2,7 +2,7 @@ import { Request, Response } from 'express';
 import { z } from 'zod';
 import { prisma } from '../db.js';
 import { env } from '../config/env.js';
-import { AIQuotaExceeded, getAIQuota, reserveAIGeneration } from '../services/aiQuota.js';
+import { AIQuotaExceeded, getAIQuota, releaseAIGeneration, reserveAIGeneration } from '../services/aiQuota.js';
 
 const aiGenerateSchema = z.object({
   destination: z.string().min(1, 'Destination is required'),
@@ -18,16 +18,42 @@ const aiGenerateSchema = z.object({
 });
 
 const GROQ_CANDIDATE_MODELS = [
+  'llama-3.3-70b-versatile',
   'openai/gpt-oss-120b',
-  'qwen/qwen3.8-27b',
-  'qwen/qwen3.6-27b',
-  'groq/compound'
+  'llama-3.1-8b-instant',
+  'qwen/qwen3.8-27b'
 ];
+
+const CURRENCY_SYMBOLS: Record<string, string> = {
+  INR: '₹',
+  USD: '$',
+  EUR: '€',
+  GBP: '£',
+  JPY: '¥',
+  AUD: 'A$',
+  CAD: 'C$',
+  SGD: 'S$',
+  AED: 'AED ',
+  THB: '฿'
+};
+
+function normalizeCurrency(raw?: string): { code: string; symbol: string } {
+  const clean = (raw || 'INR').trim().slice(0, 3).toUpperCase();
+  const code = /^[A-Z]{3}$/.test(clean) ? clean : 'INR';
+  return { code, symbol: CURRENCY_SYMBOLS[code] || `${code} ` };
+}
+
+function formatMoneyForPrompt(amount: number, currencyCode: string): string {
+  const { code, symbol } = normalizeCurrency(currencyCode);
+  const locale = code === 'INR' ? 'en-IN' : 'en-US';
+  return `${symbol}${Math.round(amount).toLocaleString(locale)}`;
+}
 
 function calibrateTripParameters(
   destination: string,
   requestedDays: number,
-  requestedBudget: number
+  requestedBudget: number,
+  currencyCode: string
 ): { calibratedDays: number; calibratedBudget: number; calibrationNote?: string } {
   let calibratedDays = requestedDays;
   let calibratedBudget = requestedBudget;
@@ -41,15 +67,33 @@ function calibrateTripParameters(
     notes.push(`Trip duration optimized to a 10-day comprehensive circuit for ${destination} to cover prime highlights without fatigue.`);
   }
 
-  const minTripFloor = 2500 * calibratedDays;
-  const luxuryTripCeiling = 45000 * calibratedDays;
+  const { code } = normalizeCurrency(currencyCode);
+  let minDailyRate = 2500;
+  let luxuryDailyRate = 45000;
+
+  if (['USD', 'EUR', 'GBP', 'AUD', 'CAD', 'SGD'].includes(code)) {
+    minDailyRate = 65;
+    luxuryDailyRate = 1200;
+  } else if (code === 'AED') {
+    minDailyRate = 240;
+    luxuryDailyRate = 4400;
+  } else if (code === 'JPY') {
+    minDailyRate = 8500;
+    luxuryDailyRate = 150000;
+  } else if (code === 'THB') {
+    minDailyRate = 1600;
+    luxuryDailyRate = 35000;
+  }
+
+  const minTripFloor = minDailyRate * calibratedDays;
+  const luxuryTripCeiling = luxuryDailyRate * calibratedDays;
 
   if (calibratedBudget <= 0 || calibratedBudget < minTripFloor * 0.4) {
     calibratedBudget = minTripFloor;
-    notes.push(`Budget calibrated to a realistic explorer tier for ${destination} (₹${calibratedBudget.toLocaleString('en-IN')}).`);
+    notes.push(`Budget calibrated to a realistic explorer tier for ${destination} (${formatMoneyForPrompt(calibratedBudget, code)}).`);
   } else if (calibratedBudget > luxuryTripCeiling * 8) {
     calibratedBudget = luxuryTripCeiling;
-    notes.push(`Budget optimized to an ultra-luxury 5-star experience tier (₹${calibratedBudget.toLocaleString('en-IN')}).`);
+    notes.push(`Budget optimized to an ultra-luxury 5-star experience tier (${formatMoneyForPrompt(calibratedBudget, code)}).`);
   }
 
   return {
@@ -155,7 +199,8 @@ async function fetchGroqSingleBlueprint(
           response_format: { type: 'json_object' },
           max_tokens: 4500,
           temperature: 0.5
-        })
+        }),
+        signal: AbortSignal.timeout(25000)
       });
 
       if (resp.ok) {
@@ -164,7 +209,10 @@ async function fetchGroqSingleBlueprint(
         if (content && content.trim()) {
           const clean = content.replace(/```json/gi, '').replace(/```/g, '').trim();
           const parsed = JSON.parse(clean);
-          return parsed.blueprint || parsed.blueprints?.[0] || parsed;
+          const bp = parsed.blueprint || parsed.blueprints?.[0] || parsed;
+          if (bp && Array.isArray(bp.days) && bp.days.length > 0) {
+            return bp;
+          }
         }
       }
     } catch (err) {
@@ -195,6 +243,7 @@ export async function getAIBlueprintQuota(req: Request, res: Response): Promise<
 export async function generateAIBlueprints(req: Request, res: Response): Promise<void> {
   const startTime = Date.now();
   const userId = req.user!.id;
+  let quotaReserved = false;
 
   try {
     const body = aiGenerateSchema.parse(req.body);
@@ -206,18 +255,18 @@ export async function generateAIBlueprints(req: Request, res: Response): Promise
     const groqApiKey = env.GROQ_API_KEY;
 
     if (!groqApiKey) {
-      res.status(400).json({
+      res.status(503).json({
         success: false,
         error: 'AI generation is not configured on the server.'
       });
       return;
     }
 
-    // Count accepted requests before contacting the paid provider. Failed provider
-    // calls still consume scarce API capacity, so retries count as new attempts.
+    const { code: cleanCurrency } = normalizeCurrency(body.currency);
     const quota = await reserveAIGeneration(req, res);
+    quotaReserved = true;
 
-    const calibration = calibrateTripParameters(body.destination, body.daysCount, body.budget);
+    const calibration = calibrateTripParameters(body.destination, body.daysCount, body.budget, cleanCurrency);
 
     const balancedPrompt = buildSingleBlueprintPrompt(
       body.destination,
@@ -225,7 +274,7 @@ export async function generateAIBlueprints(req: Request, res: Response): Promise
       body.partyType,
       body.vibes,
       Math.round(calibration.calibratedBudget * 0.95),
-      body.currency,
+      cleanCurrency,
       'balanced',
       body.specialInstructions,
       body.centerCoordinates
@@ -237,7 +286,7 @@ export async function generateAIBlueprints(req: Request, res: Response): Promise
       body.partyType,
       body.vibes,
       Math.round(calibration.calibratedBudget * 1.05),
-      body.currency,
+      cleanCurrency,
       'fast',
       body.specialInstructions,
       body.centerCoordinates
@@ -285,6 +334,9 @@ export async function generateAIBlueprints(req: Request, res: Response): Promise
       res.status(429).json({ success: false, limitReached: true, error: error.message });
       return;
     }
+    if (quotaReserved) {
+      await releaseAIGeneration(req, res);
+    }
     const durationMs = Date.now() - startTime;
     try {
       await prisma.aILog.create({
@@ -302,7 +354,7 @@ export async function generateAIBlueprints(req: Request, res: Response): Promise
       // Non-blocking log
     }
 
-    res.status(500).json({
+    res.status(502).json({
       success: false,
       error: error?.message || 'Failed to generate AI trip blueprints'
     });

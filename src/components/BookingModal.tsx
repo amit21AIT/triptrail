@@ -23,10 +23,12 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   const toast = useToast();
   const [type, setType] = useState<BookingType>(existingBooking?.type || 'hotel');
   const [providerName, setProviderName] = useState(existingBooking?.providerName || '');
+  const [referenceCode, setReferenceCode] = useState(existingBooking?.referenceCode || '');
   const [timing, setTiming] = useState(existingBooking?.timing || '');
   const [checkInTime, setCheckInTime] = useState(existingBooking?.checkInTime || '');
   const [checkOutTime, setCheckOutTime] = useState(existingBooking?.checkOutTime || '');
   const [bookingUrl, setBookingUrl] = useState(existingBooking?.bookingUrl || '');
+  const [notes, setNotes] = useState(existingBooking?.notes || '');
   const [attachmentName, setAttachmentName] = useState(existingBooking?.attachmentName || '');
   const [attachmentData, setAttachmentData] = useState(existingBooking?.attachmentData || '');
   const [attachmentType, setAttachmentType] = useState(existingBooking?.attachmentType || '');
@@ -35,20 +37,24 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     if (existingBooking) {
       setType(existingBooking.type || 'hotel');
       setProviderName(existingBooking.providerName || '');
+      setReferenceCode(existingBooking.referenceCode || '');
       setTiming(existingBooking.timing || '');
       setCheckInTime(existingBooking.checkInTime || '');
       setCheckOutTime(existingBooking.checkOutTime || '');
       setBookingUrl(existingBooking.bookingUrl || '');
+      setNotes(existingBooking.notes || '');
       setAttachmentName(existingBooking.attachmentName || '');
       setAttachmentData(existingBooking.attachmentData || '');
       setAttachmentType(existingBooking.attachmentType || '');
     } else {
       setType('hotel');
       setProviderName('');
+      setReferenceCode('');
       setTiming('');
       setCheckInTime('');
       setCheckOutTime('');
       setBookingUrl('');
+      setNotes('');
       setAttachmentName('');
       setAttachmentData('');
       setAttachmentType('');
@@ -95,14 +101,16 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     onSaveBooking({
       id: existingBooking?.id || `bk-${Date.now()}-${Math.random().toString(36).substr(2, 5)}`,
       type,
-      providerName,
-      timing,
-      checkInTime: type === 'hotel' ? checkInTime : undefined,
-      checkOutTime: type === 'hotel' ? checkOutTime : undefined,
-      bookingUrl,
-      attachmentName,
-      attachmentData,
-      attachmentType
+      providerName: providerName.trim(),
+      referenceCode: referenceCode.trim() || undefined,
+      timing: timing.trim() || undefined,
+      checkInTime: type === 'hotel' ? (checkInTime || undefined) : undefined,
+      checkOutTime: type === 'hotel' ? (checkOutTime || undefined) : undefined,
+      bookingUrl: bookingUrl.trim() || undefined,
+      notes: notes.trim() || undefined,
+      attachmentName: attachmentName || undefined,
+      attachmentData: attachmentData || undefined,
+      attachmentType: attachmentType || undefined
     });
     onClose();
   };
@@ -205,16 +213,46 @@ export const BookingModal: React.FC<BookingModalProps> = ({
             </div>
           )}
 
+          <div className="modal-form-grid-2">
+            <div className="form-group">
+              <label className="form-label">
+                <FileText size={13} /> Confirmation / PNR Code (Optional)
+              </label>
+              <input
+                type="text"
+                className="input-field"
+                placeholder="e.g. PNR-8492A"
+                value={referenceCode}
+                onChange={(e) => setReferenceCode(e.target.value)}
+                style={{ paddingLeft: '1rem' }}
+              />
+            </div>
+
+            <div className="form-group">
+              <label className="form-label">
+                <Link size={13} /> Reservation / Ticket Link (Optional)
+              </label>
+              <input
+                type="text"
+                className="input-field"
+                placeholder="https://..."
+                value={bookingUrl}
+                onChange={(e) => setBookingUrl(e.target.value)}
+                style={{ paddingLeft: '1rem' }}
+              />
+            </div>
+          </div>
+
           <div className="form-group">
             <label className="form-label">
-              <Link size={13} /> Reservation / Ticket Link (Optional)
+              <FileText size={13} /> Notes / Seat / Room Details (Optional)
             </label>
             <input
               type="text"
               className="input-field"
-              placeholder="https://..."
-              value={bookingUrl}
-              onChange={(e) => setBookingUrl(e.target.value)}
+              placeholder="e.g. Breakfast included, Terminal 2, Window seat 14A"
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
               style={{ paddingLeft: '1rem' }}
             />
           </div>

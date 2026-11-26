@@ -17,7 +17,7 @@ export const MemoriesPage: React.FC = () => {
   const { tripId } = useParams<{ tripId: string }>();
   const navigate = useNavigate();
   const { currentUser, signOut, updateProfile } = useAuth();
-  const { currentTrip, userTrips, loadTripById, saveTrip } = useTrip();
+  const { currentTrip, userTrips, isSyncingTrips, loadTripById, ensureTripLoaded, saveTrip } = useTrip();
   const { theme, toggleTheme } = useTheme();
   const toast = useToast();
 
@@ -26,23 +26,30 @@ export const MemoriesPage: React.FC = () => {
   const [scrapbookPreview, setScrapbookPreview] = useState(false);
 
   useEffect(() => {
+    let cancelled = false;
     if (tripId) {
       if (!currentTrip || currentTrip.id !== tripId) {
         const loaded = loadTripById(tripId);
-        if (!loaded && userTrips.length > 0 && !userTrips.some(t => t.id === tripId)) {
-          navigate(`/memories/${userTrips[0].id}`, { replace: true });
-        } else if (!loaded && userTrips.length === 0) {
-          navigate('/', { replace: true });
+        if (!loaded && !isSyncingTrips) {
+          void ensureTripLoaded(tripId).then(fetched => {
+            if (cancelled || fetched) return;
+            if (userTrips.length > 0) {
+              navigate(`/memories/${userTrips[0].id}`, { replace: true });
+            } else {
+              navigate('/', { replace: true });
+            }
+          });
         }
       }
     } else if (currentTrip) {
       navigate(`/memories/${currentTrip.id}`, { replace: true });
     } else if (userTrips.length > 0) {
       navigate(`/memories/${userTrips[0].id}`, { replace: true });
-    } else {
+    } else if (!isSyncingTrips) {
       navigate('/', { replace: true });
     }
-  }, [tripId, currentTrip, loadTripById, userTrips, navigate]);
+    return () => { cancelled = true; };
+  }, [tripId, currentTrip, isSyncingTrips, loadTripById, ensureTripLoaded, userTrips, navigate]);
 
   const activeTrip = (tripId ? userTrips.find(t => t.id === tripId) : null) || currentTrip || userTrips[0];
   const visitedCountriesCount = getTrackedCountries(currentUser?.id).filter(c => c.status === 'visited').length;

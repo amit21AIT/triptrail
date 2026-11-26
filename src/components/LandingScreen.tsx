@@ -24,7 +24,7 @@ import {
   SlidersHorizontal
 } from 'lucide-react';
 import type { Trip, PartyType } from '../types/trip';
-import { formatCurrency, formatBudgetCompact, formatDateRange, getSeasonFromDate, getCurrencyBudgetConfig } from '../types/trip';
+import { formatCurrency, formatBudgetCompact, formatDateRange, getSeasonFromDate, getCurrencyBudgetConfig, normalizeCurrencyCode } from '../types/trip';
 import { VIBE_OPTIONS } from '../services/destinationsData';
 import { searchDestinationsAutocomplete } from '../services/geocoding';
 import type { DestinationSuggestion } from '../services/geocoding';
@@ -54,7 +54,7 @@ interface LandingScreenProps {
     startDate?: string,
     endDate?: string
   ) => void;
-  onOpenTrip: (trip: Trip, mode: 'planner' | 'itinerary' | 'memories') => void;
+  onOpenTrip: (trip: Trip, mode: 'planner' | 'itinerary' | 'expenses' | 'memories') => void;
   onDeleteTrip: (tripId: string) => void;
   onUpdateTrip?: (updatedTrip: Trip) => void;
   onOpenRoamMap?: () => void;
@@ -70,7 +70,7 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
 }) => {
   const toast = useToast();
   const { currentUser } = useAuth();
-  const currency = currentUser?.preferredCurrency || 'INR';
+  const currency = normalizeCurrencyCode(currentUser?.preferredCurrency || 'INR');
   const currencyBudgetConfig = getCurrencyBudgetConfig(currency);
 
   const { startTour, isTourActive, currentStepIndex } = useTour();

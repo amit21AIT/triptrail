@@ -1,5 +1,5 @@
 import type { User, UserSession, AuthCredentials, SignUpData, UserProfileUpdates, UserStats } from '../types/auth';
-import type { Trip } from '../types/trip';
+import { normalizeCurrencyCode, type Trip } from '../types/trip';
 import { DEMO_USER_TRIPS } from './destinationsData';
 import { api } from './apiClient';
 
@@ -24,30 +24,12 @@ const SESSION_STORAGE_KEY = 'roamcanvas_active_session';
 const CURRENT_USER_STORAGE_KEY = 'roamcanvas_current_user';
 const SESSION_DURATION_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
 
-// SECURITY: Session token is stored in sessionStorage (not localStorage).
-// sessionStorage is cleared when the browser tab is closed, limiting the window
-// for XSS-based token theft. Note: real sessions use httpOnly server cookies.
 const sessionStore = sessionStorage;
 
 interface StoredUserAccount {
   user: User;
   passwordHash: string;
   salt: string;
-}
-
-// Cryptographic SHA-256 Hashing with Salt using Web Crypto API
-async function hashPasswordWithSalt(password: string, salt: string): Promise<string> {
-  const enc = new TextEncoder();
-  const data = enc.encode(`${salt}__roamcanvas__${password}`);
-  const hashBuffer = await crypto.subtle.digest('SHA-256', data);
-  const hashArray = Array.from(new Uint8Array(hashBuffer));
-  return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
-}
-
-function generateRandomSalt(): string {
-  const arr = new Uint8Array(16);
-  crypto.getRandomValues(arr);
-  return Array.from(arr).map(b => b.toString(16).padStart(2, '0')).join('');
 }
 
 function getAllStoredAccounts(): StoredUserAccount[] {
@@ -71,28 +53,108 @@ function isStorageQuotaError(error: unknown): boolean {
   );
 }
 
+function normalizeUserObject(user: User): User {
+  return {
+    ...user,
+    avatarUrl: user.avatarUrl || undefined,
+    phone: user.phone || undefined,
+    bio: user.bio || undefined,
+    homeCity: user.homeCity || undefined,
+    homeCountry: user.homeCountry || 'IN',
+    preferredCurrency: normalizeCurrencyCode(user.preferredCurrency || 'INR')
+  };
+}
+
+function migrateLegacyLocalUserId(oldId: string, newId: string): void {
+  if (!oldId || !newId || oldId === newId) return;
+  try {
+    const oldTripKey = `roamcanvas_user_trips_${oldId}`;
+    const newTripKey = `roamcanvas_user_trips_${newId}`;
+    const oldTripsRaw = localStorage.getItem(oldTripKey);
+    if (oldTripsRaw && !localStorage.getItem(newTripKey)) {
+      const parsed = JSON.parse(oldTripsRaw);
+      if (Array.isArray(parsed)) {
+        const migrated = parsed.map((t: any) => ({ ...t, userId: newId }));
+        localStorage.setItem(newTripKey, JSON.stringify(migrated));
+      }
+      localStorage.removeItem(oldTripKey);
+    }
+
+    const oldCountriesKey = `roamcanvas_roammap_countries_${oldId}`;
+    const newCountriesKey = `roamcanvas_roammap_countries_${newId}`;
+    const oldCountries = localStorage.getItem(oldCountriesKey);
+    if (oldCountries && !localStorage.getItem(newCountriesKey)) {
+      localStorage.setItem(newCountriesKey, oldCountries);
+      localStorage.removeItem(oldCountriesKey);
+    }
+
+    const oldHomeKey = `roamcanvas_roammap_homeCountry_${oldId}`;
+    const newHomeKey = `roamcanvas_roammap_homeCountry_${newId}`;
+    const oldHome = localStorage.getItem(oldHomeKey);
+    if (oldHome && !localStorage.getItem(newHomeKey)) {
+      localStorage.setItem(newHomeKey, oldHome);
+      localStorage.removeItem(oldHomeKey);
+    }
+
+    const statePrefix = `roamcanvas_roammap_states_${oldId}_`;
+    const keysToMove: string[] = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith(statePrefix)) keysToMove.push(k);
+    }
+    for (const oldKey of keysToMove) {
+      const countrySuffix = oldKey.slice(statePrefix.length);
+      const newKey = `roamcanvas_roammap_states_${newId}_${countrySuffix}`;
+      const val = localStorage.getItem(oldKey);
+      if (val && !localStorage.getItem(newKey)) {
+        localStorage.setItem(newKey, val);
+      }
+      localStorage.removeItem(oldKey);
+    }
+  } catch {
+    // Ignore storage migration issues
+  }
+}
+
 function cacheCurrentUser(user: User): void {
-  // Keep the active identity in sessionStorage, whose quota is independent
-  // from the trip/photo-heavy localStorage database.
-  sessionStore.setItem(CURRENT_USER_STORAGE_KEY, JSON.stringify(user));
+  try {
+    sessionStore.setItem(CURRENT_USER_STORAGE_KEY, JSON.stringify(user));
+  } catch {
+    // Ignore sessionStorage errors
+  }
 }
 
 export function establishServerSession(serverUser: User, token: string): { user: User; session: UserSession } {
+  const normalizedServerUser = normalizeUserObject(serverUser);
   const accounts = getAllStoredAccounts();
-  const existing = accounts.find(account => account.user.email.toLowerCase() === serverUser.email.toLowerCase());
-  // Keep a legacy local ID so existing offline trips remain visible. The JWT
-  // contains the real server user ID used by the AI quota and other API routes.
-  const user = existing
-    ? { ...existing.user, ...serverUser, id: existing.user.id }
-    : serverUser;
-  if (existing) existing.user = user;
-  else accounts.push({ user, passwordHash: '', salt: '' });
+  const existingIndex = accounts.findIndex(
+    account =>
+      account.user.id === normalizedServerUser.id ||
+      account.user.email.toLowerCase() === normalizedServerUser.email.toLowerCase()
+  );
+
+  if (existingIndex >= 0 && accounts[existingIndex].user.id !== normalizedServerUser.id) {
+    migrateLegacyLocalUserId(accounts[existingIndex].user.id, normalizedServerUser.id);
+  }
+
+  const user: User = existingIndex >= 0
+    ? normalizeUserObject({
+        ...accounts[existingIndex].user,
+        ...normalizedServerUser,
+        id: normalizedServerUser.id
+      })
+    : normalizedServerUser;
+
+  if (existingIndex >= 0) {
+    accounts[existingIndex].user = user;
+  } else {
+    accounts.push({ user, passwordHash: '', salt: '' });
+  }
+
   try {
     saveAllStoredAccounts(accounts);
   } catch (error) {
     if (!isStorageQuotaError(error)) throw error;
-    // Authentication must not fail because offline trip/photo storage is full.
-    // The verified server user remains available for this browser session.
   }
   cacheCurrentUser(user);
 
@@ -145,11 +207,9 @@ export function isValidEmail(email: string): boolean {
   return regex.test(email.trim());
 }
 
-
-
 /**
  * Send 6-digit OTP for user registration.
- * Checks for existing duplicate accounts and dispatches real email via server.
+ * Relies on the backend database as the authoritative source of registered emails.
  */
 export async function sendRegistrationOtp(email: string, name?: string): Promise<{ success: boolean; message: string }> {
   const cleanEmail = email.trim().toLowerCase();
@@ -158,14 +218,6 @@ export async function sendRegistrationOtp(email: string, name?: string): Promise
     throw new Error('Please enter a valid email address.');
   }
 
-  // 1. Local duplicate account check
-  const accounts = getAllStoredAccounts();
-  const existing = accounts.find(a => a.user.email.toLowerCase() === cleanEmail);
-  if (existing) {
-    throw new Error('An account with this email address already exists. Please sign in instead.');
-  }
-
-  // 2. Dispatch real email OTP via server
   const apiRes = await api.sendOtp({ email: cleanEmail, name });
   if (!apiRes.success) {
     if (apiRes.error && apiRes.error.toLowerCase().includes('already exists')) {
@@ -225,12 +277,6 @@ export async function registerUser(data: SignUpData): Promise<{ user: User; sess
     throw new Error('Passwords do not match');
   }
 
-  const accounts = getAllStoredAccounts();
-  const existing = accounts.find(a => a.user.email.toLowerCase() === cleanEmail);
-  if (existing) {
-    throw new Error('An account with this email address already exists. Please sign in instead.');
-  }
-
   const result = await api.register({
     name: cleanName,
     email: cleanEmail,
@@ -265,66 +311,34 @@ export async function authenticateUser(credentials: AuthCredentials): Promise<{ 
 
 // Get or Initialize Rich Showcase Demo Account
 export async function getOrCreateDemoAccount(): Promise<{ user: User; session: UserSession }> {
-  const accounts = getAllStoredAccounts();
-  const demoEmail = 'demo@roamcanvas.app';
-  let account = accounts.find(a => a.user.email === demoEmail);
-
-  if (!account) {
-    const demoUser: User = {
-      id: 'usr_demo_elena_rostova',
-      email: demoEmail,
-      name: 'Elena Rostova',
-      username: 'elena',
-      atlasShareHash: 'at_elena_voyage',
-      avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80',
-      bio: 'Travel photographer & slow-travel enthusiast exploring offbeat alleys, mountain sunrises & local food.',
-      homeCity: 'Zurich, Switzerland',
-      homeCountry: 'CH',
-      phone: '+41 44 668 1800',
-      isProfileCompleted: true,
-      preferredCurrency: 'EUR (€)',
-      favoriteVibes: ['Beach & Coastal', 'Food & Culinary', 'Connect with Nature', 'History & Culture'],
-      createdAt: '2025-01-15T09:00:00.000Z',
-      updatedAt: new Date().toISOString()
-    };
-    const salt = generateRandomSalt();
-    const passwordHash = await hashPasswordWithSalt('RoamCanvas2026!', salt);
-    account = { user: demoUser, passwordHash, salt };
-    accounts.push(account);
-    saveAllStoredAccounts(accounts);
-  } else {
-    let updated = false;
-    if (!account.user.atlasShareHash) {
-      account.user.atlasShareHash = 'at_elena_voyage';
-      updated = true;
-    }
-    if (!account.user.username) {
-      account.user.username = 'elena';
-      updated = true;
-    }
-    if (updated) saveAllStoredAccounts(accounts);
-  }
-
   const result = await api.demoLogin();
   if (!result.success || !result.data?.user || !result.data?.token) {
     throw new Error(result.error || 'The demo workspace could not be authenticated. Please try again.');
   }
 
-  // Demo access uses the same server-issued JWT as every other account. This
-  // keeps protected APIs consistent and prevents a refresh from exposing a
-  // client-only, half-authenticated state.
+  // Migrate any legacy 'usr_demo_elena_rostova' local storage data to the server user ID
+  if (result.data.user.id !== 'usr_demo_elena_rostova') {
+    migrateLegacyLocalUserId('usr_demo_elena_rostova', result.data.user.id);
+  }
+
   const established = establishServerSession(result.data.user, result.data.token);
 
-  // Seed demo trips ONLY on first-ever access (when no trip data exists at all).
-  // Never overwrite existing trips — the user may have created new ones.
-  const userKey = `roamcanvas_user_trips_${established.user.id}`;
-  const existingTrips = localStorage.getItem(userKey);
-  if (!existingTrips) {
-    const customizedDemoTrips = DEMO_USER_TRIPS.map(t => ({
-      ...t,
-      userId: established.user.id
-    }));
-    localStorage.setItem(userKey, JSON.stringify(customizedDemoTrips));
+  // Seed demo trips on first access if empty
+  try {
+    const userKey = `roamcanvas_user_trips_${established.user.id}`;
+    const existingRaw = localStorage.getItem(userKey);
+    const existingParsed = existingRaw ? JSON.parse(existingRaw) : null;
+    if (!Array.isArray(existingParsed) || existingParsed.length === 0) {
+      const customizedDemoTrips = DEMO_USER_TRIPS.map(t => ({
+        ...t,
+        userId: established.user.id
+      }));
+      localStorage.setItem(userKey, JSON.stringify(customizedDemoTrips));
+    }
+  } catch (error) {
+    if (!isStorageQuotaError(error)) {
+      console.warn('Could not seed demo trips in localStorage:', error);
+    }
   }
 
   return established;
@@ -341,7 +355,6 @@ export function signOutUser(): void {
 // Get Active Session & User
 export function getActiveSession(): UserSession | null {
   try {
-    // Check sessionStorage first (current tab), then localStorage (persistent)
     const raw = sessionStore.getItem(SESSION_STORAGE_KEY) || localStorage.getItem(SESSION_STORAGE_KEY);
     if (!raw) return null;
     const session: UserSession = JSON.parse(raw);
@@ -356,18 +369,25 @@ export function getActiveSession(): UserSession | null {
 }
 
 export function saveOrUpdateUser(user: User): void {
+  const normalized = normalizeUserObject(user);
   const accounts = getAllStoredAccounts();
-  const index = accounts.findIndex(a => a.user.id === user.id || (user.email && a.user.email.toLowerCase() === user.email.toLowerCase()));
+  const index = accounts.findIndex(
+    a => a.user.id === normalized.id || (normalized.email && a.user.email.toLowerCase() === normalized.email.toLowerCase())
+  );
   if (index >= 0) {
-    accounts[index].user = { ...accounts[index].user, ...user };
+    accounts[index].user = { ...accounts[index].user, ...normalized };
   } else {
     accounts.push({
-      user,
+      user: normalized,
       passwordHash: '',
       salt: ''
     });
   }
-  saveAllStoredAccounts(accounts);
+  try {
+    saveAllStoredAccounts(accounts);
+  } catch (error) {
+    if (!isStorageQuotaError(error)) throw error;
+  }
 }
 
 export function getCurrentUser(): User | null {
@@ -376,7 +396,7 @@ export function getCurrentUser(): User | null {
 
   try {
     const cachedUser = JSON.parse(sessionStore.getItem(CURRENT_USER_STORAGE_KEY) || 'null') as User | null;
-    if (cachedUser?.id === session.userId) return cachedUser;
+    if (cachedUser?.id === session.userId) return normalizeUserObject(cachedUser);
   } catch {
     sessionStore.removeItem(CURRENT_USER_STORAGE_KEY);
   }
@@ -385,7 +405,6 @@ export function getCurrentUser(): User | null {
   const account = accounts.find(a => a.user.id === session.userId);
   if (!account) return null;
 
-  // Auto-migrate atlasShareHash and username for existing user accounts
   let changed = false;
   if (!account.user.atlasShareHash) {
     account.user.atlasShareHash = generateAtlasShareHash();
@@ -396,10 +415,14 @@ export function getCurrentUser(): User | null {
     changed = true;
   }
   if (changed) {
-    saveAllStoredAccounts(accounts);
+    try {
+      saveAllStoredAccounts(accounts);
+    } catch {
+      // Ignore quota errors
+    }
   }
 
-  return account.user;
+  return normalizeUserObject(account.user);
 }
 
 // Update Profile
@@ -416,17 +439,30 @@ export async function updateUserProfile(userId: string, updates: UserProfileUpda
     throw new Error('Your session is no longer valid. Please sign in again.');
   }
 
-  const result = await api.updateProfile(updates);
+  // Only send defined profile update properties (never full User object metadata or nulls)
+  const cleanPayload: UserProfileUpdates = {};
+  if (updates.name !== undefined) cleanPayload.name = updates.name.trim();
+  if (updates.avatarUrl !== undefined) cleanPayload.avatarUrl = updates.avatarUrl;
+  if (updates.phone !== undefined) cleanPayload.phone = updates.phone;
+  if (updates.bio !== undefined) cleanPayload.bio = updates.bio;
+  if (updates.homeCity !== undefined) cleanPayload.homeCity = updates.homeCity;
+  if (updates.homeCountry !== undefined) cleanPayload.homeCountry = updates.homeCountry;
+  if (updates.preferredCurrency !== undefined) {
+    cleanPayload.preferredCurrency = normalizeCurrencyCode(updates.preferredCurrency);
+  }
+  if (updates.favoriteVibes !== undefined) cleanPayload.favoriteVibes = updates.favoriteVibes;
+  if (updates.isProfileCompleted !== undefined) cleanPayload.isProfileCompleted = updates.isProfileCompleted;
+
+  const result = await api.updateProfile(cleanPayload);
   if (!result.success || !result.data?.user) {
     throw new Error(result.error || 'Could not save your profile. Please try again.');
   }
 
-  const updatedUser: User = {
+  const updatedUser: User = normalizeUserObject({
     ...currentUser,
     ...result.data.user,
-    // Preserve the local identity key so existing offline trips remain linked.
-    id: currentUser.id
-  };
+    id: result.data.user.id || currentUser.id
+  });
 
   if (index >= 0) {
     accounts[index].user = updatedUser;
@@ -438,6 +474,14 @@ export async function updateUserProfile(userId: string, updates: UserProfileUpda
   }
   cacheCurrentUser(updatedUser);
   return updatedUser;
+}
+
+export function isDemoUser(user?: { id?: string; email?: string } | null): boolean {
+  if (!user) return false;
+  return (
+    user.id === 'usr_demo_elena_rostova' ||
+    Boolean(user.email && user.email.toLowerCase() === 'demo@roamcanvas.app')
+  );
 }
 
 // Compute user statistics from trips

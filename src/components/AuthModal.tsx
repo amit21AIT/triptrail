@@ -11,13 +11,9 @@ import {
   ShieldCheck,
   AlertCircle
 } from 'lucide-react';
-import {
-  registerUser,
-  authenticateUser,
-  sendRegistrationOtp,
-  validatePasswordStrength,
-  getOrCreateDemoAccount
-} from '../services/auth';
+import { validatePasswordStrength } from '../services/auth';
+import { detectCountryFromTimezone } from '../services/timezoneUtils';
+import { useAuth } from '../context/AuthContext';
 import type { User } from '../types/auth';
 import { useToast } from './Toast';
 import { EmailOtpVerification } from './auth/EmailOtpVerification';
@@ -45,6 +41,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const [isLoading, setIsLoading] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
+  const { signIn, signUp, sendOtp, signInWithDemo } = useAuth();
   const toast = useToast();
 
   if (!isOpen) return null;
@@ -75,7 +72,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
       setIsLoading(true);
       try {
-        await sendRegistrationOtp(email, name);
+        await sendOtp(email, name);
         setSignupStep('otp');
         toast.info(`Verification code sent to ${email}`, 'Verify Your Email');
       } catch (err: any) {
@@ -86,7 +83,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     } else {
       setIsLoading(true);
       try {
-        const { user } = await authenticateUser({
+        const user = await signIn({
           email,
           password
         });
@@ -105,13 +102,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     setIsLoading(true);
 
     try {
-      const { user } = await registerUser({
+      const user = await signUp({
         name,
         email,
         password,
         confirmPassword,
         otp: otpCode,
-        homeCountry: 'IN'
+        homeCountry: detectCountryFromTimezone()
       });
       toast.success(`Welcome to TripTrail, ${user.name}! Your account is ready.`, 'Account Created');
       onSuccess(user);
@@ -125,7 +122,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const handleResendOtp = async () => {
     setFormError(null);
     try {
-      await sendRegistrationOtp(email, name);
+      await sendOtp(email, name);
       toast.success(`A fresh 6-digit code was sent to ${email}`, 'Code Resent');
     } catch (err: any) {
       setFormError(err.message || 'Failed to resend code.');
@@ -137,7 +134,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     setIsLoading(true);
     setFormError(null);
     try {
-      const { user } = await getOrCreateDemoAccount();
+      const user = await signInWithDemo();
       toast.success(`Signed in as ${user.name} (Showcase Profile)`, 'Welcome');
       onSuccess(user);
     } catch (err: any) {
@@ -149,10 +146,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
   return (
     <div className="modal-backdrop">
-      <div className="modal-content" style={{ maxWidth: '480px', padding: '0', overflow: 'hidden' }}>
+      <div className="modal-content modal-sheet" style={{ maxWidth: '480px' }}>
         {/* Header */}
-        <div style={{
-          padding: '2rem 2rem 1.25rem',
+        <div className="modal-sheet-header" style={{
+          padding: '1.5rem 1.5rem 1.15rem',
           borderBottom: '1px solid var(--border-subtle)',
           position: 'relative',
           background: 'var(--bg-surface)'
@@ -212,7 +209,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
         {/* Modal Body: OTP Verification */}
         {mode === 'signup' && signupStep === 'otp' ? (
-          <div style={{ padding: '1.75rem 2rem' }}>
+          <div className="modal-scroll-body" style={{ padding: '1.5rem 1.5rem' }}>
             <EmailOtpVerification
               email={email}
               isLoading={isLoading}
@@ -227,7 +224,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           </div>
         ) : (
           /* Modal Body: Standard Form */
-          <form onSubmit={handleSubmit} style={{ padding: '1.75rem 2rem' }}>
+          <form onSubmit={handleSubmit} className="modal-scroll-body" style={{ padding: '1.5rem 1.5rem' }}>
             {formError && (
               <div style={{
                 display: 'flex',

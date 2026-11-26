@@ -1,4 +1,4 @@
-import { Router, type Request, type Response, type NextFunction } from 'express';
+import { Router } from 'express';
 import {
   sendOtp,
   verifyOtp,
@@ -11,18 +11,17 @@ import {
   logout
 } from '../controllers/authController.js';
 import { requireAuth } from '../middleware/auth.js';
+import { asyncHandler } from '../middleware/errorHandler.js';
 import { authLimiter } from '../middleware/rateLimiters.js';
 
 export const authRouter = Router();
-const safe = (handler: (req: Request, res: Response) => Promise<void>) =>
-  (req: Request, res: Response, next: NextFunction) => { void handler(req, res).catch(next); };
 
-authRouter.post('/send-otp', authLimiter, safe(sendOtp));
-authRouter.post('/verify-otp', authLimiter, safe(verifyOtp));
-authRouter.post('/register', authLimiter, safe(register));
-authRouter.post('/login', authLimiter, safe(login));
-authRouter.post('/google', authLimiter, safe(googleLogin));
-authRouter.post('/demo', authLimiter, safe(demoLogin));
-authRouter.get('/me', requireAuth, safe(getMe));
-authRouter.put('/profile', requireAuth, safe(updateProfile));
-authRouter.post('/logout', safe(logout));
+authRouter.post('/send-otp', authLimiter, asyncHandler(sendOtp));
+authRouter.post('/verify-otp', authLimiter, asyncHandler(verifyOtp));
+authRouter.post('/register', authLimiter, asyncHandler(register));
+authRouter.post('/login', authLimiter, asyncHandler(login));
+authRouter.post('/google', authLimiter, asyncHandler(googleLogin));
+authRouter.post('/demo', authLimiter, asyncHandler(demoLogin));
+authRouter.get('/me', requireAuth, asyncHandler(getMe));
+authRouter.put('/profile', requireAuth, asyncHandler(updateProfile));
+authRouter.post('/logout', asyncHandler(logout));

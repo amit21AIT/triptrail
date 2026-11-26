@@ -1,15 +1,23 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import type { Trip } from '../types/trip';
-import { getSavedTrips, saveTrip as saveTripToStorage, deleteTrip as deleteTripFromStorage } from '../services/storage';
+import {
+  getSavedTrips,
+  saveTrip as saveTripToStorage,
+  deleteTrip as deleteTripFromStorage,
+  syncCloudTrips
+} from '../services/storage';
+import { api } from '../services/apiClient';
 import { useAuth } from './AuthContext';
 
 interface TripContextType {
   currentTrip: Trip | null;
   userTrips: Trip[];
   activeDayIndex: number;
+  isSyncingTrips: boolean;
   setCurrentTrip: (trip: Trip | null) => void;
   setActiveDayIndex: (index: number) => void;
   loadTripById: (tripId: string) => Trip | undefined;
+  ensureTripLoaded: (tripId: string) => Promise<Trip | null>;
   saveTrip: (trip: Trip) => void;
   deleteTrip: (tripId: string) => void;
   refreshTrips: () => void;
@@ -27,6 +35,7 @@ export const TripProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return trips.length > 0 ? trips[0] : null;
   });
   const [activeDayIndex, setActiveDayIndex] = useState<number>(0);
+  const [isSyncingTrips, setIsSyncingTrips] = useState<boolean>(false);
 
   const refreshTrips = useCallback(() => {
     const loaded = getSavedTrips(userId);
@@ -42,9 +51,33 @@ export const TripProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, [userId]);
 
-  // Reload trips when currentUser changes
+  // Reload local trips immediately and sync cloud trips whenever userId changes
   useEffect(() => {
     refreshTrips();
+    if (!userId || userId === 'guest') {
+      setIsSyncingTrips(false);
+      return;
+    }
+
+    let cancelled = false;
+    setIsSyncingTrips(true);
+    syncCloudTrips(userId)
+      .then(synced => {
+        if (cancelled) return;
+        setUserTrips(synced);
+        setCurrentTripState(prev => {
+          if (synced.length === 0) return null;
+          if (!prev) return synced[0];
+          return synced.find(t => t.id === prev.id) || synced[0];
+        });
+      })
+      .finally(() => {
+        if (!cancelled) setIsSyncingTrips(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, [userId, refreshTrips]);
 
   // Listen for storage events and cross-component trip updates
@@ -101,6 +134,24 @@ export const TripProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return undefined;
   }, [userId, userTrips, refreshTrips]);
 
+  const ensureTripLoaded = useCallback(async (tripId: string): Promise<Trip | null> => {
+    if (!tripId) return null;
+    const localFound = loadTripById(tripId);
+    if (localFound) return localFound;
+
+    if (userId && userId !== 'guest') {
+      const res = await api.getTrip(tripId);
+      if (res.success && res.data?.trip) {
+        const fetchedTrip = res.data.trip as Trip;
+        saveTripToStorage(fetchedTrip, userId);
+        setCurrentTripState(fetchedTrip);
+        refreshTrips();
+        return fetchedTrip;
+      }
+    }
+    return null;
+  }, [loadTripById, userId, refreshTrips]);
+
   const saveTrip = useCallback((trip: Trip) => {
     saveTripToStorage(trip, userId);
     setCurrentTripState(trip);
@@ -127,9 +178,11 @@ export const TripProvider: React.FC<{ children: React.ReactNode }> = ({ children
         currentTrip,
         userTrips,
         activeDayIndex,
+        isSyncingTrips,
         setCurrentTrip,
         setActiveDayIndex,
         loadTripById,
+        ensureTripLoaded,
         saveTrip,
         deleteTrip,
         refreshTrips

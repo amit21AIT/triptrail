@@ -41,7 +41,7 @@ export function requireAuth(req: Request, res: Response, next: NextFunction): vo
     const decoded = jwt.verify(token, env.JWT_SECRET) as AuthUserPayload;
     req.user = decoded;
     next();
-  } catch (error: any) {
+  } catch {
     res.status(401).json({
       success: false,
       error: 'Unauthorized: Token is invalid or has expired'

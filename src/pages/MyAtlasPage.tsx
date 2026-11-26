@@ -30,10 +30,11 @@ export const MyAtlasPage: React.FC = () => {
         onNavigateLanding={() => navigate('/')}
         onNavigateRoamMap={() => navigate('/myatlas')}
         onSwitchViewMode={(mode) => {
+          const routePrefix = mode === 'planner' ? 'plan' : mode;
           if (currentTrip) {
-            navigate(`/${mode}/${currentTrip.id}`);
+            navigate(`/${routePrefix}/${currentTrip.id}`);
           } else if (userTrips.length > 0) {
-            navigate(`/${mode}/${userTrips[0].id}`);
+            navigate(`/${routePrefix}/${userTrips[0].id}`);
           } else {
             navigate('/');
           }

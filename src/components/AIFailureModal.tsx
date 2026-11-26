@@ -1,6 +1,6 @@
 import React from 'react';
 import { RefreshCw, Edit3, X, Sparkles } from 'lucide-react';
-import { formatBudgetINR } from '../types/trip';
+import { formatCurrency } from '../types/trip';
 
 interface AIFailureModalProps {
   isOpen: boolean;
@@ -8,6 +8,7 @@ interface AIFailureModalProps {
   daysCount: number;
   partyType: string;
   budget: number;
+  currency?: string;
   errorMessage?: string;
   onRetry: () => void;
   onBlankCanvas: () => void;
@@ -20,6 +21,8 @@ export const AIFailureModal: React.FC<AIFailureModalProps> = ({
   daysCount,
   partyType,
   budget,
+  currency = 'INR',
+  errorMessage,
   onRetry,
   onBlankCanvas,
   onClose
@@ -63,7 +66,7 @@ export const AIFailureModal: React.FC<AIFailureModalProps> = ({
                 AI Generation Busy
               </h3>
               <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', margin: '0.2rem 0 0 0' }}>
-                {destination} • {daysCount} Days • <span style={{ textTransform: 'capitalize' }}>{partyType}</span> • {formatBudgetINR(budget)}
+                {destination} • {daysCount} Days • <span style={{ textTransform: 'capitalize' }}>{partyType}</span> • {formatCurrency(budget, currency)}
               </p>
             </div>
           </div>
@@ -87,7 +90,7 @@ export const AIFailureModal: React.FC<AIFailureModalProps> = ({
           }}
         >
           <span>
-            The AI engine is experiencing high traffic or took longer to generate live routes. You can retry the AI generation in a moment, or jump straight into the blank canvas.
+            {errorMessage || 'The AI engine is experiencing high traffic or took longer to generate live routes. You can retry the AI generation in a moment, or jump straight into the blank canvas.'}
           </span>
         </div>
 

@@ -28,7 +28,8 @@ import {
   calculateDayExpenses,
   calculateActivityExpenses,
   getDefaultPartySplitCount,
-  formatCurrency
+  formatCurrency,
+  normalizeCurrencyCode
 } from '../types/trip';
 import { useAuth } from '../context/AuthContext';
 import { MapView } from './MapView';
@@ -60,7 +61,7 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
   hideHeaderToolbar = false
 }) => {
   const { currentUser } = useAuth();
-  const currency = currentUser?.preferredCurrency || 'INR';
+  const currency = normalizeCurrencyCode(currentUser?.preferredCurrency || 'INR');
 
   const [isEditingTitle, setIsEditingTitle] = useState(false);
   const [editedTitle, setEditedTitle] = useState(trip.title);

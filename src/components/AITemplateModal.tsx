@@ -14,7 +14,7 @@ import {
   Star
 } from 'lucide-react';
 import type { AITripTemplate } from '../types/trip';
-import { formatCurrency, formatDailyBudget, sortActivitiesByTime, formatDurationHours } from '../types/trip';
+import { formatCurrency, formatDailyBudget, normalizeCurrencyCode, sortActivitiesByTime, formatDurationHours } from '../types/trip';
 import { getRandomPlacePhoto } from '../services/destinationsData';
 import { useAuth } from '../context/AuthContext';
 
@@ -38,7 +38,7 @@ export const AITemplateModal: React.FC<AITemplateModalProps> = ({
   onClose
 }) => {
   const { currentUser } = useAuth();
-  const currency = currentUser?.preferredCurrency || 'INR';
+  const currency = normalizeCurrencyCode(currentUser?.preferredCurrency || 'INR');
   const [previewTemplate, setPreviewTemplate] = useState<AITripTemplate | null>(null);
 
   if (!isOpen) return null;
@@ -591,23 +591,28 @@ export const AITemplateModal: React.FC<AITemplateModalProps> = ({
   }
 
   // ----------------------------------------------------
-  // Render Single Blueprint Selection Card
+  // Render Blueprint Selection Cards (Supports 1 or 2 Blueprints)
   // ----------------------------------------------------
-  const tpl = templates[0];
-  if (!tpl) return null;
+  const firstTpl = templates[0];
+  if (!firstTpl) return null;
+  const hasMultiple = templates.length > 1;
 
   return (
     <div className="modal-backdrop">
-      <div className="modal-content" style={{ maxWidth: '560px', width: '92%' }}>
+      <div className="modal-content" style={{ maxWidth: hasMultiple ? '940px' : '560px', width: '94%' }}>
         <div className="modal-header">
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
             <div className="brand-icon-wrapper" style={{ width: '32px', height: '32px' }}>
               <Sparkles size={18} color="#ffffff" />
             </div>
             <div>
-              <h3 style={{ fontSize: '1.25rem' }}>Tailored AI Itinerary for {destination}</h3>
+              <h3 style={{ fontSize: '1.25rem' }}>
+                {hasMultiple ? `Tailored AI Itineraries for ${destination}` : `Tailored AI Itinerary for ${destination}`}
+              </h3>
               <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
-                Personalized starter blueprint matching your vibes & budget
+                {hasMultiple
+                  ? 'Compare curated paces matching your vibes & budget, then customize freely'
+                  : 'Personalized starter blueprint matching your vibes & budget'}
               </p>
             </div>
           </div>
@@ -618,7 +623,7 @@ export const AITemplateModal: React.FC<AITemplateModalProps> = ({
 
         <div className="modal-body">
           {/* Smart Trip Calibration Notice if extreme days or budget were optimized */}
-          {tpl.calibrationNote && (
+          {firstTpl.calibrationNote && (
             <div
               style={{
                 display: 'flex',
@@ -636,7 +641,7 @@ export const AITemplateModal: React.FC<AITemplateModalProps> = ({
             >
               <Info size={16} color="#60a5fa" style={{ flexShrink: 0 }} />
               <div>
-                <strong style={{ color: '#93c5fd' }}>Smart Trip Calibration:</strong> {tpl.calibrationNote}
+                <strong style={{ color: '#93c5fd' }}>Smart Trip Calibration:</strong> {firstTpl.calibrationNote}
               </div>
             </div>
           )}
@@ -663,191 +668,202 @@ export const AITemplateModal: React.FC<AITemplateModalProps> = ({
             </div>
           </div>
 
-          {/* Single Focused Blueprint Card */}
+          {/* Blueprint Selection Grid */}
           <div
             style={{
-              background: 'var(--bg-surface-elevated)',
-              border: '1px solid var(--border-accent)',
-              borderRadius: 'var(--radius-lg)',
-              padding: '1.5rem',
-              display: 'flex',
-              flexDirection: 'column',
-              boxShadow: '0 8px 24px rgba(0, 0, 0, 0.25)',
-              position: 'relative',
-              overflow: 'hidden',
-              boxSizing: 'border-box',
+              display: 'grid',
+              gridTemplateColumns: hasMultiple ? 'repeat(auto-fit, minmax(320px, 1fr))' : '1fr',
+              gap: '1.25rem',
               marginBottom: '1.65rem'
             }}
           >
-            {/* Card Badge and Duration */}
-            <div style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              gap: '0.5rem',
-              marginBottom: '0.85rem'
-            }}>
-              <span
+            {templates.map((tpl, tplIdx) => (
+              <div
+                key={tpl.id || tplIdx}
                 style={{
-                  fontSize: '0.75rem',
-                  fontWeight: 700,
-                  padding: '0.28rem 0.75rem',
-                  borderRadius: 'var(--radius-full)',
-                  background: 'rgba(255, 107, 74, 0.12)',
-                  border: '1px solid rgba(255, 107, 74, 0.35)',
-                  color: 'var(--accent-sunset-light)',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '0.35rem'
+                  background: 'var(--bg-surface-elevated)',
+                  border: tplIdx === 0 ? '1px solid var(--border-accent)' : '1px solid var(--border-medium)',
+                  borderRadius: 'var(--radius-lg)',
+                  padding: '1.5rem',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  boxShadow: '0 8px 24px rgba(0, 0, 0, 0.25)',
+                  position: 'relative',
+                  overflow: 'hidden',
+                  boxSizing: 'border-box'
                 }}
               >
-                ✨ Recommended Plan
-              </span>
-              <span style={{
-                fontSize: '0.75rem',
-                color: 'var(--text-muted)',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.3rem',
-                flexShrink: 0
-              }}>
-                <Calendar size={12} color="var(--accent-sunset)" />
-                <span>{tpl.days.length} Days Circuit</span>
-              </span>
-            </div>
-
-            {/* Card Title */}
-            <h4 style={{
-              fontSize: '1.2rem',
-              fontWeight: 800,
-              lineHeight: '1.35',
-              marginBottom: '0.45rem',
-              color: 'var(--text-primary)'
-            }}>
-              {tpl.title}
-            </h4>
-
-            {/* Tagline description */}
-            <p style={{
-              fontSize: '0.86rem',
-              color: 'var(--text-secondary)',
-              lineHeight: '1.45',
-              marginBottom: '1rem'
-            }}>
-              {tpl.tagline}
-            </p>
-
-            {/* Estimated Budget Badge */}
-            {tpl.budget && (
-              <div style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                background: 'var(--bg-surface)',
-                border: '1px solid var(--border-subtle)',
-                borderRadius: 'var(--radius-md)',
-                padding: '0.45rem 0.75rem',
-                marginBottom: '1rem',
-                fontSize: '0.8rem'
-              }}>
-                <span style={{ color: 'var(--text-muted)', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
-                  <Wallet size={13} color="var(--accent-sunset)" /> Est. Plan Budget:
-                </span>
-                <strong style={{ color: 'var(--text-primary)', fontWeight: 800, fontSize: '0.9rem' }}>
-                  {formatCurrency(tpl.budget, currency)}
-                </strong>
-              </div>
-            )}
-
-            {/* Places Included Short Form Preview */}
-            <div style={{
-              marginBottom: '1.4rem',
-              borderTop: '1px solid var(--border-subtle)',
-              paddingTop: '0.75rem'
-            }}>
-              <div style={{
-                fontSize: '0.72rem',
-                fontWeight: 800,
-                color: 'var(--text-muted)',
-                marginBottom: '0.45rem',
-                textTransform: 'uppercase',
-                letterSpacing: '0.04em'
-              }}>
-                Top Places Included
-              </div>
-              <div style={{
-                display: 'flex',
-                flexWrap: 'wrap',
-                gap: '0.4rem'
-              }}>
-                {getTemplateKeyPlaces(tpl).map((place, idx) => (
+                {/* Card Badge and Duration */}
+                <div style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  gap: '0.5rem',
+                  marginBottom: '0.85rem'
+                }}>
                   <span
-                    key={idx}
                     style={{
-                      fontSize: '0.74rem',
-                      color: 'var(--text-secondary)',
-                      background: 'var(--bg-surface)',
-                      border: '1px solid var(--border-subtle)',
-                      borderRadius: 'var(--radius-sm)',
-                      padding: '0.22rem 0.55rem',
+                      fontSize: '0.75rem',
+                      fontWeight: 700,
+                      padding: '0.28rem 0.75rem',
+                      borderRadius: 'var(--radius-full)',
+                      background: tplIdx === 0 ? 'rgba(255, 107, 74, 0.12)' : 'rgba(56, 189, 248, 0.12)',
+                      border: tplIdx === 0 ? '1px solid rgba(255, 107, 74, 0.35)' : '1px solid rgba(56, 189, 248, 0.35)',
+                      color: tplIdx === 0 ? 'var(--accent-sunset-light)' : '#7dd3fc',
                       display: 'inline-flex',
                       alignItems: 'center',
-                      gap: '0.28rem'
+                      gap: '0.35rem'
                     }}
-                    title={place}
                   >
-                    <MapPin size={11} color="var(--accent-sunset)" style={{ flexShrink: 0 }} />
-                    <span>{place}</span>
+                    {tplIdx === 0 ? '✨ Balanced Trail' : '⚡ Action-Packed Pace'}
                   </span>
-                ))}
+                  <span style={{
+                    fontSize: '0.75rem',
+                    color: 'var(--text-muted)',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '0.3rem',
+                    flexShrink: 0
+                  }}>
+                    <Calendar size={12} color="var(--accent-sunset)" />
+                    <span>{tpl.days.length} Days Circuit</span>
+                  </span>
+                </div>
+
+                {/* Card Title */}
+                <h4 style={{
+                  fontSize: '1.2rem',
+                  fontWeight: 800,
+                  lineHeight: '1.35',
+                  marginBottom: '0.45rem',
+                  color: 'var(--text-primary)'
+                }}>
+                  {tpl.title}
+                </h4>
+
+                {/* Tagline description */}
+                <p style={{
+                  fontSize: '0.86rem',
+                  color: 'var(--text-secondary)',
+                  lineHeight: '1.45',
+                  marginBottom: '1rem'
+                }}>
+                  {tpl.tagline}
+                </p>
+
+                {/* Estimated Budget Badge */}
+                {tpl.budget && (
+                  <div style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    background: 'var(--bg-surface)',
+                    border: '1px solid var(--border-subtle)',
+                    borderRadius: 'var(--radius-md)',
+                    padding: '0.45rem 0.75rem',
+                    marginBottom: '1rem',
+                    fontSize: '0.8rem'
+                  }}>
+                    <span style={{ color: 'var(--text-muted)', display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+                      <Wallet size={13} color="var(--accent-sunset)" /> Est. Plan Budget:
+                    </span>
+                    <strong style={{ color: 'var(--text-primary)', fontWeight: 800, fontSize: '0.9rem' }}>
+                      {formatCurrency(tpl.budget, currency)}
+                    </strong>
+                  </div>
+                )}
+
+                {/* Places Included Short Form Preview */}
+                <div style={{
+                  marginBottom: '1.4rem',
+                  borderTop: '1px solid var(--border-subtle)',
+                  paddingTop: '0.75rem'
+                }}>
+                  <div style={{
+                    fontSize: '0.72rem',
+                    fontWeight: 800,
+                    color: 'var(--text-muted)',
+                    marginBottom: '0.45rem',
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.04em'
+                  }}>
+                    Top Places Included
+                  </div>
+                  <div style={{
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    gap: '0.4rem'
+                  }}>
+                    {getTemplateKeyPlaces(tpl).map((place, idx) => (
+                      <span
+                        key={idx}
+                        style={{
+                          fontSize: '0.74rem',
+                          color: 'var(--text-secondary)',
+                          background: 'var(--bg-surface)',
+                          border: '1px solid var(--border-subtle)',
+                          borderRadius: 'var(--radius-sm)',
+                          padding: '0.22rem 0.55rem',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '0.28rem'
+                        }}
+                        title={place}
+                      >
+                        <MapPin size={11} color="var(--accent-sunset)" style={{ flexShrink: 0 }} />
+                        <span>{place}</span>
+                      </span>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Action Buttons: Preview and Choose Itinerary */}
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: '1fr 1.35fr',
+                    gap: '0.75rem',
+                    marginTop: 'auto'
+                  }}
+                >
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-md"
+                    onClick={() => setPreviewTemplate(tpl)}
+                    style={{
+                      padding: '0.65rem 0.75rem',
+                      fontSize: '0.88rem',
+                      fontWeight: 700,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: '0.4rem'
+                    }}
+                    title="Preview full Day-by-Day Plan"
+                  >
+                    <Eye size={15} />
+                    <span>Preview Plan</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-md"
+                    onClick={() => onSelectTemplate(tpl)}
+                    style={{
+                      padding: '0.65rem 0.75rem',
+                      fontSize: '0.88rem',
+                      fontWeight: 700,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: '0.4rem'
+                    }}
+                  >
+                    <span>Choose Itinerary →</span>
+                  </button>
+                </div>
               </div>
-            </div>
-
-            {/* Action Buttons: Preview and Choose Itinerary */}
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: '1fr 1.35fr',
-                gap: '0.75rem',
-                marginTop: 'auto'
-              }}
-            >
-              <button
-                type="button"
-                className="btn btn-secondary btn-md"
-                onClick={() => setPreviewTemplate(tpl)}
-                style={{
-                  padding: '0.65rem 0.75rem',
-                  fontSize: '0.88rem',
-                  fontWeight: 700,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '0.4rem'
-                }}
-                title="Preview full Day-by-Day Plan"
-              >
-                <Eye size={15} />
-                <span>Preview Plan</span>
-              </button>
-
-              <button
-                type="button"
-                className="btn btn-primary btn-md"
-                onClick={() => onSelectTemplate(tpl)}
-                style={{
-                  padding: '0.65rem 0.75rem',
-                  fontSize: '0.88rem',
-                  fontWeight: 700,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '0.4rem'
-                }}
-              >
-                <span>Choose Itinerary →</span>
-              </button>
-            </div>
+            ))}
           </div>
 
           {/* Or Self Plan button */}

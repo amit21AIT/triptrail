@@ -37,7 +37,8 @@ import {
   calculateActivityExpenses,
   getDefaultPartySplitCount,
   formatCurrency,
-  formatDurationHours
+  formatDurationHours,
+  normalizeCurrencyCode
 } from '../types/trip';
 import { useAuth } from '../context/AuthContext';
 import { useTour } from '../context/TourContext';
@@ -68,10 +69,18 @@ export const PlannerWorkspace: React.FC<PlannerWorkspaceProps> = ({
   const toast = useToast();
   const { currentUser } = useAuth();
   const { isTourActive, currentStep } = useTour();
-  const currency = currentUser?.preferredCurrency || 'INR';
+  const currency = normalizeCurrencyCode(currentUser?.preferredCurrency || 'INR');
   const [selectedDayNumber, setSelectedDayNumber] = useState<number>(1);
   const [mobileViewMode, setMobileViewMode] = useState<'plan' | 'map'>('plan');
   const [isAddPlaceOpen, setIsAddPlaceOpen] = useState(false);
+
+  // Ensure selectedDayNumber stays valid when switching trips or when daysCount changes
+  useEffect(() => {
+    if (trip.days.length > 0 && !trip.days.some(d => d.dayNumber === selectedDayNumber)) {
+      setSelectedDayNumber(trip.days[0].dayNumber);
+      setSelectedActivityId(null);
+    }
+  }, [trip.id, trip.days, selectedDayNumber]);
 
   // Automatically open AddPlaceModal when tour is on add-place-modal-step
   useEffect(() => {
@@ -162,6 +171,8 @@ export const PlannerWorkspace: React.FC<PlannerWorkspaceProps> = ({
     return trip.days.find(d => d.dayNumber === selectedDayNumber) || trip.days[0];
   }, [trip.days, selectedDayNumber]);
 
+  const activeDayNumber = currentDay?.dayNumber ?? selectedDayNumber;
+
   // Recalculate route commute distance & times when day activities change
   useEffect(() => {
     if (currentDay && currentDay.activities) {
@@ -185,7 +196,7 @@ export const PlannerWorkspace: React.FC<PlannerWorkspaceProps> = ({
     if (editingActivity) {
       // Update existing activity
       const updatedDays = trip.days.map(d => {
-        if (d.dayNumber === selectedDayNumber) {
+        if (d.dayNumber === activeDayNumber) {
           const updated = d.activities.map(a => a.id === editingActivity.id ? { ...a, ...actData } : a);
           return {
             ...d,
@@ -209,7 +220,7 @@ export const PlannerWorkspace: React.FC<PlannerWorkspaceProps> = ({
     };
 
     const updatedDays = trip.days.map(d => {
-      if (d.dayNumber === selectedDayNumber) {
+      if (d.dayNumber === activeDayNumber) {
         return {
           ...d,
           activities: [...d.activities, newActivity]
@@ -224,7 +235,7 @@ export const PlannerWorkspace: React.FC<PlannerWorkspaceProps> = ({
 
   const handleDeleteActivity = (actId: string) => {
     const updatedDays = trip.days.map(d => {
-      if (d.dayNumber === selectedDayNumber) {
+      if (d.dayNumber === activeDayNumber) {
         return {
           ...d,
           activities: d.activities.filter(a => a.id !== actId)
@@ -260,7 +271,7 @@ export const PlannerWorkspace: React.FC<PlannerWorkspaceProps> = ({
     activities[targetIndex] = { ...currentAct, timeOfDay: partnerTimeOfDay };
 
     const updatedDays = trip.days.map(d => {
-      if (d.dayNumber === selectedDayNumber) {
+      if (d.dayNumber === activeDayNumber) {
         return { ...d, activities };
       }
       return d;
@@ -279,7 +290,7 @@ export const PlannerWorkspace: React.FC<PlannerWorkspaceProps> = ({
     const { activityId, booking } = activeBookingModal;
 
     const updatedDays = trip.days.map(d => {
-      if (d.dayNumber === selectedDayNumber) {
+      if (d.dayNumber === activeDayNumber) {
         return {
           ...d,
           activities: d.activities.map(a => {
@@ -321,7 +332,7 @@ export const PlannerWorkspace: React.FC<PlannerWorkspaceProps> = ({
     const { activityId, booking } = activeBookingModal;
 
     const updatedDays = trip.days.map(d => {
-      if (d.dayNumber === selectedDayNumber) {
+      if (d.dayNumber === activeDayNumber) {
         return {
           ...d,
           activities: d.activities.map(a => {
@@ -749,7 +760,7 @@ export const PlannerWorkspace: React.FC<PlannerWorkspaceProps> = ({
 
                         {/* Attached Bookings & Logistics Entries List */}
                         {attachedBookings.map((bk, bkIdx) => {
-                          const hasDetails = Boolean(bk.bookingUrl || bk.attachmentName || bk.notes);
+                          const hasDetails = Boolean(bk.bookingUrl || bk.attachmentName || bk.notes || bk.referenceCode);
                           const trimFileName = (name: string, maxLen: number = 24) => {
                             if (!name || name.length <= maxLen) return name;
                             const dotIdx = name.lastIndexOf('.');
@@ -824,6 +835,12 @@ export const PlannerWorkspace: React.FC<PlannerWorkspaceProps> = ({
                               {/* Row 2: Reservation Link, Trimmed Attachment, and Notes */}
                               {hasDetails && (
                                 <div className="booking-details-bar">
+                                  {bk.referenceCode && (
+                                    <span className="booking-chip" title="Confirmation / Reference Code">
+                                      <span>Ref: <strong>{bk.referenceCode}</strong></span>
+                                    </span>
+                                  )}
+
                                   {bk.bookingUrl && (
                                     <a
                                       href={bk.bookingUrl}
@@ -1069,7 +1086,7 @@ export const PlannerWorkspace: React.FC<PlannerWorkspaceProps> = ({
           onConfirm={() => {
             const { activityId, bookingId } = confirmDeleteBooking;
             const updatedDays = trip.days.map(d => {
-              if (d.dayNumber === selectedDayNumber) {
+              if (d.dayNumber === activeDayNumber) {
                 return {
                   ...d,
                   activities: d.activities.map(a => {

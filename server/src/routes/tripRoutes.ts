@@ -7,15 +7,16 @@ import {
   getPublicTrip
 } from '../controllers/tripController.js';
 import { requireAuth, optionalAuth } from '../middleware/auth.js';
+import { asyncHandler } from '../middleware/errorHandler.js';
 
 export const tripRouter = Router();
 
-// Public share route (no auth required)
-tripRouter.get('/public/:shareSlug', getPublicTrip);
+// Public share route (optional auth allows owners to preview their own private link)
+tripRouter.get('/public/:shareSlug', optionalAuth, asyncHandler(getPublicTrip));
 
 // Save and retrieve trip routes
-tripRouter.get('/', requireAuth, getUserTrips);
-tripRouter.get('/:id', optionalAuth, getTripById);
-tripRouter.post('/', optionalAuth, saveTrip);
-tripRouter.put('/:id', optionalAuth, saveTrip);
-tripRouter.delete('/:id', requireAuth, deleteTrip);
+tripRouter.get('/', requireAuth, asyncHandler(getUserTrips));
+tripRouter.get('/:id', optionalAuth, asyncHandler(getTripById));
+tripRouter.post('/', requireAuth, asyncHandler(saveTrip));
+tripRouter.put('/:id', requireAuth, asyncHandler(saveTrip));
+tripRouter.delete('/:id', requireAuth, asyncHandler(deleteTrip));

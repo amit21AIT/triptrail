@@ -109,8 +109,9 @@ export const AuthPage: React.FC = () => {
       }
     } catch (err: any) {
       console.error('Google sign-in failed:', err);
-      setErrorMessage(null);
-      toast.error('We couldn’t sign you in with Google. Please try again.', 'Sign-in unsuccessful');
+      const msg = err?.message || 'We couldn’t sign you in with Google. Please try again.';
+      setErrorMessage(msg);
+      toast.error(msg, 'Sign-in unsuccessful');
     } finally {
       setIsSubmitting(false);
     }
@@ -768,8 +769,8 @@ export const AuthPage: React.FC = () => {
         <NewUserProfileModal
           isOpen={!!pendingNewUser}
           user={pendingNewUser}
-          onComplete={async (completedUser) => {
-            const savedUser = await updateProfile(completedUser);
+          onComplete={async (profileUpdates) => {
+            const savedUser = await updateProfile(profileUpdates);
             setPendingNewUser(null);
             handleSuccessRedirect(savedUser.name);
           }}

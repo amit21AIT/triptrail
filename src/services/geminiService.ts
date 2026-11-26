@@ -1,4 +1,4 @@
-import { formatDateRange, getSeasonFromDate, formatCurrency, sortActivitiesByTime } from '../types/trip';
+import { formatDateRange, getSeasonFromDate, formatCurrency, normalizeCurrencyCode, sortActivitiesByTime } from '../types/trip';
 import type { AITripTemplate, PartyType, DayPlan, Activity } from '../types/trip';
 import { CURATED_DESTINATIONS, getRandomPlacePhoto } from './destinationsData';
 import { resolveDestinationCoordinates } from './geocoding';
@@ -716,6 +716,7 @@ export async function generateGeminiTripBlueprints(
   // The server owns the provider key and the daily quota. Never call Groq
   // directly from the browser, even if an old local setting contains a key.
   try {
+    const cleanCurrency = normalizeCurrencyCode(currency);
     const destinationCenter = selectedCoordinates || await resolveDestinationCoordinates(destination);
     const backendRes = await api.generateAIBlueprints(
       {
@@ -724,7 +725,7 @@ export async function generateGeminiTripBlueprints(
         partyType,
         vibes,
         budget,
-        currency,
+        currency: cleanCurrency,
         specialInstructions,
         startDate,
         endDate,
@@ -740,6 +741,7 @@ export async function generateGeminiTripBlueprints(
     }
 
     if (backendRes.success && backendRes.data?.blueprints && backendRes.data.blueprints.length > 0) {
+      const calibrationNote = backendRes.data.calibrationNote;
       console.info('✨ AI Blueprints generated via secure backend proxy');
       return backendRes.data.blueprints.slice(0, 2).map((bp: any, idx: number) => ({
         id: bp.id || `ai-tpl-${idx === 0 ? 'balanced' : 'fast'}-${Date.now()}`,
@@ -752,26 +754,42 @@ export async function generateGeminiTripBlueprints(
         budgetTier: (bp.budget || budget) > 200000 ? 'luxury' : (bp.budget || budget) > 75000 ? 'moderate' : 'budget',
         vibeHighlights: bp.vibeHighlights || bp.highlights || vibes.slice(0, 3),
         keyLocations: bp.keyLocations || bp.highlights || [destination],
-        days: (bp.days || []).map((d: any) => ({
-          dayNumber: d.dayNumber,
-          title: d.title || `Day ${d.dayNumber}`,
+        days: (bp.days || []).map((d: any, dIdx: number) => ({
+          dayNumber: d.dayNumber || dIdx + 1,
+          title: d.title || `Day ${d.dayNumber || dIdx + 1}`,
           theme: d.theme || (idx === 0 ? 'Culture & Discovery' : 'Iconic Sights'),
-          activities: sortActivitiesByTime((d.activities || []).map((a: any) => ({
-            id: a.id || `act_${Date.now()}_${Math.random().toString(36).substr(2, 6)}`,
-            name: a.name,
-            locationName: a.locationName || destination,
-            category: a.category || 'sightseeing',
-            coordinates: a.coordinates || destinationCenter,
-            durationMinutes: a.durationMinutes || (idx === 0 ? 120 : 90),
-            timeOfDay: a.timeOfDay || 'morning',
-            notes: a.notes || undefined,
-            photoUrl: a.photoUrl || getRandomPlacePhoto(a.name, a.category || 'sightseeing')
-          })))
+          activities: sortActivitiesByTime((d.activities || []).map((a: any, aIdx: number) => {
+            const hasValidCoords = Array.isArray(a.coordinates) &&
+              typeof a.coordinates[0] === 'number' &&
+              typeof a.coordinates[1] === 'number' &&
+              (a.coordinates[0] !== 0 || a.coordinates[1] !== 0);
+            const actCoords: [number, number] = hasValidCoords
+              ? [a.coordinates[0], a.coordinates[1]]
+              : [
+                  destinationCenter[0] + (dIdx * 0.004) + (aIdx * 0.002),
+                  destinationCenter[1] + (dIdx * 0.003) - (aIdx * 0.002)
+                ];
+            const actLoc = a.locationName || destination;
+            return {
+              id: `act_${idx}_${dIdx + 1}_${aIdx + 1}_${Date.now().toString(36)}`,
+              name: a.name || `Highlight ${aIdx + 1}`,
+              locationName: actLoc,
+              category: a.category || 'sightseeing',
+              coordinates: actCoords,
+              durationMinutes: a.durationMinutes || (idx === 0 ? 120 : 90),
+              timeOfDay: a.timeOfDay || 'morning',
+              notes: a.notes || undefined,
+              costEstimate: a.costEstimate || undefined,
+              googleMapsUrl: buildGoogleMapsUrl(a.name || destination, actLoc, actCoords),
+              photoUrl: a.photoUrl || getRandomPlacePhoto(a.name || destination, a.category || 'sightseeing')
+            };
+          }))
         })),
         specialInstructions: specialInstructions?.trim() || undefined,
         startDate,
         endDate,
-        centerCoordinates: destinationCenter
+        centerCoordinates: destinationCenter,
+        calibrationNote
       }));
     }
   } catch (error) {
