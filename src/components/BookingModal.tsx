@@ -1,13 +1,20 @@
 import React, { useState, useEffect } from 'react';
-import { X, Check, FileText, Link, Clock, Hotel, Plane, Train, Ticket, Paperclip, UploadCloud, Trash2 } from 'lucide-react';
-import type { BookingDetails, BookingType } from '../types/trip';
+import { X, Check, FileText, Link, Clock, Hotel, Plane, Train, Ticket, Paperclip, UploadCloud, Trash2, Wallet, Receipt } from 'lucide-react';
+import {
+  type BookingDetails,
+  type BookingType,
+  getCurrencySymbol,
+  normalizeCurrencyCode,
+  normalizeExternalUrl
+} from '../types/trip';
+import { useAuth } from '../context/AuthContext';
 import { useToast } from './Toast';
 
 interface BookingModalProps {
   isOpen: boolean;
   activityName: string;
   existingBooking?: BookingDetails | null;
-  onSaveBooking: (booking: BookingDetails) => void;
+  onSaveBooking: (booking: BookingDetails, options?: { syncToExpense?: boolean }) => void;
   onRemoveBooking?: () => void;
   onClose: () => void;
 }
@@ -21,6 +28,10 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   onClose
 }) => {
   const toast = useToast();
+  const { currentUser } = useAuth();
+  const currency = normalizeCurrencyCode(currentUser?.preferredCurrency || 'INR');
+  const currencySymbol = getCurrencySymbol(currency);
+
   const [type, setType] = useState<BookingType>(existingBooking?.type || 'hotel');
   const [providerName, setProviderName] = useState(existingBooking?.providerName || '');
   const [referenceCode, setReferenceCode] = useState(existingBooking?.referenceCode || '');
@@ -28,6 +39,8 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   const [checkInTime, setCheckInTime] = useState(existingBooking?.checkInTime || '');
   const [checkOutTime, setCheckOutTime] = useState(existingBooking?.checkOutTime || '');
   const [bookingUrl, setBookingUrl] = useState(existingBooking?.bookingUrl || '');
+  const [costStr, setCostStr] = useState(existingBooking?.cost ? String(existingBooking.cost) : '');
+  const [syncToExpense, setSyncToExpense] = useState(!existingBooking?.expenseId);
   const [notes, setNotes] = useState(existingBooking?.notes || '');
   const [attachmentName, setAttachmentName] = useState(existingBooking?.attachmentName || '');
   const [attachmentData, setAttachmentData] = useState(existingBooking?.attachmentData || '');
@@ -42,6 +55,8 @@ export const BookingModal: React.FC<BookingModalProps> = ({
       setCheckInTime(existingBooking.checkInTime || '');
       setCheckOutTime(existingBooking.checkOutTime || '');
       setBookingUrl(existingBooking.bookingUrl || '');
+      setCostStr(existingBooking.cost ? String(existingBooking.cost) : '');
+      setSyncToExpense(!existingBooking.expenseId);
       setNotes(existingBooking.notes || '');
       setAttachmentName(existingBooking.attachmentName || '');
       setAttachmentData(existingBooking.attachmentData || '');
@@ -54,6 +69,8 @@ export const BookingModal: React.FC<BookingModalProps> = ({
       setCheckInTime('');
       setCheckOutTime('');
       setBookingUrl('');
+      setCostStr('');
+      setSyncToExpense(true);
       setNotes('');
       setAttachmentName('');
       setAttachmentData('');
@@ -96,22 +113,30 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     setAttachmentType('');
   };
 
+  const parsedCost = parseFloat(costStr);
+  const validCost = Number.isFinite(parsedCost) && parsedCost > 0 ? parsedCost : undefined;
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    onSaveBooking({
-      id: existingBooking?.id || `bk-${Date.now()}-${Math.random().toString(36).substr(2, 5)}`,
-      type,
-      providerName: providerName.trim(),
-      referenceCode: referenceCode.trim() || undefined,
-      timing: timing.trim() || undefined,
-      checkInTime: type === 'hotel' ? (checkInTime || undefined) : undefined,
-      checkOutTime: type === 'hotel' ? (checkOutTime || undefined) : undefined,
-      bookingUrl: bookingUrl.trim() || undefined,
-      notes: notes.trim() || undefined,
-      attachmentName: attachmentName || undefined,
-      attachmentData: attachmentData || undefined,
-      attachmentType: attachmentType || undefined
-    });
+    onSaveBooking(
+      {
+        id: existingBooking?.id || `bk-${Date.now()}-${Math.random().toString(36).substr(2, 5)}`,
+        type,
+        providerName: providerName.trim(),
+        referenceCode: referenceCode.trim() || undefined,
+        timing: timing.trim() || undefined,
+        checkInTime: type === 'hotel' ? (checkInTime || undefined) : undefined,
+        checkOutTime: type === 'hotel' ? (checkOutTime || undefined) : undefined,
+        bookingUrl: normalizeExternalUrl(bookingUrl),
+        cost: validCost,
+        expenseId: existingBooking?.expenseId,
+        notes: notes.trim() || undefined,
+        attachmentName: attachmentName || undefined,
+        attachmentData: attachmentData || undefined,
+        attachmentType: attachmentType || undefined
+      },
+      { syncToExpense: Boolean(validCost && syncToExpense) }
+    );
     onClose();
   };
 
@@ -240,6 +265,62 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                 onChange={(e) => setBookingUrl(e.target.value)}
                 style={{ paddingLeft: '1rem' }}
               />
+            </div>
+          </div>
+
+          <div className="modal-form-grid-2">
+            <div className="form-group">
+              <label className="form-label">
+                <Wallet size={13} /> Booking Cost ({currency}, Optional)
+              </label>
+              <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+                <span style={{ position: 'absolute', left: '0.85rem', fontWeight: 700, color: 'var(--text-muted)', fontSize: '0.9rem' }}>
+                  {currencySymbol}
+                </span>
+                <input
+                  type="number"
+                  min="0"
+                  step="any"
+                  className="input-field"
+                  placeholder="e.g. 8500"
+                  value={costStr}
+                  onChange={(e) => setCostStr(e.target.value)}
+                  style={{ paddingLeft: '2.2rem', width: '100%' }}
+                />
+              </div>
+            </div>
+
+            <div className="form-group" style={{ justifyContent: 'flex-end' }}>
+              <label className="form-label">
+                <Receipt size={13} /> Expense Sync
+              </label>
+              <label
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '0.55rem',
+                  padding: '0.62rem 0.85rem',
+                  borderRadius: 'var(--radius-md)',
+                  background: 'var(--bg-surface-elevated)',
+                  border: '1px solid var(--border-subtle)',
+                  cursor: validCost ? 'pointer' : 'not-allowed',
+                  opacity: validCost ? 1 : 0.55,
+                  fontSize: '0.8rem',
+                  fontWeight: 600,
+                  color: 'var(--text-primary)'
+                }}
+              >
+                <input
+                  type="checkbox"
+                  checked={Boolean(validCost && syncToExpense)}
+                  disabled={!validCost}
+                  onChange={(e) => setSyncToExpense(e.target.checked)}
+                  style={{ accentColor: 'var(--accent-sunset)', width: '15px', height: '15px' }}
+                />
+                <span>
+                  {existingBooking?.expenseId ? 'Update linked expense' : 'Also log to Trip Expenses'}
+                </span>
+              </label>
             </div>
           </div>
 

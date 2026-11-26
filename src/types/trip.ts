@@ -25,9 +25,48 @@ export interface BookingDetails {
   checkOutTime?: string;
   bookingUrl?: string;
   notes?: string;
+  cost?: number;
+  expenseId?: string;
   attachmentName?: string;
   attachmentData?: string;
   attachmentType?: string;
+}
+
+export interface FlattenedTripBooking {
+  dayNumber: number;
+  dayTitle: string;
+  dayDate?: string;
+  activityId: string;
+  activityName: string;
+  booking: BookingDetails;
+}
+
+export function normalizeExternalUrl(raw?: string): string | undefined {
+  if (!raw) return undefined;
+  const trimmed = raw.trim();
+  if (!trimmed) return undefined;
+  if (/^https?:\/\//i.test(trimmed) || /^mailto:/i.test(trimmed)) return trimmed;
+  return `https://${trimmed}`;
+}
+
+export function getAllTripBookings(trip: Trip): FlattenedTripBooking[] {
+  const results: FlattenedTripBooking[] = [];
+  for (const day of trip.days || []) {
+    for (const act of day.activities || []) {
+      const bookings = getActivityBookings(act);
+      for (const bk of bookings) {
+        results.push({
+          dayNumber: day.dayNumber,
+          dayTitle: day.title,
+          dayDate: day.date,
+          activityId: act.id,
+          activityName: act.name,
+          booking: bk
+        });
+      }
+    }
+  }
+  return results;
 }
 
 export interface Activity {

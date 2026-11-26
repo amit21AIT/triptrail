@@ -6,6 +6,7 @@ import { useTheme } from '../context/ThemeContext';
 import { Navbar } from '../components/Navbar';
 import { PlannerWorkspace } from '../components/PlannerWorkspace';
 import { UserProfileModal } from '../components/UserProfileModal';
+import { TripLoadingState } from '../components/common/TripLoadingState';
 import { getTrackedCountries } from '../services/travelTrackerStorage';
 import type { Trip } from '../types/trip';
 
@@ -55,7 +56,7 @@ export const PlannerPage: React.FC = () => {
   };
 
   if (!activeTrip) {
-    return null;
+    return <TripLoadingState message="Loading your trip planner..." />;
   }
 
   return (

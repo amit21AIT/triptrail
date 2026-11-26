@@ -147,9 +147,19 @@ export const ScrapbookView: React.FC<ScrapbookViewProps> = ({
     pageFlipRef.current?.flip(pageNum);
   }, []);
 
-  // Keyboard navigation
+  // Keyboard navigation (ignored while typing inside inputs/modals)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
       if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') {
         e.preventDefault();
         handleNext();

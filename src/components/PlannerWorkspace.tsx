@@ -25,20 +25,26 @@ import {
   Check,
   X,
   ExternalLink,
-  Star
+  Star,
+  Route,
+  CalendarPlus,
+  ArrowRightLeft
 } from 'lucide-react';
 import {
   type Trip,
   type Activity,
   type BookingDetails,
   type TripExpense,
+  type ExpenseCategory,
   getActivityBookings,
   calculateDayExpenses,
   calculateActivityExpenses,
   getDefaultPartySplitCount,
   formatCurrency,
   formatDurationHours,
-  normalizeCurrencyCode
+  getDayDateString,
+  normalizeCurrencyCode,
+  normalizeExternalUrl
 } from '../types/trip';
 import { useAuth } from '../context/AuthContext';
 import { useTour } from '../context/TourContext';
@@ -50,7 +56,7 @@ import { ExpenseModal } from './ExpenseModal';
 import { ConfirmModal } from './ConfirmModal';
 import { FormattedPlaceNotes } from './FormattedPlaceNotes';
 import { useToast } from './Toast';
-import { calculateDayRouteSegments } from '../services/mapAndRouting';
+import { calculateDayRouteSegments, calculateHaversineDistance } from '../services/mapAndRouting';
 import { getRandomPlacePhoto } from '../services/destinationsData';
 
 interface PlannerWorkspaceProps {
@@ -104,6 +110,10 @@ export const PlannerWorkspace: React.FC<PlannerWorkspaceProps> = ({
   } | null>(null);
   const [confirmDeleteActivity, setConfirmDeleteActivity] = useState<{ id: string; name: string } | null>(null);
   const [confirmDeleteBooking, setConfirmDeleteBooking] = useState<{ activityId: string; bookingId: string; name: string } | null>(null);
+  const [confirmDeleteDayNum, setConfirmDeleteDayNum] = useState<number | null>(null);
+  const [movingDayActivityId, setMovingDayActivityId] = useState<string | null>(null);
+  const [isEditingDayTitle, setIsEditingDayTitle] = useState(false);
+  const [editedDayTitle, setEditedDayTitle] = useState('');
   const [selectedActivityId, setSelectedActivityId] = useState<string | null>(null);
   const [commuteSegments, setCommuteSegments] = useState<any[]>([]);
   const [movingAnim, setMovingAnim] = useState<{ activeId: string; partnerId: string; direction: 'up' | 'down' } | null>(null);
@@ -182,14 +192,147 @@ export const PlannerWorkspace: React.FC<PlannerWorkspaceProps> = ({
     }
   }, [currentDay?.activities]);
 
-  // When the user edits any part of the plan, update the trip and set status to 'draft' if it was completed
+  // Preserve existing trip status when editing so Completed trips aren't silently downgraded
   const handlePlanUpdate = (planUpdates: Partial<Trip>) => {
     onUpdateTrip({
       ...trip,
       ...planUpdates,
-      status: 'draft',
       updatedAt: new Date().toISOString()
     });
+  };
+
+  const handleAddDay = () => {
+    const nextDayNum = trip.days.length + 1;
+    const newDay = {
+      dayNumber: nextDayNum,
+      date: getDayDateString(trip.startDate, nextDayNum - 1),
+      title: `Day ${nextDayNum} Exploration`,
+      theme: 'Handpicked Discoveries',
+      activities: []
+    };
+    const updatedDays = [...trip.days, newDay];
+    handlePlanUpdate({
+      days: updatedDays,
+      daysCount: updatedDays.length,
+      endDate: getDayDateString(trip.startDate, updatedDays.length - 1) || trip.endDate
+    });
+    setSelectedDayNumber(nextDayNum);
+    setSelectedActivityId(null);
+    toast.success(`Added Day ${nextDayNum} to your itinerary!`, 'Day Added');
+  };
+
+  const handleDeleteDay = (dayNumToDelete: number) => {
+    if (trip.days.length <= 1) {
+      toast.info('A trip must have at least 1 day.');
+      return;
+    }
+    const remaining = trip.days
+      .filter(d => d.dayNumber !== dayNumToDelete)
+      .map((d, idx) => ({
+        ...d,
+        dayNumber: idx + 1,
+        date: getDayDateString(trip.startDate, idx) || d.date
+      }));
+
+    // Remap dayNumber on expenses and memories
+    const updatedExpenses = (trip.expenses || []).map((exp) => {
+      if (!exp.dayNumber) return exp;
+      if (exp.dayNumber === dayNumToDelete) return { ...exp, dayNumber: undefined, activityId: undefined };
+      if (exp.dayNumber > dayNumToDelete) return { ...exp, dayNumber: exp.dayNumber - 1 };
+      return exp;
+    });
+    const updatedMemories = (trip.memories || [])
+      .filter(m => m.dayNumber !== dayNumToDelete)
+      .map(m => m.dayNumber > dayNumToDelete ? { ...m, dayNumber: m.dayNumber - 1 } : m);
+
+    handlePlanUpdate({
+      days: remaining,
+      daysCount: remaining.length,
+      endDate: getDayDateString(trip.startDate, remaining.length - 1) || trip.endDate,
+      expenses: updatedExpenses,
+      memories: updatedMemories
+    });
+    setSelectedDayNumber(Math.min(dayNumToDelete, remaining.length));
+    setConfirmDeleteDayNum(null);
+    toast.info(`Removed Day ${dayNumToDelete} and updated day numbering.`);
+  };
+
+  const handleMoveActivityToDay = (act: Activity, targetDayNum: number) => {
+    if (targetDayNum === activeDayNumber) {
+      setMovingDayActivityId(null);
+      return;
+    }
+    const updatedDays = trip.days.map(d => {
+      if (d.dayNumber === activeDayNumber) {
+        return { ...d, activities: d.activities.filter(a => a.id !== act.id) };
+      }
+      if (d.dayNumber === targetDayNum) {
+        return { ...d, activities: [...d.activities, act] };
+      }
+      return d;
+    });
+    const updatedExpenses = (trip.expenses || []).map(exp =>
+      exp.activityId === act.id ? { ...exp, dayNumber: targetDayNum } : exp
+    );
+    handlePlanUpdate({ days: updatedDays, expenses: updatedExpenses });
+    setMovingDayActivityId(null);
+    toast.success(`Moved "${act.name}" to Day ${targetDayNum}!`, 'Activity Moved');
+  };
+
+  const handleOptimizeDayRoute = () => {
+    if (!currentDay || currentDay.activities.length < 3) return;
+    const acts = [...currentDay.activities];
+    const hasCoords = (a: Activity) => Array.isArray(a.coordinates) && (a.coordinates[0] !== 0 || a.coordinates[1] !== 0);
+    if (acts.filter(hasCoords).length < 3) {
+      toast.info('Need at least 3 mapped places on this day to optimize route order.');
+      return;
+    }
+
+    const totalDist = (list: Activity[]) => {
+      let sum = 0;
+      for (let i = 0; i < list.length - 1; i++) {
+        sum += calculateHaversineDistance(list[i].coordinates, list[i + 1].coordinates);
+      }
+      return sum;
+    };
+
+    const beforeKm = totalDist(acts);
+    const ordered: Activity[] = [acts[0]];
+    const remaining = acts.slice(1);
+    while (remaining.length > 0) {
+      const last = ordered[ordered.length - 1];
+      let bestIdx = 0;
+      let bestDist = Infinity;
+      for (let i = 0; i < remaining.length; i++) {
+        const d = calculateHaversineDistance(last.coordinates, remaining[i].coordinates);
+        if (d < bestDist) {
+          bestDist = d;
+          bestIdx = i;
+        }
+      }
+      ordered.push(remaining.splice(bestIdx, 1)[0]);
+    }
+
+    const afterKm = totalDist(ordered);
+    const savedKm = Math.max(0, beforeKm - afterKm);
+    const updatedDays = trip.days.map(d => d.dayNumber === activeDayNumber ? { ...d, activities: ordered } : d);
+    handlePlanUpdate({ days: updatedDays });
+    toast.success(
+      savedKm >= 0.2
+        ? `Route optimized! Saved ~${savedKm.toFixed(1)} km of travel on Day ${activeDayNumber}.`
+        : `Day ${activeDayNumber} stops are already in an efficient route order!`,
+      'Route Optimized'
+    );
+  };
+
+  const handleSaveDayTitle = () => {
+    const trimmed = editedDayTitle.trim();
+    if (trimmed && currentDay && trimmed !== currentDay.title) {
+      const updatedDays = trip.days.map(d => d.dayNumber === activeDayNumber ? { ...d, title: trimmed } : d);
+      handlePlanUpdate({ days: updatedDays });
+      toast.success(`Updated Day ${activeDayNumber} title!`, 'Saved');
+    }
+    setIsEditingDayTitle(false);
   };
 
   const handleSaveActivity = (actData: Omit<Activity, 'id'>) => {
@@ -285,9 +428,61 @@ export const PlannerWorkspace: React.FC<PlannerWorkspaceProps> = ({
     }, 750);
   };
 
-  const handleSaveBooking = (bookingData: BookingDetails) => {
+  const handleSaveBooking = (bookingData: BookingDetails, options?: { syncToExpense?: boolean }) => {
     if (!activeBookingModal) return;
-    const { activityId, booking } = activeBookingModal;
+    const { activityId, activityName, booking } = activeBookingModal;
+
+    let updatedExpenses = [...(trip.expenses || [])];
+    let linkedExpenseId = bookingData.expenseId || booking?.expenseId;
+
+    if (options?.syncToExpense && bookingData.cost && bookingData.cost > 0) {
+      const catMap: Record<string, ExpenseCategory> = {
+        hotel: 'stay',
+        flight: 'transit',
+        train: 'transit',
+        bus: 'transit',
+        activity: 'tickets',
+        custom: 'misc'
+      };
+      const expCategory: ExpenseCategory = catMap[bookingData.type] || 'misc';
+      const expTitle = `${bookingData.providerName || bookingData.type.toUpperCase()} (${activityName})`;
+      const existingIdx = linkedExpenseId ? updatedExpenses.findIndex(e => e.id === linkedExpenseId) : -1;
+
+      if (existingIdx >= 0) {
+        updatedExpenses[existingIdx] = {
+          ...updatedExpenses[existingIdx],
+          title: expTitle,
+          amount: bookingData.cost,
+          category: expCategory,
+          notes: bookingData.referenceCode ? `Ref: ${bookingData.referenceCode}` : updatedExpenses[existingIdx].notes,
+          updatedAt: new Date().toISOString()
+        };
+      } else {
+        linkedExpenseId = `exp-${Date.now()}-${Math.random().toString(36).substr(2, 6)}`;
+        updatedExpenses = [
+          {
+            id: linkedExpenseId,
+            title: expTitle,
+            amount: bookingData.cost,
+            category: expCategory,
+            splitCount: defaultSplit,
+            dayNumber: activeDayNumber,
+            activityId,
+            activityName,
+            notes: bookingData.referenceCode ? `Booking Ref: ${bookingData.referenceCode}` : undefined,
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString()
+          },
+          ...updatedExpenses
+        ];
+      }
+    }
+
+    const finalBookingData: BookingDetails = {
+      ...bookingData,
+      id: bookingData.id || `bk-${Date.now()}-${Math.random().toString(36).substr(2, 5)}`,
+      expenseId: linkedExpenseId
+    };
 
     const updatedDays = trip.days.map(d => {
       if (d.dayNumber === activeDayNumber) {
@@ -299,15 +494,9 @@ export const PlannerWorkspace: React.FC<PlannerWorkspaceProps> = ({
               let updatedBookings: BookingDetails[];
 
               if (booking && booking.id) {
-                // Edit existing booking
-                updatedBookings = currentBookings.map(b => b.id === booking.id ? bookingData : b);
+                updatedBookings = currentBookings.map(b => b.id === booking.id ? finalBookingData : b);
               } else {
-                // Add new booking
-                const newBookingWithId: BookingDetails = {
-                  ...bookingData,
-                  id: bookingData.id || `bk-${Date.now()}-${Math.random().toString(36).substr(2, 5)}`
-                };
-                updatedBookings = [...currentBookings, newBookingWithId];
+                updatedBookings = [...currentBookings, finalBookingData];
               }
 
               return {
@@ -323,7 +512,10 @@ export const PlannerWorkspace: React.FC<PlannerWorkspaceProps> = ({
       return d;
     });
 
-    handlePlanUpdate({ days: updatedDays });
+    handlePlanUpdate({ days: updatedDays, expenses: updatedExpenses });
+    if (options?.syncToExpense && finalBookingData.cost) {
+      toast.success('Booking attached and logged to Trip Expenses!', 'Synced');
+    }
     setActiveBookingModal(null);
   };
 
@@ -517,7 +709,7 @@ export const PlannerWorkspace: React.FC<PlannerWorkspaceProps> = ({
           </button>
         </div>
 
-        {/* Day Selector Pills */}
+        {/* Day Selector Pills + Add Day Button */}
         <div className="day-selector-bar" data-tour="day-selector-bar">
           {trip.days.map((day) => (
             <button
@@ -526,12 +718,25 @@ export const PlannerWorkspace: React.FC<PlannerWorkspaceProps> = ({
               onClick={() => {
                 setSelectedDayNumber(day.dayNumber);
                 setSelectedActivityId(null);
+                setIsEditingDayTitle(false);
               }}
             >
               <span className="day-tab-number">Day {day.dayNumber}</span>
               <span className="day-tab-count">{day.activities.length} stops</span>
             </button>
           ))}
+          <button
+            type="button"
+            className="day-tab-btn"
+            style={{ borderStyle: 'dashed', color: 'var(--accent-sunset-light)' }}
+            onClick={handleAddDay}
+            title="Add another day to your trip"
+          >
+            <span className="day-tab-number" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+              <CalendarPlus size={14} /> Add Day
+            </span>
+            <span className="day-tab-count">Day {trip.days.length + 1}</span>
+          </button>
         </div>
 
         {/* Day Header Banner */}
@@ -547,18 +752,107 @@ export const PlannerWorkspace: React.FC<PlannerWorkspaceProps> = ({
           />
         )}
 
-        {/* Add Place Primary CTA & Route Optimizer */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.75rem', gap: '0.75rem', flexWrap: 'wrap' }} data-tour="add-place-action">
-          <button
-            className="btn btn-primary btn-lg"
-            onClick={() => {
-              setEditingActivity(null);
-              setIsAddPlaceOpen(true);
-            }}
-          >
-            <Plus size={18} />
-            <span>Add Place to Day {selectedDayNumber}</span>
-          </button>
+        {/* Day Title Quick Edit, Add Place Primary CTA, Route Summary & Route Optimizer */}
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.5rem', gap: '0.75rem', flexWrap: 'wrap' }} data-tour="add-place-action">
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
+            <button
+              className="btn btn-primary btn-lg"
+              onClick={() => {
+                setEditingActivity(null);
+                setIsAddPlaceOpen(true);
+              }}
+            >
+              <Plus size={18} />
+              <span>Add Place to Day {selectedDayNumber}</span>
+            </button>
+
+            {currentDay && currentDay.activities.length >= 3 && (
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={handleOptimizeDayRoute}
+                title="Reorder stops along the shortest geographic path"
+              >
+                <Route size={15} color="var(--accent-sunset)" />
+                <span>Optimize Route</span>
+              </button>
+            )}
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+            {commuteSegments.length > 0 && (
+              <span
+                style={{
+                  fontSize: '0.78rem',
+                  fontWeight: 700,
+                  color: 'var(--text-secondary)',
+                  background: 'var(--bg-surface)',
+                  border: '1px solid var(--border-subtle)',
+                  padding: '0.35rem 0.75rem',
+                  borderRadius: 'var(--radius-full)',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.35rem'
+                }}
+                title="Estimated day transit total"
+              >
+                <Navigation size={12} color="var(--accent-sunset)" />
+                <span>
+                  ~{commuteSegments.reduce((s, c) => s + (Number(c.distanceKm) || 0), 0).toFixed(1)} km •{' '}
+                  {commuteSegments.reduce((s, c) => s + (Number(c.durationMinutes) || 0), 0)} mins
+                </span>
+              </span>
+            )}
+
+            {isEditingDayTitle ? (
+              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+                <input
+                  type="text"
+                  className="input-field"
+                  style={{ width: '190px', padding: '0.35rem 0.65rem', fontSize: '0.82rem' }}
+                  value={editedDayTitle}
+                  onChange={(e) => setEditedDayTitle(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') handleSaveDayTitle();
+                    if (e.key === 'Escape') setIsEditingDayTitle(false);
+                  }}
+                  autoFocus
+                  placeholder="Day title..."
+                />
+                <button type="button" className="btn btn-sm btn-primary" onClick={handleSaveDayTitle} title="Save day title">
+                  <Check size={13} />
+                </button>
+                <button type="button" className="btn btn-sm btn-secondary" onClick={() => setIsEditingDayTitle(false)} title="Cancel">
+                  <X size={13} />
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                className="btn btn-sm btn-secondary"
+                onClick={() => {
+                  setEditedDayTitle(currentDay?.title || '');
+                  setIsEditingDayTitle(true);
+                }}
+                title="Rename this day"
+              >
+                <Edit3 size={13} />
+                <span>Rename Day</span>
+              </button>
+            )}
+
+            {trip.days.length > 1 && currentDay && (
+              <button
+                type="button"
+                className="btn btn-sm btn-secondary"
+                style={{ color: '#f43f5e' }}
+                onClick={() => setConfirmDeleteDayNum(currentDay.dayNumber)}
+                title={`Remove Day ${currentDay.dayNumber}`}
+              >
+                <Trash2 size={13} />
+              </button>
+            )}
+          </div>
         </div>
 
         {/* Activities List with Commute Connectors */}
@@ -662,6 +956,69 @@ export const PlannerWorkspace: React.FC<PlannerWorkspaceProps> = ({
                             >
                               <ChevronDown size={16} />
                             </button>
+                            {/* Move to Another Day Button */}
+                            {trip.days.length > 1 && (
+                              <div style={{ position: 'relative' }}>
+                                <button
+                                  type="button"
+                                  className="counter-btn"
+                                  style={{ width: '32px', height: '32px', color: 'var(--accent-azure)' }}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setMovingDayActivityId(prev => prev === act.id ? null : act.id);
+                                  }}
+                                  title="Move to another day"
+                                >
+                                  <ArrowRightLeft size={14} />
+                                </button>
+                                {movingDayActivityId === act.id && (
+                                  <div
+                                    onClick={(e) => e.stopPropagation()}
+                                    style={{
+                                      position: 'absolute',
+                                      top: '36px',
+                                      right: 0,
+                                      zIndex: 50,
+                                      minWidth: '140px',
+                                      background: 'var(--bg-surface)',
+                                      border: '1px solid var(--border-medium)',
+                                      borderRadius: 'var(--radius-md)',
+                                      boxShadow: '0 12px 32px rgba(0, 0, 0, 0.35)',
+                                      padding: '0.35rem',
+                                      display: 'flex',
+                                      flexDirection: 'column',
+                                      gap: '0.2rem'
+                                    }}
+                                  >
+                                    <div style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--text-muted)', padding: '0.25rem 0.5rem', textTransform: 'uppercase' }}>
+                                      Move to Day
+                                    </div>
+                                    {trip.days
+                                      .filter(d => d.dayNumber !== activeDayNumber)
+                                      .map(d => (
+                                        <button
+                                          key={d.dayNumber}
+                                          type="button"
+                                          style={{
+                                            textAlign: 'left',
+                                            background: 'transparent',
+                                            border: 'none',
+                                            color: 'var(--text-primary)',
+                                            padding: '0.4rem 0.55rem',
+                                            borderRadius: '6px',
+                                            cursor: 'pointer',
+                                            fontSize: '0.8rem',
+                                            fontWeight: 600
+                                          }}
+                                          onClick={() => handleMoveActivityToDay(act, d.dayNumber)}
+                                        >
+                                          Day {d.dayNumber} ({d.activities.length} stops)
+                                        </button>
+                                      ))}
+                                  </div>
+                                )}
+                              </div>
+                            )}
                             {/* View on Google Maps Link Button */}
                             <a
                               href={act.googleMapsUrl || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(act.name + ', ' + act.locationName)}`}
@@ -843,7 +1200,7 @@ export const PlannerWorkspace: React.FC<PlannerWorkspaceProps> = ({
 
                                   {bk.bookingUrl && (
                                     <a
-                                      href={bk.bookingUrl}
+                                      href={normalizeExternalUrl(bk.bookingUrl)}
                                       target="_blank"
                                       rel="noreferrer"
                                       className="booking-link-pill"
@@ -1110,6 +1467,23 @@ export const PlannerWorkspace: React.FC<PlannerWorkspaceProps> = ({
           onClose={() => setConfirmDeleteBooking(null)}
         />
       )}
+      {/* Confirm Delete Day Modal */}
+      {confirmDeleteDayNum !== null && (
+        <ConfirmModal
+          isOpen={confirmDeleteDayNum !== null}
+          title={`Remove Day ${confirmDeleteDayNum}`}
+          message={
+            <>
+              Are you sure you want to remove <strong>Day {confirmDeleteDayNum}</strong> and its stops? Remaining days will be renumbered automatically.
+            </>
+          }
+          confirmText="Remove Day"
+          variant="danger"
+          onConfirm={() => handleDeleteDay(confirmDeleteDayNum)}
+          onClose={() => setConfirmDeleteDayNum(null)}
+        />
+      )}
+
       {/* Log Expense Modal (Pre-populated for specific activity/day) */}
       {activeExpensePlace && (
         <ExpenseModal

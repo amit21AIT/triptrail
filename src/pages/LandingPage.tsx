@@ -256,6 +256,37 @@ export const LandingPage: React.FC = () => {
     else if (mode === 'memories') navigate(`/memories/${trip.id}`);
   };
 
+  const handleDuplicateTrip = (trip: Trip) => {
+    const newId = `trip_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
+    const duplicated: Trip = {
+      ...trip,
+      id: newId,
+      title: `${trip.title} (Copy)`,
+      status: 'draft',
+      isItineraryPublic: false,
+      isMemoriesPublic: false,
+      publishToCommunity: false,
+      shareSlug: undefined,
+      memoriesShareSlug: undefined,
+      shareCode: undefined,
+      days: trip.days.map((d, dIdx) => ({
+        ...d,
+        activities: (d.activities || []).map((a, aIdx) => ({
+          ...a,
+          id: `act_${Date.now()}_${dIdx}_${aIdx}_${Math.random().toString(36).slice(2, 6)}`,
+          booking: undefined,
+          bookings: []
+        }))
+      })),
+      expenses: [],
+      memories: [],
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString()
+    };
+    saveTrip(duplicated);
+    toast.success(`Duplicated "${trip.title}" into your workspace!`, 'Trip Duplicated');
+  };
+
   return (
     <div className="app-layout">
       <Navbar
@@ -287,6 +318,7 @@ export const LandingPage: React.FC = () => {
           toast.info('Trip removed from your collections.', 'Trip Deleted');
         }}
         onUpdateTrip={(updated) => saveTrip(updated)}
+        onDuplicateTrip={handleDuplicateTrip}
         onOpenRoamMap={() => navigate('/myatlas')}
       />
 

@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
 import {
   Heart,
   Copy,
   BookOpen,
   Camera,
   ArrowLeft,
-  CheckCircle2
+  CheckCircle2,
+  ArrowRight
 } from 'lucide-react';
 import type { Trip } from '../../types/trip';
 import { useAuth } from '../../context/AuthContext';
@@ -29,6 +31,8 @@ export const ShareCreatorBanner: React.FC<ShareCreatorBannerProps> = ({
 }) => {
   const { currentUser } = useAuth();
   const toast = useToast();
+  const navigate = useNavigate();
+  const location = useLocation();
 
   const isOwner = Boolean(currentUser?.id && trip.userId && currentUser.id === trip.userId);
   const isItineraryPublic = Boolean(trip.isItineraryPublic);
@@ -40,7 +44,7 @@ export const ShareCreatorBanner: React.FC<ShareCreatorBannerProps> = ({
   const [isLiked, setIsLiked] = useState(() => hasUserLikedTrip(trip.id, currentUser?.id || 'guest'));
   const [likesCount, setLikesCount] = useState<number>(trip.likesCount || 0);
   const [isAdopting, setIsAdopting] = useState(false);
-  const [hasAdopted, setHasAdopted] = useState(false);
+  const [clonedTripId, setClonedTripId] = useState<string | null>(null);
 
   // Country Flag helper
   const countryObj = trip.creatorHomeCountry
@@ -70,13 +74,18 @@ export const ShareCreatorBanner: React.FC<ShareCreatorBannerProps> = ({
 
   const handleAdoptTrip = () => {
     if (!isLoggedIn) {
-      toast.info('Please sign in to clone this trip to your personal workspace.', 'Sign In Required');
+      toast.info('Sign in to clone this itinerary into your personal workspace.', 'Sign In to Clone');
+      navigate('/auth', { state: { from: location } });
+      return;
+    }
+    if (clonedTripId) {
+      navigate(`/plan/${clonedTripId}`);
       return;
     }
     setIsAdopting(true);
     try {
-      cloneTripToWorkspace(trip, currentUser?.id);
-      setHasAdopted(true);
+      const cloned = cloneTripToWorkspace(trip, currentUser?.id);
+      setClonedTripId(cloned.id);
       try {
         confetti({
           particleCount: 70,
@@ -87,10 +96,10 @@ export const ShareCreatorBanner: React.FC<ShareCreatorBannerProps> = ({
         // Safe fallback
       }
       toast.success(
-        `Cloned "${trip.title}" into your personal Trip Studio! You can now customize and plan with it.`,
+        `Cloned "${trip.title}" into your personal Trip Studio! Click "Open Cloned Trip" to customize it.`,
         '✨ Trip Cloned to Workspace'
       );
-    } catch (err: any) {
+    } catch {
       toast.error('Failed to clone trip to your workspace.', 'Error');
     } finally {
       setIsAdopting(false);
@@ -199,29 +208,26 @@ export const ShareCreatorBanner: React.FC<ShareCreatorBannerProps> = ({
 
           {/* Clone Trip Button: Only visible on Itinerary Magazine Mode */}
           {!isOwner && currentMode === 'itinerary' && (
-            <div
-              title={!isLoggedIn ? 'Sign in to clone this trip to your workspace' : 'Clone this trip to your personal workspace'}
-              style={{ display: 'inline-block' }}
+            <button
+              type="button"
+              className={`btn btn-primary btn-sm share-adopt-btn ${clonedTripId ? 'adopted' : ''}`}
+              onClick={handleAdoptTrip}
+              disabled={isAdopting}
+              title={!isLoggedIn ? 'Sign in to clone this trip to your workspace' : clonedTripId ? 'Open your cloned copy in Planner' : 'Clone this trip to your personal workspace'}
             >
-              <button
-                type="button"
-                className={`btn btn-primary btn-sm share-adopt-btn ${hasAdopted ? 'adopted' : ''} ${!isLoggedIn ? 'disabled-clone-btn' : ''}`}
-                onClick={handleAdoptTrip}
-                disabled={isAdopting || hasAdopted || !isLoggedIn}
-              >
-                {hasAdopted ? (
-                  <>
-                    <CheckCircle2 size={15} color="#ffffff" />
-                    <span>Trip Cloned!</span>
-                  </>
-                ) : (
-                  <>
-                    <Copy size={15} />
-                    <span>Clone this trip</span>
-                  </>
-                )}
-              </button>
-            </div>
+              {clonedTripId ? (
+                <>
+                  <CheckCircle2 size={15} color="#ffffff" />
+                  <span>Open Cloned Trip</span>
+                  <ArrowRight size={14} color="#ffffff" />
+                </>
+              ) : (
+                <>
+                  <Copy size={15} />
+                  <span>{isLoggedIn ? 'Clone this trip' : 'Sign in to Clone'}</span>
+                </>
+              )}
+            </button>
           )}
         </div>
       </div>

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   X,
   Lock,
@@ -13,7 +13,8 @@ import {
   Send,
   Mail,
   Printer,
-  Share2
+  Share2,
+  ClipboardList
 } from 'lucide-react';
 import type { Trip } from '../types/trip';
 import { useAuth } from '../context/AuthContext';
@@ -44,20 +45,31 @@ export const ShareModal: React.FC<ShareModalProps> = ({
   const { currentUser } = useAuth();
   const toast = useToast();
 
-  // Determine active share mode (itinerary vs memories)
-  const currentMode: 'itinerary' | 'memories' = shareType || initialTab || 'itinerary';
+  // Interactive share mode switcher (defaults to requested shareType / initialTab)
+  const [activeMode, setActiveMode] = useState<'itinerary' | 'memories'>(shareType || initialTab || 'itinerary');
+  useEffect(() => {
+    if (isOpen) {
+      setActiveMode(shareType || initialTab || 'itinerary');
+    }
+  }, [isOpen, shareType, initialTab]);
+
+  const currentMode = activeMode;
   const isItineraryMode = currentMode === 'itinerary';
 
   const [copiedLink, setCopiedLink] = useState(false);
+  const [copiedSummary, setCopiedSummary] = useState(false);
   const [showQRCode, setShowQRCode] = useState(false);
 
-  const effectiveShareSlug = trip.shareSlug || generateTripShareHash('tr');
-  const effectiveMemoriesShareSlug = trip.memoriesShareSlug || generateTripShareHash('mem');
+  // Stable fallback slugs per trip.id so slugs never change across re-renders
+  const fallbackShareSlug = useMemo(() => generateTripShareHash('tr'), [trip.id]);
+  const fallbackMemoriesSlug = useMemo(() => generateTripShareHash('mem'), [trip.id]);
+  const effectiveShareSlug = trip.shareSlug || fallbackShareSlug;
+  const effectiveMemoriesShareSlug = trip.memoriesShareSlug || fallbackMemoriesSlug;
   const activeSlug = isItineraryMode ? effectiveShareSlug : effectiveMemoriesShareSlug;
   const currentShareUrl = `${window.location.origin}/share/${currentMode}/${encodeURIComponent(activeSlug)}`;
 
   // Ensure the trip has unique share hashes and is synced to public registry when modal opens
-  React.useEffect(() => {
+  useEffect(() => {
     if (!isOpen) return;
 
     const syncedTrip: Trip = {
@@ -75,7 +87,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({
       onUpdateTrip(syncedTrip);
     }
     if (syncedTrip.isItineraryPublic || syncedTrip.isMemoriesPublic || syncedTrip.publishToCommunity) {
-      syncTripToPublicRegistry(syncedTrip, currentUser);
+      void syncTripToPublicRegistry(syncedTrip, currentUser);
     }
   }, [isOpen, trip.id]);
 
@@ -140,38 +152,62 @@ export const ShareModal: React.FC<ShareModalProps> = ({
     await syncTripToPublicRegistry(updated, currentUser);
   };
 
-  const handleCopyLink = () => {
-    ensurePublicForSharing();
-    navigator.clipboard.writeText(currentShareUrl);
+  const handleCopyLink = async () => {
+    await ensurePublicForSharing();
+    await navigator.clipboard.writeText(currentShareUrl);
     setCopiedLink(true);
-    toast.success('Sharable link copied to clipboard!', 'Link Copied');
+    toast.success('Public link enabled & copied to clipboard!', 'Link Copied');
     setTimeout(() => setCopiedLink(false), 2000);
+  };
+
+  const handleCopyFormattedSummary = async () => {
+    await ensurePublicForSharing();
+    const lines: string[] = [
+      `✈️ ${trip.title} — ${trip.destination} (${trip.daysCount} ${trip.daysCount === 1 ? 'Day' : 'Days'})`,
+      ''
+    ];
+    for (const day of trip.days) {
+      lines.push(`📅 Day ${day.dayNumber}: ${day.title}`);
+      if (day.activities.length === 0) {
+        lines.push('  • Leisure / Free exploration');
+      } else {
+        day.activities.forEach((act, idx) => {
+          lines.push(`  ${idx + 1}. ${act.name} (${act.timeOfDay})`);
+        });
+      }
+      lines.push('');
+    }
+    lines.push(`🔗 Full interactive ${isItineraryMode ? 'itinerary' : 'scrapbook'}: ${currentShareUrl}`);
+    await navigator.clipboard.writeText(lines.join('\n'));
+    setCopiedSummary(true);
+    toast.success('Copied formatted day-by-day summary & link!', 'Summary Copied');
+    setTimeout(() => setCopiedSummary(false), 2000);
   };
 
   const shareText = isItineraryMode
     ? `Check out my ${trip.destination} (${trip.daysCount} Days) itinerary on TripTrail! 🌍✈️`
     : `Explore my ${trip.destination} Polaroid scrapbook & travel memories on TripTrail! 📸✨`;
 
-  const handleShareWhatsApp = () => {
-    ensurePublicForSharing();
+  const handleShareWhatsApp = async () => {
+    await ensurePublicForSharing();
     const url = `https://api.whatsapp.com/send?text=${encodeURIComponent(`${shareText}\n${currentShareUrl}`)}`;
     window.open(url, '_blank');
   };
 
-  const handleShareTwitter = () => {
-    ensurePublicForSharing();
+  const handleShareTwitter = async () => {
+    await ensurePublicForSharing();
     const url = `https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(currentShareUrl)}`;
     window.open(url, '_blank');
   };
 
-  const handleShareTelegram = () => {
-    ensurePublicForSharing();
+  const handleShareTelegram = async () => {
+    await ensurePublicForSharing();
     const url = `https://t.me/share/url?url=${encodeURIComponent(currentShareUrl)}&text=${encodeURIComponent(shareText)}`;
     window.open(url, '_blank');
   };
 
-  const handleShareEmail = () => {
-    ensurePublicForSharing();
+  const handleShareEmail = async () => {
+    await ensurePublicForSharing();
     const subject = encodeURIComponent(`My ${trip.destination} Trip ${isItineraryMode ? 'Itinerary' : 'Memories'}`);
     const body = encodeURIComponent(`Hey!\n\nCheck out my trip:\n${shareText}\n\n${currentShareUrl}`);
     window.location.href = `mailto:?subject=${subject}&body=${body}`;
@@ -209,6 +245,37 @@ export const ShareModal: React.FC<ShareModalProps> = ({
 
         {/* Modal Body */}
         <div className="modal-body modal-scroll-body" style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+          {/* Mode Switcher: Itinerary vs Trip Memories */}
+          <div
+            style={{
+              display: 'flex',
+              gap: '0.35rem',
+              padding: '0.28rem',
+              borderRadius: 'var(--radius-full)',
+              background: 'var(--bg-surface-elevated)',
+              border: '1px solid var(--border-subtle)'
+            }}
+          >
+            <button
+              type="button"
+              className={`btn btn-sm ${isItineraryMode ? 'btn-primary' : 'btn-secondary'}`}
+              style={{ flex: 1, borderRadius: 'var(--radius-full)', border: 'none', background: isItineraryMode ? undefined : 'transparent' }}
+              onClick={() => { setActiveMode('itinerary'); setCopiedLink(false); }}
+            >
+              <BookOpen size={14} />
+              <span>Itinerary</span>
+            </button>
+            <button
+              type="button"
+              className={`btn btn-sm ${!isItineraryMode ? 'btn-primary' : 'btn-secondary'}`}
+              style={{ flex: 1, borderRadius: 'var(--radius-full)', border: 'none', background: !isItineraryMode ? undefined : 'transparent' }}
+              onClick={() => { setActiveMode('memories'); setCopiedLink(false); }}
+            >
+              <Camera size={14} />
+              <span>Memories</span>
+            </button>
+          </div>
+
           {/* Privacy & Access Controls (Focused on this specific feature) */}
           <div className="clean-privacy-section">
             <label className="form-label" style={{ fontWeight: 800, color: 'var(--text-primary)', marginBottom: '0.5rem' }}>
@@ -351,8 +418,8 @@ export const ShareModal: React.FC<ShareModalProps> = ({
                 <button
                   type="button"
                   className="clean-social-icon-btn preview"
-                  onClick={() => {
-                    void ensurePublicForSharing();
+                  onClick={async () => {
+                    await ensurePublicForSharing();
                     window.open(currentShareUrl, '_blank');
                   }}
                   title="Open Public Preview in New Tab"
@@ -395,21 +462,33 @@ export const ShareModal: React.FC<ShareModalProps> = ({
             gap: '1rem'
           }}
         >
-          <button
-            type="button"
-            className="btn btn-sm btn-secondary"
-            onClick={() => {
-              if (onExportPDF) {
-                onExportPDF(currentMode);
-              } else {
-                window.print();
-              }
-            }}
-            title={`Export ${isItineraryMode ? 'Lookbook' : 'Scrapbook'} as PDF`}
-          >
-            <Printer size={14} />
-            <span>Export PDF</span>
-          </button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              className="btn btn-sm btn-secondary"
+              onClick={() => {
+                if (onExportPDF) {
+                  onExportPDF(currentMode);
+                } else {
+                  window.print();
+                }
+              }}
+              title={`Export ${isItineraryMode ? 'Lookbook' : 'Scrapbook'} as PDF`}
+            >
+              <Printer size={14} />
+              <span>Export PDF</span>
+            </button>
+
+            <button
+              type="button"
+              className="btn btn-sm btn-secondary"
+              onClick={handleCopyFormattedSummary}
+              title="Copy formatted day-by-day summary with link for chat or email"
+            >
+              {copiedSummary ? <Check size={14} color="#10b981" /> : <ClipboardList size={14} />}
+              <span>{copiedSummary ? 'Copied Summary' : 'Copy Text Summary'}</span>
+            </button>
+          </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
             <span style={{ fontSize: '0.75rem', color: isPublic ? 'var(--accent-emerald)' : 'var(--text-muted)', fontWeight: 600 }}>

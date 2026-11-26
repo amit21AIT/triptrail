@@ -21,7 +21,9 @@ import {
   Lock,
   Calendar,
   Wallet,
-  SlidersHorizontal
+  SlidersHorizontal,
+  Receipt,
+  Copy
 } from 'lucide-react';
 import type { Trip, PartyType } from '../types/trip';
 import { formatCurrency, formatBudgetCompact, formatDateRange, getSeasonFromDate, getCurrencyBudgetConfig, normalizeCurrencyCode } from '../types/trip';
@@ -57,6 +59,7 @@ interface LandingScreenProps {
   onOpenTrip: (trip: Trip, mode: 'planner' | 'itinerary' | 'expenses' | 'memories') => void;
   onDeleteTrip: (tripId: string) => void;
   onUpdateTrip?: (updatedTrip: Trip) => void;
+  onDuplicateTrip?: (trip: Trip) => void;
   onOpenRoamMap?: () => void;
 }
 
@@ -66,7 +69,8 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
   onStartNewTrip,
   onOpenTrip,
   onDeleteTrip,
-  onUpdateTrip
+  onUpdateTrip,
+  onDuplicateTrip
 }) => {
   const toast = useToast();
   const { currentUser } = useAuth();
@@ -959,6 +963,15 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
                             <Eye size={14} />
                             <span>View</span>
                           </button>
+                          <button
+                            type="button"
+                            className="trip-action-btn trip-action-btn--view"
+                            onClick={() => onOpenTrip(trip, 'expenses')}
+                            title="Manage Trip Expenses & Bookings"
+                          >
+                            <Receipt size={14} />
+                            <span>Expenses</span>
+                          </button>
                           {isCompleted && (
                             <button
                               type="button"
@@ -984,17 +997,34 @@ export const LandingScreen: React.FC<LandingScreenProps> = ({
                           </button>
                         </div>
 
-                        <button
-                          type="button"
-                          className="trip-card-delete-btn"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setConfirmDeleteTrip({ id: trip.id, title: trip.title });
-                          }}
-                          title="Delete Trip"
-                        >
-                          <Trash2 size={14} />
-                        </button>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
+                          {onDuplicateTrip && (
+                            <button
+                              type="button"
+                              className="trip-card-delete-btn"
+                              style={{ color: 'var(--text-secondary)' }}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onDuplicateTrip(trip);
+                              }}
+                              title="Duplicate Trip"
+                              aria-label="Duplicate Trip"
+                            >
+                              <Copy size={14} />
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            className="trip-card-delete-btn"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setConfirmDeleteTrip({ id: trip.id, title: trip.title });
+                            }}
+                            title="Delete Trip"
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        </div>
                       </div>
                     </div>
                   </div>

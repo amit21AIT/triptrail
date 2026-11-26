@@ -20,22 +20,29 @@ import {
   Receipt,
   Share2,
   Check,
-  X
+  X,
+  CalendarDays,
+  Copy,
+  Briefcase
 } from 'lucide-react';
 import {
   type Trip,
   getActivityBookings,
+  getAllTripBookings,
   calculateDayExpenses,
   calculateActivityExpenses,
   getDefaultPartySplitCount,
   formatCurrency,
-  normalizeCurrencyCode
+  normalizeCurrencyCode,
+  normalizeExternalUrl
 } from '../types/trip';
 import { useAuth } from '../context/AuthContext';
 import { MapView } from './MapView';
 import { FormattedPlaceNotes } from './FormattedPlaceNotes';
+import { useToast } from './Toast';
 import { calculateHaversineDistance, estimateCommuteTime } from '../services/mapAndRouting';
 import { getRandomPlacePhoto } from '../services/destinationsData';
+import { downloadTripCalendar } from '../services/calendarExport';
 
 interface ItineraryViewProps {
   trip: Trip;
@@ -61,10 +68,31 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
   hideHeaderToolbar = false
 }) => {
   const { currentUser } = useAuth();
+  const toast = useToast();
   const currency = normalizeCurrencyCode(currentUser?.preferredCurrency || 'INR');
 
   const [isEditingTitle, setIsEditingTitle] = useState(false);
   const [editedTitle, setEditedTitle] = useState(trip.title);
+  const [copiedRefKey, setCopiedRefKey] = useState<string | null>(null);
+
+  const allBookings = !hideHeaderToolbar ? getAllTripBookings(trip) : [];
+
+  const handleExportCalendar = () => {
+    try {
+      const tripForCalendar: Trip = trip.startDate
+        ? trip
+        : { ...trip, startDate: new Date().toISOString().slice(0, 10) };
+      downloadTripCalendar(tripForCalendar);
+      toast.success(
+        trip.startDate
+          ? 'Downloaded itinerary calendar (.ics) for Apple, Google & Outlook!'
+          : 'Downloaded calendar (.ics) starting from today — set trip dates for exact days.',
+        'Calendar Exported'
+      );
+    } catch (err: any) {
+      toast.error(err?.message || 'Could not export calendar file.');
+    }
+  };
 
   useEffect(() => {
     setEditedTitle(trip.title);
@@ -160,6 +188,17 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
                 <span>Trip Memories</span>
               </button>
             )}
+
+            {/* Calendar (.ics) Export */}
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={handleExportCalendar}
+              title="Export itinerary to Apple, Google, or Outlook Calendar (.ics)"
+            >
+              <CalendarDays size={15} />
+              <span>Export Calendar</span>
+            </button>
 
             {/* Unified Share Button (Sharable Links, Privacy & PDF Export) */}
             {onOpenShareModal ? (
@@ -340,6 +379,101 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
           </div>
         ) : null}
       </div>
+
+      {/* Owner-only Travel Bookings & Confirmations Quick Summary */}
+      {!hideHeaderToolbar && allBookings.length > 0 && (
+        <div
+          className="no-print"
+          style={{
+            background: 'var(--bg-surface)',
+            border: '1px solid var(--border-subtle)',
+            borderRadius: 'var(--radius-xl)',
+            padding: '1.35rem 1.5rem',
+            marginBottom: '2.5rem'
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem', marginBottom: '1rem' }}>
+            <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--text-primary)' }}>
+              <Briefcase size={17} color="var(--accent-sunset)" />
+              <span>Travel Bookings & Confirmations ({allBookings.length})</span>
+            </h3>
+            <span style={{ fontSize: '0.76rem', color: 'var(--text-muted)', fontWeight: 600 }}>
+              🔒 Private to you — hidden on shared itinerary links
+            </span>
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: '0.85rem' }}>
+            {allBookings.map((item, idx) => {
+              const bk = item.booking;
+              const bKey = `${item.activityId}_${bk.id || idx}`;
+              const safeUrl = normalizeExternalUrl(bk.bookingUrl);
+              return (
+                <div
+                  key={bKey}
+                  style={{
+                    background: 'var(--bg-surface-elevated)',
+                    border: '1px solid var(--border-subtle)',
+                    borderRadius: 'var(--radius-lg)',
+                    padding: '0.85rem 1rem',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '0.45rem'
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem' }}>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontWeight: 800, fontSize: '0.88rem', color: 'var(--text-primary)' }}>
+                      {bk.type === 'hotel' && <Hotel size={14} color="#ec4899" />}
+                      {bk.type === 'flight' && <Plane size={14} color="#38bdf8" />}
+                      {(bk.type === 'train' || bk.type === 'bus') && <Train size={14} color="#a78bfa" />}
+                      {(bk.type === 'activity' || bk.type === 'custom') && <Ticket size={14} color="#10b981" />}
+                      <span>{bk.providerName || `${bk.type.toUpperCase()} Booking`}</span>
+                    </span>
+                    <span style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--accent-sunset-light)' }}>
+                      Day {item.dayNumber}
+                    </span>
+                  </div>
+
+                  <div style={{ fontSize: '0.76rem', color: 'var(--text-secondary)' }}>
+                    {item.activityName}
+                    {bk.checkInTime ? ` • ${bk.checkInTime}${bk.checkOutTime ? `–${bk.checkOutTime}` : ''}` : bk.timing ? ` • ${bk.timing}` : ''}
+                  </div>
+
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap', marginTop: '0.15rem' }}>
+                    {bk.referenceCode && (
+                      <button
+                        type="button"
+                        className="booking-chip"
+                        style={{ cursor: 'pointer', border: '1px solid var(--border-medium)', background: 'var(--bg-surface)' }}
+                        onClick={() => {
+                          navigator.clipboard.writeText(bk.referenceCode!);
+                          setCopiedRefKey(bKey);
+                          toast.success(`Copied PNR "${bk.referenceCode}"!`, 'Copied');
+                          setTimeout(() => setCopiedRefKey(null), 1600);
+                        }}
+                        title="Copy confirmation code"
+                      >
+                        {copiedRefKey === bKey ? <Check size={11} color="#10b981" /> : <Copy size={11} />}
+                        <span>Ref: <strong>{bk.referenceCode}</strong></span>
+                      </button>
+                    )}
+                    {safeUrl && (
+                      <a href={safeUrl} target="_blank" rel="noreferrer" className="booking-link-pill">
+                        <LinkIcon size={11} />
+                        <span>Open ↗</span>
+                      </a>
+                    )}
+                    {bk.attachmentName && bk.attachmentData && (
+                      <a href={bk.attachmentData} download={bk.attachmentName} className="booking-attach-pill">
+                        <FileText size={11} />
+                        <span>Voucher 📥</span>
+                      </a>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {/* Day by Day Sections */}
       <div className="itinerary-days-list" style={{ display: 'flex', flexDirection: 'column', gap: '4rem' }}>
@@ -551,7 +685,8 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
 
                                 {/* Booking Accordions - Only visible in private workspace (hidden on shared links) */}
                                 {!hideHeaderToolbar && getActivityBookings(act).map((bk, bkIdx) => {
-                                  const hasDetails = Boolean(bk.bookingUrl || bk.attachmentName || bk.notes);
+                                  const hasDetails = Boolean(bk.referenceCode || bk.bookingUrl || bk.attachmentName || bk.notes);
+                                  const safeUrl = normalizeExternalUrl(bk.bookingUrl);
                                   const trimFileName = (name: string, maxLen: number = 24) => {
                                     if (!name || name.length <= maxLen) return name;
                                     const dotIdx = name.lastIndexOf('.');
@@ -593,16 +728,22 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
                                         </div>
                                       </div>
 
-                                      {/* Row 2: Reservation Link, Trimmed Attachment, and Notes */}
+                                      {/* Row 2: Confirmation Code, Reservation Link, Trimmed Attachment, and Notes */}
                                       {hasDetails && (
                                         <div className="booking-details-bar">
-                                          {bk.bookingUrl && (
+                                          {bk.referenceCode && (
+                                            <span className="booking-chip" title="Confirmation / PNR code">
+                                              <span>Ref: <strong>{bk.referenceCode}</strong></span>
+                                            </span>
+                                          )}
+
+                                          {safeUrl && (
                                             <a
-                                              href={bk.bookingUrl}
+                                              href={safeUrl}
                                               target="_blank"
                                               rel="noreferrer"
                                               className="booking-link-pill"
-                                              title={`Open ${bk.bookingUrl}`}
+                                              title={`Open ${safeUrl}`}
                                             >
                                               <LinkIcon size={11} />
                                               <span>Reservation Link ↗</span>

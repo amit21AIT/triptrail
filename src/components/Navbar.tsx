@@ -79,7 +79,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             data-tour="nav-tab-expenses"
           >
             <Receipt size={15} />
-            <span>Trip Expenses</span>
+            <span>Expenses & Bookings</span>
           </button>
 
           <button

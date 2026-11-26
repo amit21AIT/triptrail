@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
   Upload,
   Plus,
@@ -10,7 +10,10 @@ import {
   CheckCircle2,
   Image as ImageIcon,
   Link as LinkIcon,
-  Share2
+  Share2,
+  ChevronLeft,
+  ChevronRight,
+  Heart
 } from 'lucide-react';
 import type { Trip, DayMemory, MemoryPhoto } from '../types/trip';
 import { useToast } from './Toast';
@@ -28,6 +31,7 @@ interface TripMemoriesViewProps {
 }
 
 const MAX_PHOTOS_PER_DAY = 10;
+const MOOD_EMOJIS = ['✨', '😍', '🤩', '🌅', '🍜', '🏔️', '🏖️', '🎉', '📸', '💛'];
 
 /**
  * Client-side image compression utility.
@@ -85,9 +89,27 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
 }) => {
   const toast = useToast();
   const [activeUploadDayNum, setActiveUploadDayNum] = useState<number | null>(null);
+  const [dragOverDayNum, setDragOverDayNum] = useState<number | null>(null);
   const [quickPhotoUrl, setQuickPhotoUrl] = useState('');
   const [quickCaption, setQuickCaption] = useState('');
+  const [lightboxState, setLightboxState] = useState<{ dayNumber: number; index: number } | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Close/navigate lightbox via keyboard
+  useEffect(() => {
+    if (!lightboxState) return;
+    const dayPhotos = trip.memories?.find(m => m.dayNumber === lightboxState.dayNumber)?.photos || [];
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setLightboxState(null);
+      else if (e.key === 'ArrowRight' && dayPhotos.length > 1) {
+        setLightboxState(prev => prev ? { ...prev, index: (prev.index + 1) % dayPhotos.length } : null);
+      } else if (e.key === 'ArrowLeft' && dayPhotos.length > 1) {
+        setLightboxState(prev => prev ? { ...prev, index: (prev.index - 1 + dayPhotos.length) % dayPhotos.length } : null);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [lightboxState, trip.memories]);
 
   // Initialize day memories strictly with photos explicitly added by the user (no prefetching)
   const memories: DayMemory[] = trip.days.map(d => {
@@ -119,9 +141,8 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
     });
   };
 
-  const handleBulkFileUpload = async (e: React.ChangeEvent<HTMLInputElement>, dayNum: number) => {
+  const processUploadedFiles = async (files: FileList | File[], dayNum: number) => {
     if (readOnly) return;
-    const files = e.target.files;
     if (!files || files.length === 0) return;
 
     const existingPhotos = memories.find(m => m.dayNumber === dayNum)?.photos || [];
@@ -135,12 +156,10 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
     const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/jpg'];
 
     Array.from(files).slice(0, availableSlots).forEach(file => {
-      // Validate file format
       if (!allowedTypes.includes(file.type.toLowerCase()) && !/\.(jpe?g|png|webp|heic)$/i.test(file.name)) {
         toast.error(`File "${file.name}" is not a supported image format. Please upload JPG, PNG, WebP or HEIC.`, 'Invalid Format');
         return;
       }
-      // Validate size (max 10MB before compression)
       if (file.size > 10 * 1024 * 1024) {
         toast.error(`File "${file.name}" exceeds the 10MB size limit.`, 'File Too Large');
         return;
@@ -168,7 +187,12 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
     } catch {
       toast.error('Failed to process uploaded photos.', 'Upload Error');
     }
+  };
 
+  const handleBulkFileUpload = async (e: React.ChangeEvent<HTMLInputElement>, dayNum: number) => {
+    if (e.target.files) {
+      await processUploadedFiles(e.target.files, dayNum);
+    }
     if (e.target) {
       e.target.value = '';
     }
@@ -350,7 +374,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                 </div>
               </div>
 
-              {/* Highlight Quote Banner */}
+              {/* Highlight Quote Banner + Mood & Favorite Moment */}
               {readOnly ? (
                 dayMem.highlightStory && dayMem.highlightStory.trim() ? (
                   <div className="memory-story-banner">
@@ -361,15 +385,55 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                   </div>
                 ) : null
               ) : (
-                <div className="memory-story-banner no-print">
-                  <span className="memory-story-quote-mark">“</span>
-                  <input
-                    type="text"
-                    className="memory-story-input"
-                    placeholder={`Write a personal highlight story or quote for Day ${dayMem.dayNumber}...`}
-                    value={dayMem.highlightStory || ''}
-                    onChange={(e) => handleUpdateDayMemory(dayMem.dayNumber, { highlightStory: e.target.value })}
-                  />
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem', marginBottom: '1.25rem' }} className="no-print">
+                  <div className="memory-story-banner" style={{ marginBottom: 0 }}>
+                    <span className="memory-story-quote-mark">“</span>
+                    <input
+                      type="text"
+                      className="memory-story-input"
+                      placeholder={`Write a personal highlight story or quote for Day ${dayMem.dayNumber}...`}
+                      value={dayMem.highlightStory || ''}
+                      onChange={(e) => handleUpdateDayMemory(dayMem.dayNumber, { highlightStory: e.target.value })}
+                    />
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.65rem' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', flexWrap: 'wrap' }}>
+                      <span style={{ fontSize: '0.76rem', fontWeight: 700, color: 'var(--text-muted)', marginRight: '0.25rem' }}>Day Vibe:</span>
+                      {MOOD_EMOJIS.map((emoji) => (
+                        <button
+                          key={emoji}
+                          type="button"
+                          onClick={() => handleUpdateDayMemory(dayMem.dayNumber, { moodEmoji: emoji })}
+                          style={{
+                            width: '30px',
+                            height: '30px',
+                            borderRadius: '50%',
+                            border: dayMem.moodEmoji === emoji ? '1.5px solid var(--accent-sunset)' : '1px solid var(--border-subtle)',
+                            background: dayMem.moodEmoji === emoji ? 'rgba(255, 107, 74, 0.16)' : 'var(--bg-surface)',
+                            cursor: 'pointer',
+                            fontSize: '0.95rem',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            justifyContent: 'center'
+                          }}
+                          title={`Set Day ${dayMem.dayNumber} mood to ${emoji}`}
+                        >
+                          {emoji}
+                        </button>
+                      ))}
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flex: '1 1 240px', maxWidth: '420px' }}>
+                      <Heart size={14} color="var(--accent-sunset)" style={{ flexShrink: 0 }} />
+                      <input
+                        type="text"
+                        className="input-field"
+                        style={{ padding: '0.38rem 0.7rem', fontSize: '0.82rem', width: '100%' }}
+                        placeholder="Favorite moment or top dish of the day..."
+                        value={dayMem.favoriteMoment || ''}
+                        onChange={(e) => handleUpdateDayMemory(dayMem.dayNumber, { favoriteMoment: e.target.value })}
+                      />
+                    </div>
+                  </div>
                 </div>
               )}
 
@@ -400,10 +464,28 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                   </div>
 
                   <div className="photo-upload-drawer-body">
-                    {/* Left: Device Dropzone */}
+                    {/* Left: Device Dropzone with real Drag & Drop */}
                     <div
-                      className="photo-dropzone-box"
+                      className={`photo-dropzone-box ${dragOverDayNum === dayMem.dayNumber ? 'drag-active' : ''}`}
                       onClick={() => fileInputRef.current?.click()}
+                      onDragOver={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        if (dragOverDayNum !== dayMem.dayNumber) setDragOverDayNum(dayMem.dayNumber);
+                      }}
+                      onDragLeave={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        setDragOverDayNum(null);
+                      }}
+                      onDrop={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        setDragOverDayNum(null);
+                        if (e.dataTransfer?.files?.length) {
+                          void processUploadedFiles(e.dataTransfer.files, dayMem.dayNumber);
+                        }
+                      }}
                     >
                       <div className="dropzone-badge-icon">
                         <Upload size={24} color="#ff6b4a" />
@@ -535,8 +617,13 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
                         {/* Tape sticker on top */}
                         <div className="tape-sticker" />
 
-                        {/* Image */}
-                        <div className="polaroid-img-box">
+                        {/* Image (Click to view full-screen in Lightbox) */}
+                        <div
+                          className="polaroid-img-box"
+                          style={{ cursor: 'zoom-in' }}
+                          onClick={() => setLightboxState({ dayNumber: dayMem.dayNumber, index: pIdx })}
+                          title="Click to view full size"
+                        >
                           <img
                             src={photo.url}
                             alt={photo.caption || 'Polaroid Memory'}
@@ -619,6 +706,67 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
           <span>Export / Print Scrapbook PDF</span>
         </button>
       </div>
+
+      {/* Full-Screen Photo Lightbox */}
+      {lightboxState && (() => {
+        const dayPhotos = memories.find(m => m.dayNumber === lightboxState.dayNumber)?.photos || [];
+        const activePhoto = dayPhotos[lightboxState.index];
+        if (!activePhoto) return null;
+        return (
+          <div
+            className="memory-lightbox-backdrop no-print"
+            onClick={() => setLightboxState(null)}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Photo memory preview"
+          >
+            <button
+              type="button"
+              className="memory-lightbox-close"
+              onClick={() => setLightboxState(null)}
+              aria-label="Close photo preview"
+            >
+              <X size={20} />
+            </button>
+
+            {dayPhotos.length > 1 && (
+              <button
+                type="button"
+                className="memory-lightbox-nav prev"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setLightboxState(prev => prev ? { ...prev, index: (prev.index - 1 + dayPhotos.length) % dayPhotos.length } : null);
+                }}
+                aria-label="Previous photo"
+              >
+                <ChevronLeft size={24} />
+              </button>
+            )}
+
+            <div className="memory-lightbox-stage" onClick={(e) => e.stopPropagation()}>
+              <img src={activePhoto.url} alt={activePhoto.caption || 'Memory'} className="memory-lightbox-img" />
+              <div className="memory-lightbox-meta">
+                <span>Day {lightboxState.dayNumber} • {lightboxState.index + 1} / {dayPhotos.length}</span>
+                {activePhoto.caption && <p>{activePhoto.caption}</p>}
+              </div>
+            </div>
+
+            {dayPhotos.length > 1 && (
+              <button
+                type="button"
+                className="memory-lightbox-nav next"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setLightboxState(prev => prev ? { ...prev, index: (prev.index + 1) % dayPhotos.length } : null);
+                }}
+                aria-label="Next photo"
+              >
+                <ChevronRight size={24} />
+              </button>
+            )}
+          </div>
+        );
+      })()}
     </div>
   );
 };

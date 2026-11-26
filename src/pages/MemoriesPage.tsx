@@ -8,6 +8,7 @@ import { TripMemoriesView } from '../components/TripMemoriesView';
 import { ScrapbookView } from '../components/ScrapbookView';
 import { ShareModal } from '../components/ShareModal';
 import { UserProfileModal } from '../components/UserProfileModal';
+import { TripLoadingState } from '../components/common/TripLoadingState';
 import { useToast } from '../components/Toast';
 import { getTrackedCountries } from '../services/travelTrackerStorage';
 import { BookOpen, Edit3, ArrowLeft, CheckCircle2, Share2 } from 'lucide-react';
@@ -51,7 +52,9 @@ export const MemoriesPage: React.FC = () => {
     return () => { cancelled = true; };
   }, [tripId, currentTrip, isSyncingTrips, loadTripById, ensureTripLoaded, userTrips, navigate]);
 
-  const activeTrip = (tripId ? userTrips.find(t => t.id === tripId) : null) || currentTrip || userTrips[0];
+  const activeTrip = tripId
+    ? (userTrips.find(t => t.id === tripId) || (currentTrip?.id === tripId ? currentTrip : null))
+    : currentTrip;
   const visitedCountriesCount = getTrackedCountries(currentUser?.id).filter(c => c.status === 'visited').length;
 
   const handleUpdateTrip = (updatedTrip: Trip) => {
@@ -69,7 +72,7 @@ export const MemoriesPage: React.FC = () => {
     window.print();
   };
 
-  if (!activeTrip) return null;
+  if (!activeTrip) return <TripLoadingState message="Loading your trip memories..." />;
 
   return (
     <div className="app-layout">
@@ -83,12 +86,7 @@ export const MemoriesPage: React.FC = () => {
         onNavigateLanding={() => navigate('/')}
         onNavigateRoamMap={() => navigate('/myatlas')}
         onSwitchViewMode={(mode) => {
-          if (mode === 'planner') {
-            if (activeTrip.status === 'completed') {
-              handleUpdateTrip({ ...activeTrip, status: 'draft', updatedAt: new Date().toISOString() });
-            }
-            navigate(`/plan/${activeTrip.id}`);
-          }
+          if (mode === 'planner') navigate(`/plan/${activeTrip.id}`);
           else if (mode === 'itinerary') navigate(`/itinerary/${activeTrip.id}`);
           else if (mode === 'expenses') navigate(`/expenses/${activeTrip.id}`);
           else if (mode === 'memories') navigate(`/memories/${activeTrip.id}`);
@@ -162,12 +160,7 @@ export const MemoriesPage: React.FC = () => {
             {/* Edit Planner - Outline Form */}
             <button
               className="btn btn-secondary btn-sm"
-              onClick={() => {
-                if (activeTrip.status === 'completed') {
-                  handleUpdateTrip({ ...activeTrip, status: 'draft', updatedAt: new Date().toISOString() });
-                }
-                navigate(`/plan/${activeTrip.id}`);
-              }}
+              onClick={() => navigate(`/plan/${activeTrip.id}`)}
             >
               <Edit3 size={15} />
               <span>Edit Planner</span>
@@ -195,12 +188,7 @@ export const MemoriesPage: React.FC = () => {
             trip={activeTrip}
             onUpdateTrip={handleUpdateTrip}
             hideHeaderToolbar={true}
-            onNavigatePlanner={() => {
-              if (activeTrip.status === 'completed') {
-                handleUpdateTrip({ ...activeTrip, status: 'draft', updatedAt: new Date().toISOString() });
-              }
-              navigate(`/plan/${activeTrip.id}`);
-            }}
+            onNavigatePlanner={() => navigate(`/plan/${activeTrip.id}`)}
             onNavigateLanding={() => navigate('/')}
             onToggleTripStatus={handleToggleTripStatus}
             onPrintMemories={handlePrint}
@@ -229,8 +217,9 @@ export const MemoriesPage: React.FC = () => {
           onUpdateUser={updateProfile}
           onSignOut={() => {
             signOut();
+            setIsProfileModalOpen(false);
             toast.info('You have been signed out.', 'Signed Out');
-            navigate('/');
+            navigate('/auth');
           }}
         />
       )}

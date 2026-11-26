@@ -7,6 +7,7 @@ import { Navbar } from '../components/Navbar';
 import { ItineraryView } from '../components/ItineraryView';
 import { ShareModal } from '../components/ShareModal';
 import { UserProfileModal } from '../components/UserProfileModal';
+import { TripLoadingState } from '../components/common/TripLoadingState';
 import { useToast } from '../components/Toast';
 import { getTrackedCountries } from '../services/travelTrackerStorage';
 import type { Trip } from '../types/trip';
@@ -68,7 +69,7 @@ export const ItineraryPage: React.FC = () => {
     window.print();
   };
 
-  if (!activeTrip) return null;
+  if (!activeTrip) return <TripLoadingState message="Loading your itinerary lookbook..." />;
 
   return (
     <div className="app-layout">
@@ -82,12 +83,7 @@ export const ItineraryPage: React.FC = () => {
         onNavigateLanding={() => navigate('/')}
         onNavigateRoamMap={() => navigate('/myatlas')}
         onSwitchViewMode={(mode) => {
-          if (mode === 'planner') {
-            if (activeTrip.status === 'completed') {
-              handleUpdateTrip({ ...activeTrip, status: 'draft', updatedAt: new Date().toISOString() });
-            }
-            navigate(`/plan/${activeTrip.id}`);
-          }
+          if (mode === 'planner') navigate(`/plan/${activeTrip.id}`);
           else if (mode === 'itinerary') navigate(`/itinerary/${activeTrip.id}`);
           else if (mode === 'expenses') navigate(`/expenses/${activeTrip.id}`);
           else if (mode === 'memories') navigate(`/memories/${activeTrip.id}`);
@@ -99,12 +95,7 @@ export const ItineraryPage: React.FC = () => {
       <main className="main-content">
         <ItineraryView
           trip={activeTrip}
-          onEditTrip={() => {
-            if (activeTrip.status === 'completed') {
-              handleUpdateTrip({ ...activeTrip, status: 'draft', updatedAt: new Date().toISOString() });
-            }
-            navigate(`/plan/${activeTrip.id}`);
-          }}
+          onEditTrip={() => navigate(`/plan/${activeTrip.id}`)}
           onViewMemories={() => navigate(`/memories/${activeTrip.id}`)}
           onNavigateLanding={() => navigate('/')}
           onToggleTripStatus={handleToggleTripStatus}
