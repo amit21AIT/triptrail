@@ -17,6 +17,7 @@ import { useAuth } from '../context/AuthContext';
 import type { User } from '../types/auth';
 import { useToast } from './Toast';
 import { EmailOtpVerification } from './auth/EmailOtpVerification';
+import { AuthLoadingOverlay } from './auth/AuthLoadingOverlay';
 
 interface AuthModalProps {
   isOpen: boolean;
@@ -39,6 +40,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [loadingMessage, setLoadingMessage] = useState<{ title: string; subtitle: string } | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
 
   const { signIn, signUp, sendOtp, signInWithDemo } = useAuth();
@@ -71,6 +73,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       }
 
       setIsLoading(true);
+      setLoadingMessage({
+        title: 'Sending verification code...',
+        subtitle: `Sending a 6-digit code to ${email.trim()}.`
+      });
       try {
         await sendOtp(email, name);
         setSignupStep('otp');
@@ -78,10 +84,15 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       } catch (err: any) {
         setFormError(err.message || 'Failed to send verification code. Please check your email.');
       } finally {
+        setLoadingMessage(null);
         setIsLoading(false);
       }
     } else {
       setIsLoading(true);
+      setLoadingMessage({
+        title: 'Signing you in...',
+        subtitle: 'Verifying your credentials and loading your travel canvas.'
+      });
       try {
         const user = await signIn({
           email,
@@ -92,6 +103,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       } catch (err: any) {
         setFormError(err.message || 'Authentication failed. Please check your credentials.');
       } finally {
+        setLoadingMessage(null);
         setIsLoading(false);
       }
     }
@@ -100,6 +112,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const handleVerifyAndRegister = async (otpCode: string) => {
     setFormError(null);
     setIsLoading(true);
+    setLoadingMessage({
+      title: 'Creating your account...',
+      subtitle: 'Verifying your code and setting up your TripTrail profile.'
+    });
 
     try {
       const user = await signUp({
@@ -115,6 +131,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     } catch (err: any) {
       setFormError(err.message || 'Verification failed. Please check the code and try again.');
     } finally {
+      setLoadingMessage(null);
       setIsLoading(false);
     }
   };
@@ -133,6 +150,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const handleQuickDemoLogin = async () => {
     setIsLoading(true);
     setFormError(null);
+    setLoadingMessage({
+      title: 'Launching Demo Workspace...',
+      subtitle: 'Loading your showcase profile and trips.'
+    });
     try {
       const user = await signInWithDemo();
       toast.success(`Signed in as ${user.name} (Showcase Profile)`, 'Welcome');
@@ -140,6 +161,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     } catch (err: any) {
       setFormError(err.message || 'Failed to initialize demo account.');
     } finally {
+      setLoadingMessage(null);
       setIsLoading(false);
     }
   };
@@ -383,6 +405,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           </form>
         )}
       </div>
+
+      <AuthLoadingOverlay
+        isOpen={isLoading && !!loadingMessage}
+        title={loadingMessage?.title || 'Processing...'}
+        subtitle={loadingMessage?.subtitle}
+      />
     </div>
   );
 };

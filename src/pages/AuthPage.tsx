@@ -9,6 +9,7 @@ import { getActiveGoogleClientId } from '../services/googleAuth';
 import { detectCountryFromTimezone } from '../services/timezoneUtils';
 import { NewUserProfileModal } from '../components/auth/NewUserProfileModal';
 import { EmailOtpVerification } from '../components/auth/EmailOtpVerification';
+import { AuthLoadingOverlay } from '../components/auth/AuthLoadingOverlay';
 import type { User } from '../types/auth';
 import { useToast } from '../components/Toast';
 import { TravelGraffitiBackground } from '../components/common/TravelGraffitiBackground';
@@ -30,7 +31,8 @@ import {
   Globe2,
   BookOpen,
   MapPin,
-  Phone
+  Phone,
+  Loader2
 } from 'lucide-react';
 
 export const AuthPage: React.FC = () => {
@@ -45,6 +47,7 @@ export const AuthPage: React.FC = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [loadingState, setLoadingState] = useState<{ title: string; subtitle: string } | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   // Form Fields
@@ -97,6 +100,10 @@ export const AuthPage: React.FC = () => {
   const handleGoogleAuthSuccess = async (accessToken: string) => {
     setIsSubmitting(true);
     setErrorMessage(null);
+    setLoadingState({
+      title: 'Signing in with Google...',
+      subtitle: 'Verifying your Google account and preparing your workspace.'
+    });
     try {
       const detectedCountry = detectCountryFromTimezone();
       const user = await signInWithGoogle(accessToken, detectedCountry);
@@ -104,7 +111,13 @@ export const AuthPage: React.FC = () => {
       // If new user or profile not completed, show the profile details screen
       if (user.isProfileCompleted === false) {
         setPendingNewUser(user);
+        setLoadingState(null);
+        setIsSubmitting(false);
       } else {
+        setLoadingState({
+          title: `Welcome back, ${user.name}!`,
+          subtitle: 'Opening your travel canvas...'
+        });
         handleSuccessRedirect(user.name);
       }
     } catch (err: any) {
@@ -112,7 +125,7 @@ export const AuthPage: React.FC = () => {
       const msg = err?.message || 'We couldn’t sign you in with Google. Please try again.';
       setErrorMessage(msg);
       toast.error(msg, 'Sign-in unsuccessful');
-    } finally {
+      setLoadingState(null);
       setIsSubmitting(false);
     }
   };
@@ -128,6 +141,7 @@ export const AuthPage: React.FC = () => {
         console.error('Google sign-in callback failed:', err);
         setErrorMessage(null);
         toast.error('We couldn’t sign you in with Google. Please try again.', 'Sign-in unsuccessful');
+        setLoadingState(null);
         setIsSubmitting(false);
       }
     },
@@ -135,6 +149,7 @@ export const AuthPage: React.FC = () => {
       console.error('Google OAuth Error:', errorResponse);
       setErrorMessage(null);
       toast.error('Google sign-in was cancelled or could not be completed. Please try again.', 'Sign-in unsuccessful');
+      setLoadingState(null);
       setIsSubmitting(false);
     }
   });
@@ -159,16 +174,26 @@ export const AuthPage: React.FC = () => {
     e.preventDefault();
     setErrorMessage(null);
     setIsSubmitting(true);
+    setLoadingState({
+      title: 'Signing you in...',
+      subtitle: 'Verifying your credentials and loading your travel canvas.'
+    });
     try {
       const user = await signIn({ email, password });
       if (user.isProfileCompleted === false) {
         setPendingNewUser(user);
+        setLoadingState(null);
+        setIsSubmitting(false);
       } else {
+        setLoadingState({
+          title: `Welcome back, ${user.name}!`,
+          subtitle: 'Opening your travel canvas...'
+        });
         handleSuccessRedirect(user.name);
       }
     } catch (err: any) {
       setErrorMessage(err?.message || 'Failed to sign in. Please check your credentials.');
-    } finally {
+      setLoadingState(null);
       setIsSubmitting(false);
     }
   };
@@ -203,6 +228,10 @@ export const AuthPage: React.FC = () => {
     }
 
     setIsSubmitting(true);
+    setLoadingState({
+      title: 'Sending verification code...',
+      subtitle: `Sending a 6-digit code to ${email.trim()}.`
+    });
 
     try {
       // Step 1: Send OTP to verify email (checks duplicates on backend and local storage)
@@ -212,6 +241,7 @@ export const AuthPage: React.FC = () => {
     } catch (err: any) {
       setErrorMessage(err?.message || 'Failed to send verification code. Please check your email.');
     } finally {
+      setLoadingState(null);
       setIsSubmitting(false);
     }
   };
@@ -219,6 +249,10 @@ export const AuthPage: React.FC = () => {
   const handleVerifyAndRegister = async (otpCode: string) => {
     setErrorMessage(null);
     setIsSubmitting(true);
+    setLoadingState({
+      title: 'Creating your account...',
+      subtitle: 'Verifying your code and setting up your TripTrail profile.'
+    });
 
     try {
       const user = await signUp({
@@ -234,12 +268,18 @@ export const AuthPage: React.FC = () => {
       // Prompt new user to confirm profile and upload photo
       if (user.isProfileCompleted === false) {
         setPendingNewUser(user);
+        setLoadingState(null);
+        setIsSubmitting(false);
       } else {
+        setLoadingState({
+          title: `Welcome to TripTrail, ${user.name}!`,
+          subtitle: 'Opening your travel canvas...'
+        });
         handleSuccessRedirect(user.name);
       }
     } catch (err: any) {
       setErrorMessage(err?.message || 'Verification failed. Please check the code and try again.');
-    } finally {
+      setLoadingState(null);
       setIsSubmitting(false);
     }
   };
@@ -258,13 +298,21 @@ export const AuthPage: React.FC = () => {
   const handleDemoSignIn = async () => {
     setErrorMessage(null);
     setIsSubmitting(true);
+    setLoadingState({
+      title: 'Launching Demo Workspace...',
+      subtitle: 'Loading 6 curated showcase trips and My Atlas.'
+    });
 
     try {
       const user = await signInWithDemo();
+      setLoadingState({
+        title: `Welcome, ${user.name}!`,
+        subtitle: 'Opening your demo travel canvas...'
+      });
       handleSuccessRedirect(user.name, true);
     } catch (err: any) {
       setErrorMessage(err?.message || 'Failed to load demo account.');
-    } finally {
+      setLoadingState(null);
       setIsSubmitting(false);
     }
   };
@@ -574,8 +622,17 @@ export const AuthPage: React.FC = () => {
                   className="btn btn-primary auth-submit-btn"
                   disabled={isSubmitting}
                 >
-                  <span>Sign In to TripTrail</span>
-                  <ArrowRight size={16} />
+                  {isSubmitting ? (
+                    <>
+                      <Loader2 size={16} className="spin" />
+                      <span>Signing In...</span>
+                    </>
+                  ) : (
+                    <>
+                      <span>Sign In to TripTrail</span>
+                      <ArrowRight size={16} />
+                    </>
+                  )}
                 </button>
               </form>
             )}
@@ -771,11 +828,22 @@ export const AuthPage: React.FC = () => {
           user={pendingNewUser}
           onComplete={async (profileUpdates) => {
             const savedUser = await updateProfile(profileUpdates);
+            setLoadingState({
+              title: `Welcome to TripTrail, ${savedUser.name}!`,
+              subtitle: 'Opening your personalized travel canvas...'
+            });
             setPendingNewUser(null);
             handleSuccessRedirect(savedUser.name);
           }}
         />
       )}
+
+      {/* Full-Screen Loading Overlay during Sign In / Create Account / Redirect */}
+      <AuthLoadingOverlay
+        isOpen={!!loadingState}
+        title={loadingState?.title || ''}
+        subtitle={loadingState?.subtitle}
+      />
     </div>
   );
 };
