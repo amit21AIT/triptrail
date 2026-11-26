@@ -1,11 +1,11 @@
 import React from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import {
-  Compass,
   Heart,
   Sparkles,
   Share2
 } from 'lucide-react';
+import { BrandLogo } from './BrandLogo';
 
 interface FooterProps {
   onOpenReviews?: () => void;
@@ -61,15 +61,7 @@ export const Footer: React.FC<FooterProps> = ({ onOpenReviews }) => {
               }}
               style={{ cursor: 'pointer' }}
             >
-              <div className="brand-icon-wrapper" style={{ width: '38px', height: '38px' }}>
-                <Compass size={20} color="#ffffff" />
-              </div>
-              <div>
-                <span className="brand-title" style={{ fontSize: '1.25rem' }}>TripTrail</span>
-                <span className="brand-subtitle" style={{ display: 'block', fontSize: '0.68rem' }}>
-                  The Joyful DIY Trip Studio
-                </span>
-              </div>
+              <BrandLogo size="compact" />
             </div>
 
             <p className="footer-brand-desc">

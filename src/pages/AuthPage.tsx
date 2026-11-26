@@ -14,9 +14,9 @@ import type { User } from '../types/auth';
 import { useToast } from '../components/Toast';
 import { TravelGraffitiBackground } from '../components/common/TravelGraffitiBackground';
 import { CustomDropdown } from '../components/common/CustomDropdown';
+import { BrandLogo } from '../components/common/BrandLogo';
 import confetti from 'canvas-confetti';
 import {
-  Compass,
   Lock,
   Mail,
   User as UserIcon,
@@ -327,13 +327,7 @@ export const AuthPage: React.FC = () => {
       {/* Top Floating Navbar for Auth Page */}
       <header className="auth-page-header">
         <div className="nav-brand">
-          <div className="brand-icon-wrapper">
-            <Compass size={24} color="#ffffff" />
-          </div>
-          <div>
-            <div className="brand-title">TripTrail</div>
-            <div className="brand-subtitle">The Joyful DIY Trip Studio</div>
-          </div>
+          <BrandLogo />
         </div>
 
         <button

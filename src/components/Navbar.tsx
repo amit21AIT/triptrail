@@ -1,6 +1,5 @@
 import React from 'react';
 import {
-  Compass,
   Eye,
   Edit3,
   Sun,
@@ -11,6 +10,7 @@ import {
 } from 'lucide-react';
 import type { Trip } from '../types/trip';
 import type { User } from '../types/auth';
+import { BrandLogo } from './common/BrandLogo';
 
 interface NavbarProps {
   currentTrip: Trip | null;
@@ -43,13 +43,7 @@ export const Navbar: React.FC<NavbarProps> = ({
       <header className="navbar no-print">
       {/* Left: Brand Logo */}
       <div className="nav-brand" onClick={onNavigateLanding} title="TripTrail Home">
-        <div className="brand-icon-wrapper">
-          <Compass size={24} color="#ffffff" />
-        </div>
-        <div>
-          <div className="brand-title">TripTrail</div>
-          <div className="brand-subtitle">The Joyful DIY Trip Studio</div>
-        </div>
+        <BrandLogo />
       </div>
 
       {/* Center: Active Trip Switcher Tabs (Only visible when a trip is loaded and not on roammap/landing) */}
