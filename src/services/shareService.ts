@@ -117,30 +117,6 @@ export function findTripForSharing(tripIdOrSlug: string, currentUserId?: string)
   const foundPublic = publicTrips.find(isMatch);
   if (foundPublic) return foundPublic;
 
-  // 3. Check guest trips
-  const guestTrips = getSavedTrips('guest');
-  const foundGuest = guestTrips.find(isMatch);
-  if (foundGuest) return foundGuest;
-
-  // 4. Scan all local storage trip buckets on this machine
-  try {
-    for (let i = 0; i < localStorage.length; i++) {
-      const key = localStorage.key(i);
-      if (key && (key.startsWith('roamcanvas_user_trips_') || key === 'roamcanvas_guest_trips')) {
-        const data = localStorage.getItem(key);
-        if (data) {
-          const list: Trip[] = JSON.parse(data);
-          if (Array.isArray(list)) {
-            const match = list.find(isMatch);
-            if (match) return match;
-          }
-        }
-      }
-    }
-  } catch {
-    // Ignore
-  }
-
   // 5. Fallback: Check demo trips
   const foundDemo = (DEMO_USER_TRIPS as Trip[]).find(isMatch);
   if (foundDemo) return foundDemo;
@@ -151,37 +127,13 @@ export function findTripForSharing(tripIdOrSlug: string, currentUserId?: string)
 /**
  * Asynchronously retrieve a trip from local cache or backend API
  */
-export async function fetchTripForSharing(tripIdOrSlug: string, currentUserId?: string): Promise<Trip | null> {
+export async function fetchTripForSharing(tripIdOrSlug: string, currentUserId?: string, view: 'itinerary' | 'memories' = 'itinerary'): Promise<Trip | null> {
   if (!tripIdOrSlug) return null;
-  const cleanId = decodeURIComponent(tripIdOrSlug).trim();
-
-  // 1. Check local cache first
+  const cleanId = tripIdOrSlug.trim();
   const local = findTripForSharing(cleanId, currentUserId);
-  if (local) return local;
-
-  // 2. Fetch from backend API public endpoint
-  try {
-    const res = await api.getPublicTrip(cleanId);
-    if (res.success && res.data?.trip) {
-      syncTripToPublicRegistry(res.data.trip);
-      return res.data.trip;
-    }
-  } catch (err) {
-    console.warn('[Share] Backend public trip fetch failed:', err);
-  }
-
-  // 3. Fallback to direct getTrip endpoint
-  try {
-    const res2 = await api.getTrip(cleanId);
-    if (res2.success && res2.data?.trip) {
-      syncTripToPublicRegistry(res2.data.trip);
-      return res2.data.trip;
-    }
-  } catch {
-    // Ignore
-  }
-
-  return null;
+  if (local?.userId && local.userId === currentUserId) return local;
+  const response = await api.getPublicTrip(cleanId, view);
+  return response.success && response.data?.trip ? response.data.trip : null;
 }
 
 /**

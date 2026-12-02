@@ -15,6 +15,7 @@ model User {
   name               String
   username           String?          @unique
   atlasShareHash     String?          @unique
+  isAtlasPublic      Boolean          @default(false)
   avatarUrl          String?
   phone              String?
   bio                String?
@@ -32,6 +33,7 @@ model User {
   visitedCountries   VisitedCountry[]
   feedbacks          Feedback[]
   aiLogs             AILog[]
+  productEvents      ProductEvent[]
 }
 
 model EmailOtp {
@@ -200,4 +202,18 @@ model AIDailyUsage {
 
   @@unique([scopeKey, day])
   @@index([day])
+}
+
+model ProductEvent {
+  userId     String
+  id         String   @db.Uuid
+  feature    String
+  kind       String
+  action     String?
+  occurredAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, id])
+  @@index([occurredAt])
 }

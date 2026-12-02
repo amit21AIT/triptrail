@@ -296,13 +296,13 @@ function saveAllPublicAtlasProfiles(profiles: SharedAtlasProfile[]): void {
  * Check if a user's atlas is public
  */
 export function isAtlasPublic(userId?: string): boolean {
-  if (!userId) return true;
+  if (!userId) return false;
   try {
     const raw = localStorage.getItem(`${USER_ATLAS_PRIVACY_PREFIX}${userId}`);
-    if (raw === null) return true; // Default to public
+    if (raw === null) return false;
     return raw === 'true';
   } catch {
-    return true;
+    return false;
   }
 }
 
@@ -449,9 +449,8 @@ export async function fetchPublicAtlasProfile(usernameOrHashOrId: string, curren
   if (!usernameOrHashOrId) return null;
   const cleanId = decodeURIComponent(usernameOrHashOrId).trim();
 
-  // 1. Check local cache first
   const local = getPublicAtlasProfile(cleanId, currentUser);
-  if (local) return local;
+  if (local && (local.userId === currentUser?.id || local.userId === 'usr_demo_elena_rostova')) return local;
 
   // 2. Query backend API public tracker endpoint
   try {

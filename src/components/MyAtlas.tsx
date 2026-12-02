@@ -885,7 +885,7 @@ export const MyAtlas: React.FC<MyAtlasProps> = ({
             <button
               type="button"
               className="btn btn-primary btn-sm"
-              onClick={() => setIsShareModalOpen(true)}
+              data-triptrail-action="share_atlas" onClick={() => setIsShareModalOpen(true)}
               style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem', height: '38px', borderRadius: 'var(--radius-full)' }}
               title="Share Atlas & Passport Profile"
             >

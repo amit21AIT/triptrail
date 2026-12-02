@@ -16,7 +16,8 @@ export function errorHandler(
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   _next: NextFunction
 ): void {
-  console.error(`[API ERROR] ${req.method} ${req.url}:`, err);
+  const code = typeof err?.code === 'string' && /^[A-Z0-9_]{1,30}$/.test(err.code) ? err.code : 'request_error';
+  console.error('[API ERROR]', req.method, code);
 
   if (res.headersSent) {
     return;
@@ -24,11 +25,11 @@ export function errorHandler(
 
   // Zod Validation Errors
   if (err instanceof ZodError) {
-    const firstIssue = err.errors[0];
+    const firstIssue = err.issues[0];
     res.status(400).json({
       success: false,
       error: firstIssue?.message || 'Validation failed',
-      details: err.errors.map(e => ({
+      details: err.issues.map(e => ({
         path: e.path.join('.'),
         message: e.message
       }))

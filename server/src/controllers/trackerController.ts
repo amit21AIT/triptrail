@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { Request, Response } from 'express';
 import { z } from 'zod';
 import { prisma } from '../db.js';
@@ -128,18 +129,6 @@ export async function syncTrackedCountries(req: Request, res: Response): Promise
   }
 
   const body = bulkSyncSchema.parse(req.body);
-  const clientAtlasShareHash = typeof (req.body as any).atlasShareHash === 'string' ? (req.body as any).atlasShareHash.trim() : undefined;
-
-  if (!dbUser.atlasShareHash && clientAtlasShareHash && clientAtlasShareHash.startsWith('at_')) {
-    const hashOwner = await prisma.user.findUnique({ where: { atlasShareHash: clientAtlasShareHash } });
-    if (!hashOwner) {
-      await prisma.user.update({
-        where: { id: userId },
-        data: { atlasShareHash: clientAtlasShareHash }
-      }).catch(() => {});
-    }
-  }
-
   const incomingCodes = body.countries.map(c => c.countryCode);
 
   await prisma.$transaction(async (tx) => {
@@ -230,58 +219,13 @@ export async function getPublicAtlasProfile(req: Request, res: Response): Promis
     return;
   }
 
-  const clean = decodeURIComponent(identifier).toLowerCase().trim().replace(/^@/, '');
+  const clean = identifier.toLowerCase().trim();
   const cleanAlphanumeric = clean.replace(/[^a-z0-9]/g, '');
-
-  // 1. Direct indexed query by atlasShareHash, username, or ID
-  let user = await prisma.user.findFirst({
-    where: {
-      OR: [
-        { atlasShareHash: clean },
-        { atlasShareHash: identifier },
-        { username: clean },
-        { username: cleanAlphanumeric },
-        { id: identifier },
-        { id: clean }
-      ]
-    },
-    select: {
-      id: true,
-      name: true,
-      username: true,
-      atlasShareHash: true,
-      avatarUrl: true,
-      bio: true,
-      homeCity: true,
-      homeCountry: true
-    }
+  res.setHeader('Cache-Control', 'no-store');
+  const user = await prisma.user.findFirst({
+    where: { atlasShareHash: clean, isAtlasPublic: true },
+    select: { id: true, name: true, username: true, atlasShareHash: true, avatarUrl: true, bio: true, homeCountry: true },
   });
-
-  // 2. Fallback search by nameSlug
-  if (!user) {
-    const users = await prisma.user.findMany({
-      select: {
-        id: true,
-        name: true,
-        username: true,
-        atlasShareHash: true,
-        avatarUrl: true,
-        bio: true,
-        homeCity: true,
-        homeCountry: true
-      }
-    });
-
-    user = users.find(u => {
-      if (u.id.toLowerCase() === clean) return true;
-      if (u.atlasShareHash && u.atlasShareHash.toLowerCase() === clean) return true;
-      if (u.username && u.username.toLowerCase() === clean) return true;
-      const nameSlug = u.name.toLowerCase().replace(/[^a-z0-9]/g, '_').replace(/_+/g, '_').replace(/^_|_$/g, '');
-      if (nameSlug === clean) return true;
-      if (nameSlug.replace(/[^a-z0-9]/g, '') === cleanAlphanumeric) return true;
-      return false;
-    }) || null;
-  }
 
   // 3. Demo user fallback
   if (!user) {
@@ -324,19 +268,6 @@ export async function getPublicAtlasProfile(req: Request, res: Response): Promis
     return;
   }
 
-  let atlasShareHash = user.atlasShareHash;
-  if (!atlasShareHash) {
-    const chars = '23456789abcdefghjkmnpqrstuvwxyz';
-    atlasShareHash = 'at_';
-    for (let i = 0; i < 10; i++) {
-      atlasShareHash += chars.charAt(Math.floor(Math.random() * chars.length));
-    }
-    await prisma.user.update({
-      where: { id: user.id },
-      data: { atlasShareHash }
-    }).catch(() => {});
-  }
-
   const countries = await prisma.visitedCountry.findMany({
     where: { userId: user.id },
     orderBy: { updatedAt: 'desc' }
@@ -357,7 +288,7 @@ export async function getPublicAtlasProfile(req: Request, res: Response): Promis
       status: isBucket ? 'bucket_list' : c.status,
       yearVisited: !isBucket ? (c.visitedYear || undefined) : undefined,
       targetYear: isBucket ? (c.visitedYear || undefined) : undefined,
-      notes: decoded.notes || undefined,
+
       updatedAt: c.updatedAt.toISOString()
     };
   });
@@ -369,12 +300,12 @@ export async function getPublicAtlasProfile(req: Request, res: Response): Promis
     profile: {
       userId: user.id,
       username: nameSlug,
-      atlasShareHash,
+      atlasShareHash: user.atlasShareHash,
       name: user.name,
       avatarUrl: user.avatarUrl || undefined,
       bio: user.bio || undefined,
       homeCountry: user.homeCountry || 'IN',
-      homeCity: user.homeCity || undefined,
+
       isAtlasPublic: true,
       trackedCountries,
       trackedStates: [],
@@ -382,4 +313,25 @@ export async function getPublicAtlasProfile(req: Request, res: Response): Promis
       updatedAt: new Date().toISOString()
     }
   });
+}
+
+export async function getAtlasSharing(req: Request, res: Response): Promise<void> {
+  res.setHeader('Cache-Control', 'no-store');
+  const user = await prisma.user.findUnique({
+    where: { id: req.user!.id },
+    select: { isAtlasPublic: true, atlasShareHash: true },
+  });
+  if (!user) { res.sendStatus(404); return; }
+  res.json(user);
+}
+
+export async function updateAtlasSharing(req: Request, res: Response): Promise<void> {
+  res.setHeader('Cache-Control', 'no-store');
+  const { isAtlasPublic } = z.object({ isAtlasPublic: z.boolean() }).strict().parse(req.body);
+  const user = await prisma.user.update({
+    where: { id: req.user!.id },
+    data: { isAtlasPublic, atlasShareHash: isAtlasPublic ? 'at_' + randomBytes(16).toString('hex') : null },
+    select: { isAtlasPublic: true, atlasShareHash: true },
+  });
+  res.json(user);
 }

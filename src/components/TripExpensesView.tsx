@@ -834,7 +834,7 @@ export const TripExpensesView: React.FC<TripExpensesViewProps> = ({
                     }}
                     autoFocus
                   />
-                  <button type="button" className="btn btn-sm btn-primary" onClick={handleSaveBudget}>
+                  <button type="button" className="btn btn-sm btn-primary" data-triptrail-action="save_budget" onClick={handleSaveBudget}>
                     <Check size={14} /> Save
                   </button>
                   <button type="button" className="btn btn-sm btn-secondary" onClick={() => setIsEditingBudget(false)}>

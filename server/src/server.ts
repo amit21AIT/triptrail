@@ -19,6 +19,7 @@ import { authRouter } from './routes/authRoutes.js';
 import { tripRouter } from './routes/tripRoutes.js';
 import { aiRouter } from './routes/aiRoutes.js';
 import { trackerRouter } from './routes/trackerRoutes.js';
+import { analyticsRouter } from './routes/analyticsRoutes.js';
 import { feedbackRouter } from './routes/feedbackRoutes.js';
 
 const app = express();
@@ -38,18 +39,24 @@ app.use(cors({
     let hostname = '';
     try { hostname = new URL(origin).hostname; } catch { return callback(new Error('Invalid origin')); }
     const isLocal = env.NODE_ENV === 'development' && (hostname === 'localhost' || hostname === '127.0.0.1');
-    const isTripTrail = hostname === 'triptrail.site' || hostname.endsWith('.triptrail.site');
+    const isTripTrail = origin === 'https://triptrail.site' || origin === 'https://www.triptrail.site';
     const isAllowed = isLocal || isTripTrail || env.CORS_ORIGIN.some(allowed => allowed === origin);
 
     if (isAllowed) {
       return callback(null, true);
     }
-    return callback(new Error(`Origin ${origin} not allowed by CORS`));
+    return callback(new Error('Origin not allowed by CORS'));
   },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization', 'x-device-fingerprint']
 }));
+
+// Personal data and sign-in responses should never enter intermediary caches.
+app.use('/api', (_req, res, next) => {
+  res.setHeader('Cache-Control', 'no-store');
+  next();
+});
 
 // Body Parsing & Cookie Parsing
 app.use(express.json({ limit: '50mb' }));
@@ -74,6 +81,7 @@ app.use('/api/trips', tripRouter);
 app.use('/api/ai', aiRouter);
 app.use('/api/tracker', trackerRouter);
 app.use('/api/feedback', feedbackRouter);
+app.use('/api/analytics', analyticsRouter);
 
 // Centralized Error Handling
 app.use(errorHandler);

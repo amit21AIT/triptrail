@@ -729,7 +729,7 @@ export const PlannerWorkspace: React.FC<PlannerWorkspaceProps> = ({
             type="button"
             className="day-tab-btn"
             style={{ borderStyle: 'dashed', color: 'var(--accent-sunset-light)' }}
-            onClick={handleAddDay}
+            data-triptrail-action="add_day" onClick={handleAddDay}
             title="Add another day to your trip"
           >
             <span className="day-tab-number" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
@@ -869,7 +869,7 @@ export const PlannerWorkspace: React.FC<PlannerWorkspaceProps> = ({
             <p style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', marginBottom: '1.5rem' }}>
               Add must-visit spots, coffee breaks, scenic viewpoints or relaxing walks.
             </p>
-            <button className="btn btn-primary" onClick={() => { setEditingActivity(null); setIsAddPlaceOpen(true); }}>
+            <button className="btn btn-primary" data-triptrail-action="add_place" onClick={() => { setEditingActivity(null); setIsAddPlaceOpen(true); }}>
               <Plus size={16} />
               <span>Add First Place</span>
             </button>

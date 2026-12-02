@@ -45,6 +45,8 @@ export function logAIGenerationRun(entry: Omit<AIGenerationLogEntry, 'id' | 'tim
     durationSeconds: `${(entry.durationMs / 1000).toFixed(2)}s`
   };
 
+  if (!import.meta.env.DEV) return fullEntry;
+
   try {
     const existing = getAIGenerationLogs();
     const updated = [fullEntry, ...existing].slice(0, MAX_LOGS);
@@ -89,7 +91,7 @@ export function clearAIGenerationLogs(): void {
 }
 
 // Global browser dev helpers
-if (typeof window !== 'undefined') {
+if (import.meta.env.DEV && typeof window !== 'undefined') {
   (window as any).__getAILogs = getAIGenerationLogs;
   (window as any).__clearAILogs = clearAIGenerationLogs;
   (window as any).__exportAILogs = () => {

@@ -53,10 +53,7 @@ export const MapView: React.FC<MapViewProps> = ({
     });
 
     // 2. CARTO Voyager layer (default basemap)
-    const cartoApiKey = import.meta.env.VITE_CARTO_API_KEY;
-    const cartoUrl = cartoApiKey
-      ? `https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png?key=${cartoApiKey}`
-      : 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
+    const cartoUrl = 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
 
     const cartoLayer = L.tileLayer(cartoUrl, {
       maxZoom: 19,

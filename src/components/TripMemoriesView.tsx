@@ -300,7 +300,7 @@ export const TripMemoriesView: React.FC<TripMemoriesViewProps> = ({
             {onOpenShareModal ? (
               <button
                 className="btn btn-secondary btn-sm"
-                onClick={onOpenShareModal}
+                data-triptrail-action="share_memories" onClick={onOpenShareModal}
                 title="Share Memories & Export PDF"
               >
                 <Share2 size={15} />

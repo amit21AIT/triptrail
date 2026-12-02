@@ -14,9 +14,10 @@ import {
 import { useAuth } from '../context/AuthContext';
 import {
   getAtlasShareUrl,
-  generateUsername,
-  syncAtlasToPublicRegistry
+  generateUsername
 } from '../services/atlasShareService';
+import { api } from '../services/apiClient';
+import { syncTrackedCountriesToBackend } from '../services/travelTrackerStorage';
 import { generateQRCodeSvg } from '../services/qrCodeUtils';
 import { useToast } from './Toast';
 
@@ -37,24 +38,45 @@ export const ShareAtlasModal: React.FC<ShareAtlasModalProps> = ({
   const effectiveUserId = userId || currentUser?.id || 'guest';
   const atlasHash = currentUser?.atlasShareHash || (currentUser?.id ? `at_${currentUser.id.replace(/[^a-z0-9]/gi, '').slice(-8)}` : 'at_elena_voyage');
   const username = currentUser?.username || generateUsername(currentUser);
-  const currentShareUrl = getAtlasShareUrl(currentUser || atlasHash);
-
+  const accountId = currentUser?.id;
+  const [shareHash, setShareHash] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
   const [showQRCode, setShowQRCode] = useState(false);
+  const currentShareUrl = shareHash ? getAtlasShareUrl(shareHash) : '';
 
   React.useEffect(() => {
-    if (isOpen) {
-      syncAtlasToPublicRegistry(effectiveUserId, currentUser);
-    }
-  }, [isOpen, effectiveUserId, currentUser]);
+    if (!isOpen || !accountId) return;
+    let cancelled = false;
+    setShareHash(null);
+    setShowQRCode(false);
+    void api.getAtlasSharing().then(result => {
+      if (!cancelled && result.data?.isAtlasPublic) setShareHash(result.data.atlasShareHash);
+    });
+    return () => { cancelled = true; };
+  }, [isOpen, accountId]);
 
   if (!isOpen) return null;
 
-  const handleCopyLink = () => {
-    syncAtlasToPublicRegistry(effectiveUserId, currentUser);
-    navigator.clipboard.writeText(currentShareUrl);
+  async function changeSharing(enable: boolean) {
+    setBusy(true);
+    try {
+      if (enable) await syncTrackedCountriesToBackend(effectiveUserId);
+      const result = await api.setAtlasSharing(enable);
+      if (!result.success || !result.data) throw new Error(result.error || 'Could not update Atlas sharing.');
+      setShareHash(result.data.atlasShareHash);
+      setShowQRCode(false);
+    } catch (error) {
+      toast.error((error as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const handleCopyLink = async () => {
+    await navigator.clipboard.writeText(currentShareUrl);
     setCopiedLink(true);
-    toast.success('Atlas scrapbook link copied to clipboard!', 'Link Copied');
+    toast.success('Atlas link copied', 'Link Copied');
     setTimeout(() => setCopiedLink(false), 2000);
   };
 
@@ -129,6 +151,12 @@ export const ShareAtlasModal: React.FC<ShareAtlasModalProps> = ({
 
         {/* Modal Body */}
         <div className="modal-body modal-scroll-body" style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+          <button type="button" className="btn btn-secondary" disabled={busy || !accountId}
+            onClick={() => void changeSharing(!shareHash)}>
+            {shareHash ? 'Disable public link' : 'Enable public link'}
+          </button>
+          {!shareHash && <p>Your Atlas is private until you enable a public link.</p>}
+          {shareHash && <>
           {/* Sharable Link Box */}
           <div className="clean-link-section">
             <div className="clean-link-header-row">
@@ -256,6 +284,7 @@ export const ShareAtlasModal: React.FC<ShareAtlasModalProps> = ({
               </div>
             </div>
           )}
+          </>}
         </div>
 
         {/* Standard Modal Footer */}

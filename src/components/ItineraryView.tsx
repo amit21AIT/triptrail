@@ -204,7 +204,7 @@ export const ItineraryView: React.FC<ItineraryViewProps> = ({
             {onOpenShareModal ? (
               <button
                 className="btn btn-secondary btn-sm"
-                onClick={onOpenShareModal}
+                data-triptrail-action="share_itinerary" onClick={onOpenShareModal}
                 title="Share Itinerary & Export PDF"
               >
                 <Share2 size={15} />

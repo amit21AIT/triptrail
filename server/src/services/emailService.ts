@@ -19,6 +19,7 @@ export async function sendOtpVerificationEmail({
   recipientName
 }: SendOtpEmailOptions): Promise<{ sent: boolean }> {
   const nameDisplay = recipientName ? recipientName.trim() : 'Explorer';
+  const htmlName = nameDisplay.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const plunkApiKey = (process.env.PLUNK_API_KEY || '').trim();
   const resendApiKey = (process.env.RESEND_API_KEY || '').trim();
   const brevoApiKey = (process.env.BREVO_API_KEY || '').trim();
@@ -56,7 +57,7 @@ export async function sendOtpVerificationEmail({
             <td style="padding: 32px;">
               <h2 style="margin: 0 0 12px; font-size: 18px; color: #ffffff; font-weight: 700;">Verify Your Email Address</h2>
               <p style="margin: 0 0 24px; font-size: 14px; line-height: 1.6; color: #cbd5e1;">
-                Hello <strong>${nameDisplay}</strong>,<br>
+                Hello <strong>${htmlName}</strong>,<br>
                 Thank you for creating an account with TripTrail. Please use the following 6-digit One-Time Password (OTP) to complete your email verification.
               </p>
               <table width="100%" border="0" cellspacing="0" cellpadding="0" style="margin-bottom: 24px;">
@@ -105,16 +106,12 @@ export async function sendOtpVerificationEmail({
       });
 
       if (res.ok) {
-        console.log(`[EMAIL PLUNK SUCCESS] Verification OTP sent to ${toEmail}`);
+        console.log('[EMAIL PLUNK SUCCESS]');
         return { sent: true };
       }
-      const errJson: any = await res.json().catch(() => null);
-      const errMsg: string = errJson?.error?.message || errJson?.message || `Plunk HTTP ${res.status}`;
-      console.error('[EMAIL PLUNK ERROR]', errJson || errMsg);
-      errors.push(errMsg);
-    } catch (err: any) {
-      console.error('[EMAIL PLUNK FATAL]', err?.message || err);
-      errors.push(err?.message || 'Plunk request failed');
+      errors.push(`Plunk HTTP ${res.status}`);
+    } catch {
+      errors.push('Plunk request failed');
     }
   }
 
@@ -136,13 +133,12 @@ export async function sendOtpVerificationEmail({
         signal: AbortSignal.timeout(10000)
       });
       if (res.ok) {
-        console.log(`[EMAIL RESEND SUCCESS] Verification OTP sent to ${toEmail}`);
+        console.log('[EMAIL RESEND SUCCESS]');
         return { sent: true };
       }
-      const errJson: any = await res.json().catch(() => null);
-      errors.push(errJson?.message || `Resend HTTP ${res.status}`);
-    } catch (err: any) {
-      errors.push(err?.message || 'Resend request failed');
+      errors.push(`Resend HTTP ${res.status}`);
+    } catch {
+      errors.push('Resend request failed');
     }
   }
 
@@ -164,13 +160,12 @@ export async function sendOtpVerificationEmail({
         signal: AbortSignal.timeout(10000)
       });
       if (res.ok) {
-        console.log(`[EMAIL BREVO SUCCESS] Verification OTP sent to ${toEmail}`);
+        console.log('[EMAIL BREVO SUCCESS]');
         return { sent: true };
       }
-      const errJson: any = await res.json().catch(() => null);
-      errors.push(errJson?.message || `Brevo HTTP ${res.status}`);
-    } catch (err: any) {
-      errors.push(err?.message || 'Brevo request failed');
+      errors.push(`Brevo HTTP ${res.status}`);
+    } catch {
+      errors.push('Brevo request failed');
     }
   }
 
@@ -181,6 +176,7 @@ export async function sendOtpVerificationEmail({
         host: smtpHost,
         port: smtpPort,
         secure: smtpPort === 465,
+        requireTLS: smtpPort !== 465,
         auth: { user: smtpUser, pass: smtpPass }
       });
       await transporter.sendMail({
@@ -189,11 +185,10 @@ export async function sendOtpVerificationEmail({
         subject,
         html: htmlContent
       });
-      console.log(`[EMAIL SMTP SUCCESS] Verification OTP sent to ${toEmail}`);
+      console.log('[EMAIL SMTP SUCCESS]');
       return { sent: true };
-    } catch (err: any) {
-      console.error('[EMAIL SMTP ERROR]', err?.message || err);
-      errors.push(err?.message || 'SMTP delivery failed');
+    } catch {
+      errors.push('SMTP delivery failed');
     }
   }
 

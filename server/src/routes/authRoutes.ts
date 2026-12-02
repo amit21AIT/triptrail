@@ -10,7 +10,7 @@ import {
   updateProfile,
   logout
 } from '../controllers/authController.js';
-import { requireAuth } from '../middleware/auth.js';
+import { requireAuth, requireWritableAccount } from '../middleware/auth.js';
 import { asyncHandler } from '../middleware/errorHandler.js';
 import { authLimiter } from '../middleware/rateLimiters.js';
 
@@ -23,5 +23,5 @@ authRouter.post('/login', authLimiter, asyncHandler(login));
 authRouter.post('/google', authLimiter, asyncHandler(googleLogin));
 authRouter.post('/demo', authLimiter, asyncHandler(demoLogin));
 authRouter.get('/me', requireAuth, asyncHandler(getMe));
-authRouter.put('/profile', requireAuth, asyncHandler(updateProfile));
+authRouter.put('/profile', requireAuth, requireWritableAccount, asyncHandler(updateProfile));
 authRouter.post('/logout', asyncHandler(logout));

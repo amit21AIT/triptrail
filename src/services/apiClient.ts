@@ -3,6 +3,7 @@
  * Handles token authorization, request intercepting, timeouts, and error normalization.
  */
 
+import type { ProductEvent } from '../../server/src/analytics';
 import { getDeviceFingerprint } from './deviceFingerprint';
 
 function getNormalizedApiBaseUrl(): string {
@@ -103,6 +104,17 @@ class ApiClient {
     }
   }
 
+  async recordAnalytics(events: ProductEvent[]) {
+    const token = this.getAuthToken();
+    if (!token) return;
+    await fetch(getNormalizedApiBaseUrl() + '/analytics', {
+      method: 'POST',
+      keepalive: true,
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ events }),
+    }).catch(() => { /* Analytics never blocks travel planning. */ });
+  }
+
   // Health check
   async checkHealth(): Promise<boolean> {
     try {
@@ -192,8 +204,8 @@ class ApiClient {
     });
   }
 
-  async getPublicTrip(shareSlug: string) {
-    return this.request<{ trip: any }>(`/trips/public/${encodeURIComponent(shareSlug)}`);
+  async getPublicTrip(shareSlug: string, view: 'itinerary' | 'memories') {
+    return this.request<{ trip: any }>(`/trips/public/${encodeURIComponent(shareSlug)}?view=${view}`);
   }
 
   // AI Generation
@@ -225,6 +237,16 @@ class ApiClient {
     return this.request<{ feedback: any }>('/feedback', {
       method: 'POST',
       body: JSON.stringify(feedback)
+    });
+  }
+
+  async getAtlasSharing() {
+    return this.request<{ isAtlasPublic: boolean; atlasShareHash: string | null }>('/tracker/sharing');
+  }
+
+  async setAtlasSharing(isAtlasPublic: boolean) {
+    return this.request<{ isAtlasPublic: boolean; atlasShareHash: string | null }>('/tracker/sharing', {
+      method: 'PUT', body: JSON.stringify({ isAtlasPublic })
     });
   }
 

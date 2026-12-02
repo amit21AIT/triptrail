@@ -31,3 +31,23 @@ dist-ssr
 *.sw?
 scratch/
 
+
+# Local credentials and database material
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.sqlite*
+*.db
+*.db-wal
+*.db-shm
+
+# Local credential stores and developer tool overrides
+.envrc
+.netrc
+.npmrc.local
+.aws/
+.ssh/
+credentials.json
+service-account*.json

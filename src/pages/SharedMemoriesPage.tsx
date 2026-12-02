@@ -23,7 +23,8 @@ export const SharedMemoriesPage: React.FC = () => {
   const [isLoading, setIsLoading] = useState(true);
 
   const [activeTrip, setActiveTrip] = useState<Trip | null>(() => {
-    return findTripForSharing(tripId || '', currentUser?.id);
+    const cached = findTripForSharing(tripId || '', currentUser?.id);
+    return currentUser && cached?.userId === currentUser.id ? cached : null;
   });
 
   useEffect(() => {
@@ -33,7 +34,7 @@ export const SharedMemoriesPage: React.FC = () => {
       return;
     }
 
-    fetchTripForSharing(tripId, currentUser?.id).then((found) => {
+    fetchTripForSharing(tripId, currentUser?.id, 'memories').then((found) => {
       if (isMounted) {
         if (found) {
           setActiveTrip(found);

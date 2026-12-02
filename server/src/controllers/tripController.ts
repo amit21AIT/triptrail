@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { Request, Response } from 'express';
 import { z } from 'zod';
 import { prisma } from '../db.js';
@@ -66,12 +67,7 @@ const saveTripSchema = z.object({
 }).passthrough();
 
 function generateResourceHash(prefix: 'tr' | 'mem'): string {
-  const chars = '23456789abcdefghjkmnpqrstuvwxyz';
-  let hash = `${prefix}_`;
-  for (let i = 0; i < 10; i++) {
-    hash += chars.charAt(Math.floor(Math.random() * chars.length));
-  }
-  return hash;
+  return prefix + '_' + randomBytes(16).toString('hex');
 }
 
 async function resolveUniqueShareSlug(
@@ -93,7 +89,7 @@ async function resolveUniqueShareSlug(
       return candidate;
     }
   }
-  return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+  return generateResourceHash(prefix);
 }
 
 interface EncodedActivityPayload {
@@ -196,8 +192,8 @@ function getDefaultSplitForParty(partyType?: string): number {
   }
 }
 
-function formatTripOutput(trip: any, options: { isPublicNonOwner?: boolean } = {}) {
-  const { isPublicNonOwner = false } = options;
+function formatTripOutput(trip: any, publicView?: 'itinerary' | 'memories') {
+  const isPublicNonOwner = publicView !== undefined;
   let vibes: string[] = [];
   try {
     vibes = typeof trip.vibes === 'string' ? JSON.parse(trip.vibes) : (trip.vibes || []);
@@ -212,7 +208,7 @@ function formatTripOutput(trip: any, options: { isPublicNonOwner?: boolean } = {
     date: day.date || undefined,
     title: day.title,
     theme: day.theme || undefined,
-    notes: day.notes || undefined,
+    notes: isPublicNonOwner ? undefined : day.notes || undefined,
     activities: (day.activities || []).map((act: any) => {
       const { bookings, meta } = decodeActivityBookingsAndMeta(act.bookings, isPublicNonOwner);
       return {
@@ -223,7 +219,7 @@ function formatTripOutput(trip: any, options: { isPublicNonOwner?: boolean } = {
         coordinates: [act.lat || 0, act.lng || 0] as [number, number],
         durationMinutes: act.durationMinutes,
         timeOfDay: act.timeOfDay,
-        notes: act.notes || undefined,
+        notes: isPublicNonOwner ? undefined : act.notes || undefined,
         photoUrl: act.photoUrl || undefined,
         costEstimate: act.costEstimate || undefined,
         googleMapsUrl: meta?.googleMapsUrl || undefined,
@@ -280,7 +276,7 @@ function formatTripOutput(trip: any, options: { isPublicNonOwner?: boolean } = {
 
   return {
     id: trip.id,
-    userId: trip.userId || undefined,
+    userId: isPublicNonOwner ? undefined : trip.userId || undefined,
     creatorName: trip.user?.name || (trip as any).creatorName || undefined,
     creatorAvatar: trip.user?.avatarUrl || (trip as any).creatorAvatar || undefined,
     creatorBio: trip.user?.bio || (trip as any).creatorBio || undefined,
@@ -292,21 +288,21 @@ function formatTripOutput(trip: any, options: { isPublicNonOwner?: boolean } = {
     daysCount: trip.daysCount,
     partyType: trip.partyType,
     vibes,
-    budget: trip.budget || undefined,
-    specialInstructions: trip.specialInstructions || undefined,
+    budget: isPublicNonOwner ? undefined : trip.budget || undefined,
+    specialInstructions: isPublicNonOwner ? undefined : trip.specialInstructions || undefined,
     startDate: trip.startDate || undefined,
     endDate: trip.endDate || undefined,
     status: trip.status || 'draft',
     centerCoordinates: (trip.centerLat != null && trip.centerLng != null) ? [trip.centerLat, trip.centerLng] : undefined,
     isItineraryPublic: trip.isItineraryPublic || false,
     isMemoriesPublic: trip.isMemoriesPublic || false,
-    shareSlug: trip.shareSlug || (trip.id ? `tr_${trip.id.replace(/[^a-z0-9]/gi, '').slice(-8)}` : undefined),
-    memoriesShareSlug: trip.memoriesShareSlug || (trip.id ? `mem_${trip.id.replace(/[^a-z0-9]/gi, '').slice(-8)}` : undefined),
+    shareSlug: publicView === 'memories' ? undefined : trip.shareSlug || (trip.id ? `tr_${trip.id.replace(/[^a-z0-9]/gi, '').slice(-8)}` : undefined),
+    memoriesShareSlug: publicView === 'itinerary' ? undefined : trip.memoriesShareSlug || (trip.id ? `mem_${trip.id.replace(/[^a-z0-9]/gi, '').slice(-8)}` : undefined),
     createdAt: trip.createdAt ? (typeof trip.createdAt === 'string' ? trip.createdAt : trip.createdAt.toISOString()) : new Date().toISOString(),
     updatedAt: trip.updatedAt ? (typeof trip.updatedAt === 'string' ? trip.updatedAt : trip.updatedAt.toISOString()) : new Date().toISOString(),
-    days,
+    days: publicView === 'memories' ? [] : days,
     expenses,
-    memories
+    memories: publicView === 'itinerary' ? [] : memories
   };
 }
 
@@ -343,8 +339,9 @@ export async function getTripById(req: Request, res: Response): Promise<void> {
   const { id } = req.params;
   const userId = req.user?.id;
 
-  const trip = await prisma.trip.findUnique({
-    where: { id },
+  if (!userId) { res.sendStatus(401); return; }
+  const trip = await prisma.trip.findFirst({
+    where: { id, userId },
     include: {
       user: {
         select: { id: true, name: true, avatarUrl: true, bio: true, homeCountry: true }
@@ -363,15 +360,10 @@ export async function getTripById(req: Request, res: Response): Promise<void> {
     return;
   }
 
-  const isOwner = Boolean(userId && trip.userId && trip.userId === userId);
-  if (!isOwner && !trip.isItineraryPublic && !trip.isMemoriesPublic) {
-    res.status(403).json({ success: false, error: 'Access denied: This trip is private' });
-    return;
-  }
 
   res.json({
     success: true,
-    trip: formatTripOutput(trip, { isPublicNonOwner: !isOwner })
+    trip: formatTripOutput(trip)
   });
 }
 
@@ -391,17 +383,7 @@ export async function saveTrip(req: Request, res: Response): Promise<void> {
 
   const tripData = saveTripSchema.parse(req.body);
   const rawId = (req.params.id || tripData.id || '').trim();
-  let tripId = rawId || `trip_${Date.now()}_${Math.random().toString(36).substring(2, 11)}`;
-
-  if (rawId) {
-    const existing = await prisma.trip.findUnique({ where: { id: rawId } });
-    if (existing && existing.userId && existing.userId !== authenticatedUserId) {
-      // If a user is saving a cloned/sample trip whose ID collided with another user's trip,
-      // reject direct modification of another user's trip.
-      res.status(403).json({ success: false, error: 'Forbidden: You cannot modify another user\'s trip' });
-      return;
-    }
-  }
+  const tripId = rawId || 'trip_' + randomBytes(16).toString('hex');
 
   const centerLat = Array.isArray(tripData.centerCoordinates) && typeof tripData.centerCoordinates[0] === 'number'
     ? tripData.centerCoordinates[0]
@@ -411,6 +393,10 @@ export async function saveTrip(req: Request, res: Response): Promise<void> {
     : null;
 
   const existingTrip = await prisma.trip.findUnique({ where: { id: tripId } });
+  if (existingTrip && existingTrip.userId !== dbUser.id) {
+    res.status(404).json({ success: false, error: 'Trip not found' });
+    return;
+  }
   const effectiveShareSlug = await resolveUniqueShareSlug(
     'shareSlug',
     tripData.shareSlug || existingTrip?.shareSlug,
@@ -425,60 +411,36 @@ export async function saveTrip(req: Request, res: Response): Promise<void> {
   );
 
   const saved = await prisma.$transaction(async (tx) => {
+    const fields = {
+      title: tripData.title,
+      destination: tripData.destination,
+      country: tripData.country || null,
+      coverImage: tripData.coverImage || null,
+      daysCount: tripData.daysCount || (tripData.days ? tripData.days.length : 3),
+      partyType: tripData.partyType,
+      vibes: JSON.stringify(tripData.vibes || []),
+      budget: tripData.budget ?? null,
+      specialInstructions: tripData.specialInstructions || null,
+      startDate: tripData.startDate || null,
+      endDate: tripData.endDate || null,
+      status: tripData.status,
+      centerLat,
+      centerLng,
+      isItineraryPublic: tripData.isItineraryPublic,
+      isMemoriesPublic: tripData.isMemoriesPublic,
+      shareSlug: effectiveShareSlug,
+      memoriesShareSlug: effectiveMemoriesShareSlug
+    };
+    // The conditional update locks the owning parent before any children are replaced.
+    const trip = existingTrip
+      ? await tx.trip.update({ where: { id: tripId, userId: dbUser.id }, data: fields })
+      : await tx.trip.create({ data: { ...fields, id: tripId, userId: dbUser.id } });
     if (existingTrip) {
-      await tx.activity.deleteMany({ where: { dayPlan: { tripId } } });
-      await tx.dayPlan.deleteMany({ where: { tripId } });
-      await tx.expense.deleteMany({ where: { tripId } });
-      await tx.memory.deleteMany({ where: { tripId } });
+      await tx.activity.deleteMany({ where: { dayPlan: { tripId: trip.id } } });
+      await tx.dayPlan.deleteMany({ where: { tripId: trip.id } });
+      await tx.expense.deleteMany({ where: { tripId: trip.id } });
+      await tx.memory.deleteMany({ where: { tripId: trip.id } });
     }
-
-    const trip = await tx.trip.upsert({
-      where: { id: tripId },
-      create: {
-        id: tripId,
-        userId: dbUser.id,
-        title: tripData.title,
-        destination: tripData.destination,
-        country: tripData.country || null,
-        coverImage: tripData.coverImage || null,
-        daysCount: tripData.daysCount || (tripData.days ? tripData.days.length : 3),
-        partyType: tripData.partyType,
-        vibes: JSON.stringify(tripData.vibes || []),
-        budget: tripData.budget ?? null,
-        specialInstructions: tripData.specialInstructions || null,
-        startDate: tripData.startDate || null,
-        endDate: tripData.endDate || null,
-        status: tripData.status,
-        centerLat,
-        centerLng,
-        isItineraryPublic: tripData.isItineraryPublic,
-        isMemoriesPublic: tripData.isMemoriesPublic,
-        shareSlug: effectiveShareSlug,
-        memoriesShareSlug: effectiveMemoriesShareSlug
-      },
-      update: {
-        userId: dbUser.id,
-        title: tripData.title,
-        destination: tripData.destination,
-        country: tripData.country || null,
-        coverImage: tripData.coverImage || null,
-        daysCount: tripData.daysCount || (tripData.days ? tripData.days.length : 3),
-        partyType: tripData.partyType,
-        vibes: JSON.stringify(tripData.vibes || []),
-        budget: tripData.budget ?? null,
-        specialInstructions: tripData.specialInstructions || null,
-        startDate: tripData.startDate || null,
-        endDate: tripData.endDate || null,
-        status: tripData.status,
-        centerLat,
-        centerLng,
-        isItineraryPublic: tripData.isItineraryPublic,
-        isMemoriesPublic: tripData.isMemoriesPublic,
-        shareSlug: effectiveShareSlug,
-        memoriesShareSlug: effectiveMemoriesShareSlug,
-        updatedAt: new Date()
-      }
-    });
 
     const activityIdMap = new Map<string, string>();
     const usedActivityIds = new Set<string>();
@@ -628,18 +590,11 @@ export async function deleteTrip(req: Request, res: Response): Promise<void> {
     return;
   }
 
-  const trip = await prisma.trip.findUnique({ where: { id } });
-  if (!trip) {
+  const deleted = await prisma.trip.deleteMany({ where: { id, userId } });
+  if (deleted.count === 0) {
     res.status(404).json({ success: false, error: 'Trip not found' });
     return;
   }
-
-  if (trip.userId && trip.userId !== userId) {
-    res.status(403).json({ success: false, error: 'Forbidden: You can only delete your own trips' });
-    return;
-  }
-
-  await prisma.trip.delete({ where: { id } });
 
   res.json({
     success: true,
@@ -648,49 +603,32 @@ export async function deleteTrip(req: Request, res: Response): Promise<void> {
 }
 
 export async function getPublicTrip(req: Request, res: Response): Promise<void> {
+  res.setHeader('Cache-Control', 'no-store');
   const { shareSlug } = req.params;
-  const requesterId = req.user?.id;
+  const requestedView = req.query.view;
+  if (requestedView !== undefined && requestedView !== 'itinerary' && requestedView !== 'memories') {
+    res.sendStatus(400);
+    return;
+  }
+  const where = (view: 'itinerary' | 'memories') => view === 'itinerary'
+    ? { isItineraryPublic: true, OR: [{ shareSlug }, { id: shareSlug }] }
+    : { isMemoriesPublic: true, OR: [{ memoriesShareSlug: shareSlug }, { id: shareSlug }] };
 
-  const trip = await prisma.trip.findFirst({
-    where: {
-      OR: [
-        { shareSlug },
-        { memoriesShareSlug: shareSlug },
-        { id: shareSlug }
-      ]
-    },
-    include: {
-      user: {
-        select: {
-          id: true,
-          name: true,
-          avatarUrl: true,
-          bio: true,
-          homeCountry: true
-        }
+  const views: ('itinerary' | 'memories')[] = requestedView ? [requestedView] : ['itinerary', 'memories'];
+  for (const view of views) {
+    const trip = await prisma.trip.findFirst({
+      where: where(view),
+      include: {
+        user: { select: { name: true, avatarUrl: true, bio: true, homeCountry: true } },
+        ...(view === 'itinerary'
+          ? { days: { include: { activities: { orderBy: { orderIndex: 'asc' } } }, orderBy: { dayNumber: 'asc' } } }
+          : { memories: { orderBy: { dayNumber: 'asc' } } }),
       },
-      days: {
-        include: { activities: { orderBy: { orderIndex: 'asc' } } },
-        orderBy: { dayNumber: 'asc' }
-      },
-      expenses: { orderBy: { createdAt: 'desc' } },
-      memories: { orderBy: { dayNumber: 'asc' } }
+    });
+    if (trip) {
+      res.json({ success: true, trip: formatTripOutput(trip, view) });
+      return;
     }
-  });
-
-  if (!trip) {
-    res.status(404).json({ success: false, error: 'Shared trip not found' });
-    return;
   }
-
-  const isOwner = Boolean(requesterId && trip.userId && requesterId === trip.userId);
-  if (!isOwner && !trip.isItineraryPublic && !trip.isMemoriesPublic) {
-    res.status(403).json({ success: false, error: 'This trip is private' });
-    return;
-  }
-
-  res.json({
-    success: true,
-    trip: formatTripOutput(trip, { isPublicNonOwner: !isOwner })
-  });
+  res.status(404).json({ success: false, error: 'Shared trip not found' });
 }

@@ -38,7 +38,7 @@ export function requireAuth(req: Request, res: Response, next: NextFunction): vo
       return;
     }
 
-    const decoded = jwt.verify(token, env.JWT_SECRET) as AuthUserPayload;
+    const decoded = jwt.verify(token, env.JWT_SECRET, { algorithms: ['HS256'] }) as AuthUserPayload;
     req.user = decoded;
     next();
   } catch {
@@ -64,11 +64,20 @@ export function optionalAuth(req: Request, res: Response, next: NextFunction): v
     }
 
     if (token) {
-      const decoded = jwt.verify(token, env.JWT_SECRET) as AuthUserPayload;
+      const decoded = jwt.verify(token, env.JWT_SECRET, { algorithms: ['HS256'] }) as AuthUserPayload;
       req.user = decoded;
     }
   } catch {
     // Ignore invalid optional token
+  }
+  next();
+}
+
+export const demoEmail = 'demo@roamcanvas.app';
+export function requireWritableAccount(req: Request, res: Response, next: NextFunction): void {
+  if (req.user?.email.toLowerCase() === demoEmail) {
+    res.status(403).json({ success: false, error: 'Demo edits are saved on this device.' });
+    return;
   }
   next();
 }

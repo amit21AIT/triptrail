@@ -1,11 +1,12 @@
 import { Request, Response } from 'express';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
-import { createHash } from 'node:crypto';
+import { createHash, randomInt } from 'node:crypto';
 import { OAuth2Client } from 'google-auth-library';
 import { z } from 'zod';
 import { prisma } from '../db.js';
 import { env } from '../config/env.js';
+import { demoEmail } from '../middleware/auth.js';
 
 import { sendOtpVerificationEmail } from '../services/emailService.js';
 
@@ -178,7 +179,7 @@ export async function sendOtp(req: Request, res: Response): Promise<void> {
   }
 
   // Generate 6-digit OTP
-  const otpCode = Math.floor(100000 + Math.random() * 900000).toString();
+  const otpCode = randomInt(100000, 1000000).toString();
   const salt = await bcrypt.genSalt(10);
   const otpHash = await bcrypt.hash(otpCode, salt);
   const expiresAt = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
@@ -197,10 +198,6 @@ export async function sendOtp(req: Request, res: Response): Promise<void> {
       expiresAt
     }
   });
-
-  if (env.NODE_ENV !== 'production') {
-    console.log(`\n========================================\n[AUTH OTP DISPATCH] Recipient: ${cleanEmail} | OTP Code: ${otpCode}\n========================================\n`);
-  }
 
   try {
     await sendOtpVerificationEmail({
@@ -369,6 +366,10 @@ export async function login(req: Request, res: Response): Promise<void> {
   const body = loginSchema.parse(req.body);
   const cleanEmail = body.email.trim().toLowerCase();
 
+  if (cleanEmail === demoEmail) {
+    res.status(401).json({ success: false, error: 'Invalid email or password' });
+    return;
+  }
   const user = await prisma.user.findUnique({
     where: { email: cleanEmail }
   });
@@ -423,7 +424,7 @@ export async function googleLogin(req: Request, res: Response): Promise<void> {
       p = ticket.getPayload() || undefined;
     } else if (body.accessToken) {
       const info = await googleOAuthClient.getTokenInfo(body.accessToken);
-      if (allowedClientIds.length > 0 && info.aud && !allowedClientIds.includes(info.aud)) {
+      if (!info.aud || !allowedClientIds.includes(info.aud)) {
         throw new Error('Wrong Google OAuth client');
       }
       const response = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
@@ -442,8 +443,8 @@ export async function googleLogin(req: Request, res: Response): Promise<void> {
       return;
     }
     payload = p;
-  } catch (verifyErr: any) {
-    console.warn('[Google Auth] Credential verification failed:', verifyErr?.message || verifyErr);
+  } catch {
+    console.warn('[Google Auth] Credential verification failed');
     res.status(401).json({
       success: false,
       error: 'Invalid Google credential. Please sign in again.'
@@ -452,6 +453,10 @@ export async function googleLogin(req: Request, res: Response): Promise<void> {
   }
 
   const cleanEmail = payload.email!.trim().toLowerCase();
+  if (cleanEmail === demoEmail) {
+    res.status(401).json({ success: false, error: 'Invalid Google credential.' });
+    return;
+  }
 
   let user = await prisma.user.findUnique({
     where: { email: cleanEmail }
@@ -504,15 +509,11 @@ export async function googleLogin(req: Request, res: Response): Promise<void> {
 }
 
 export async function demoLogin(_req: Request, res: Response): Promise<void> {
-  const demoEmail = 'demo@roamcanvas.app';
-
   let demoUser = await prisma.user.findUnique({
     where: { email: demoEmail }
   });
 
   if (!demoUser) {
-    const salt = await bcrypt.genSalt(10);
-    const passwordHash = await bcrypt.hash('RoamCanvas2026!', salt);
     const username = await generateAvailableUsername('elena', demoEmail);
     const existingDemoHash = await prisma.user.findUnique({ where: { atlasShareHash: 'at_elena_voyage' } });
     const atlasShareHash = existingDemoHash ? await generateUniqueAtlasShareHash() : 'at_elena_voyage';
@@ -532,9 +533,7 @@ export async function demoLogin(_req: Request, res: Response): Promise<void> {
         isEmailVerified: true,
         emailVerifiedAt: new Date(),
         preferredCurrency: 'EUR',
-        favoriteVibes: JSON.stringify(['Beach & Coastal', 'Food & Culinary', 'Connect with Nature', 'History & Culture']),
-        passwordHash,
-        salt
+        favoriteVibes: JSON.stringify(['Beach & Coastal', 'Food & Culinary', 'Connect with Nature', 'History & Culture'])
       }
     });
   }

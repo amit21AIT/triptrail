@@ -1,0 +1,1 @@
+ALTER TABLE "User" ADD COLUMN "isAtlasPublic" BOOLEAN NOT NULL DEFAULT false;

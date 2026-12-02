@@ -215,8 +215,8 @@ async function fetchGroqSingleBlueprint(
           }
         }
       }
-    } catch (err) {
-      console.warn(`[Backend Groq] Model ${model} failed, trying next...`, err);
+    } catch {
+      console.warn(`[Backend Groq] Model ${model} did not produce a valid itinerary`);
     }
   }
   return null;
@@ -347,7 +347,7 @@ export async function generateAIBlueprints(req: Request, res: Response): Promise
           modelUsed: 'failed',
           durationMs,
           success: false,
-          error: error?.message || String(error)
+          error: 'Generation failed'
         }
       });
     } catch {
@@ -356,7 +356,7 @@ export async function generateAIBlueprints(req: Request, res: Response): Promise
 
     res.status(502).json({
       success: false,
-      error: error?.message || 'Failed to generate AI trip blueprints'
+      error: 'Failed to generate AI trip blueprints'
     });
   }
 }
