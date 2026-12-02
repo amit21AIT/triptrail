@@ -1,7 +1,7 @@
 import { Request, Response } from 'express';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
-import { createHash, randomInt } from 'node:crypto';
+import { createHash, randomInt, randomUUID } from 'node:crypto';
 import { OAuth2Client } from 'google-auth-library';
 import { z } from 'zod';
 import { prisma } from '../db.js';
@@ -124,8 +124,24 @@ function createToken(user: { id: string; email: string; name: string }): string 
   );
 }
 
+async function recordSignIn(userId: string, method: 'password' | 'google' | 'register' = 'password') {
+  await prisma.user.update({
+    where: { id: userId },
+    data: { loginCount: { increment: 1 }, lastLoginAt: new Date() },
+  });
+  void prisma.productEvent.create({
+    data: {
+      id: randomUUID(),
+      userId,
+      feature: 'auth',
+      kind: 'login',
+      action: method,
+    },
+  }).catch(() => {});
+}
+
 function sanitizeUser(user: any) {
-  const { passwordHash: _passwordHash, salt: _salt, ...safeUser } = user;
+  const { passwordHash: _passwordHash, salt: _salt, loginCount: _loginCount, lastLoginAt: _lastLoginAt, ...safeUser } = user;
   let favoriteVibes: string[] = [];
   try {
     favoriteVibes = typeof safeUser.favoriteVibes === 'string' ? JSON.parse(safeUser.favoriteVibes) : (safeUser.favoriteVibes || []);
@@ -334,6 +350,8 @@ export async function register(req: Request, res: Response): Promise<void> {
       name: body.name.trim(),
       username,
       atlasShareHash,
+      loginCount: 1,
+      lastLoginAt: new Date(),
       passwordHash,
       salt,
       homeCountry: body.homeCountry,
@@ -346,9 +364,18 @@ export async function register(req: Request, res: Response): Promise<void> {
     }
   });
 
-  // 4. Clean up used OTP
+  // 4. Clean up used OTP and log initial sign-in event
   await prisma.emailOtp.delete({
     where: { email: cleanEmail }
+  }).catch(() => {});
+  void prisma.productEvent.create({
+    data: {
+      id: randomUUID(),
+      userId: newUser.id,
+      feature: 'auth',
+      kind: 'login',
+      action: 'register',
+    },
   }).catch(() => {});
 
   const token = createToken(newUser);
@@ -394,6 +421,7 @@ export async function login(req: Request, res: Response): Promise<void> {
   }
 
   const token = createToken(user);
+  await recordSignIn(user.id, 'password');
 
   res.cookie('token', token, getAuthCookieOptions());
 
@@ -498,6 +526,7 @@ export async function googleLogin(req: Request, res: Response): Promise<void> {
   }
 
   const token = createToken(user);
+  await recordSignIn(user.id, 'google');
 
   res.cookie('token', token, getAuthCookieOptions());
 
