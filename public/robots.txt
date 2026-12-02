@@ -1,36 +1,101 @@
-# robots.txt for TripTrail (https://triptrail.app)
+# robots.txt for TripTrail (https://triptrail.site)
 User-agent: *
 Allow: /
 Allow: /about
 Allow: /contact
-Allow: /myatlas
+Allow: /features
+Allow: /features/
+Allow: /guides
+Allow: /guides/
+Allow: /compare
 Allow: /share/
+Allow: /atlas/
 Allow: /llms.txt
-
-# Disallow private user workspaces
+Allow: /llms-full.txt
 Disallow: /plan/
+Disallow: /itinerary/
+Disallow: /expenses/
+Disallow: /memories/
+Disallow: /myatlas
+Disallow: /roammap
+
+# Search & AI Answer Engine Crawlers (Agentic SEO)
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /plan/
+Disallow: /itinerary/
 Disallow: /expenses/
 Disallow: /memories/
 
-# Sitemaps
-Sitemap: https://triptrail.app/sitemap.xml
+User-agent: ChatGPT-User
+Allow: /
+Disallow: /plan/
+Disallow: /itinerary/
+Disallow: /expenses/
+Disallow: /memories/
 
-# LLM Crawler Specific Rules (Agentic SEO)
 User-agent: GPTBot
 Allow: /
-Allow: /llms.txt
-
-User-agent: Claude-Web
-Allow: /
-Allow: /llms.txt
+Disallow: /plan/
+Disallow: /itinerary/
+Disallow: /expenses/
+Disallow: /memories/
 
 User-agent: PerplexityBot
 Allow: /
-Allow: /llms.txt
+Disallow: /plan/
+Disallow: /itinerary/
+Disallow: /expenses/
+Disallow: /memories/
+
+User-agent: Perplexity-User
+Allow: /
+Disallow: /plan/
+Disallow: /itinerary/
+Disallow: /expenses/
+Disallow: /memories/
+
+User-agent: ClaudeBot
+Allow: /
+Disallow: /plan/
+Disallow: /itinerary/
+Disallow: /expenses/
+Disallow: /memories/
+
+User-agent: Claude-SearchBot
+Allow: /
+Disallow: /plan/
+Disallow: /itinerary/
+Disallow: /expenses/
+Disallow: /memories/
+
+User-agent: Claude-User
+Allow: /
+Disallow: /plan/
+Disallow: /itinerary/
+Disallow: /expenses/
+Disallow: /memories/
 
 User-agent: Google-Extended
 Allow: /
-Allow: /llms.txt
+Disallow: /plan/
+Disallow: /itinerary/
+Disallow: /expenses/
+Disallow: /memories/
 
-User-agent: CCBot
+User-agent: Applebot-Extended
 Allow: /
+Disallow: /plan/
+Disallow: /itinerary/
+Disallow: /expenses/
+Disallow: /memories/
+
+User-agent: DuckAssistBot
+Allow: /
+Disallow: /plan/
+Disallow: /itinerary/
+Disallow: /expenses/
+Disallow: /memories/
+
+Sitemap: https://triptrail.site/sitemap.xml
+Host: https://triptrail.site

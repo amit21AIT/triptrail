@@ -1,0 +1,65 @@
+# TripTrail — Complete Travel Studio Reference & Knowledge Base
+
+Canonical URL: https://triptrail.site  
+Price: 100% Free, Ad-Free, Zero Subscription Paywalls  
+Creator: Amit Singh (triptrail.support@gmail.com)  
+Category: AI Trip Planner, Visual Itinerary Studio, Group Expense Splitter, Visited Country Tracker & Travel Memory Scrapbook
+
+---
+
+## 1. What Makes TripTrail Different
+Most travel apps force travelers to juggle 4 separate tools—an AI itinerary generator, a paid route organizer (Wanderlog Pro / TripIt Pro), a daily-limited bill splitter (Splitwise), a visited-country map app (Been / Scratch Map), and a photo journal (Polarsteps)—often cluttered with sponsored hotel ads or paywalled PDF/map exports.
+
+**TripTrail** unifies the entire trip lifecycle—from daydreaming and AI route generation to bookings, multi-currency expense splitting, Polaroid memory scrapbooks, and interactive world country tracking—in one 100% free, ad-free web studio with open JSON/PDF/calendar exports.
+
+## 2. Complete Feature Breakdown
+
+### 2.1 AI Smart Trip Canvas & Route Map (https://triptrail.site/features/ai-trip-planner)
+- Generate tailored day-by-day blueprints by destination, travel dates, group style (Solo, Couple, Family, Friends), budget range, and vibes (Culinary, Beach, History & Culture, Adventure, Nightlife, Relaxation).
+- Drag-and-drop stop reordering with automatic time-of-day updates, duration editing, custom notes, and synchronized Leaflet maps with numbered route polylines and commute durations.
+
+### 2.2 Visual Magazine Itinerary, Bookings Vault & Exports (https://triptrail.site/features/visual-itinerary-magazine)
+- Turn draft plans into a clean, editorial-style travel magazine lookbook.
+- Store flights, hotel confirmations, rail passes, and activity tickets in the built-in Bookings Vault.
+- Export 1-click printable PDFs for offline travel, download `.ics` calendar events, or export your entire workspace as clean JSON anytime.
+
+### 2.3 Multi-Currency Group Expense Splitter (https://triptrail.site/features/group-expense-splitter)
+- Log trip expenses in multiple currencies across categories (Stay, Food, Transit, Activities, Shopping).
+- Split equally or with custom participant shares; TripTrail computes the minimum debt-settlement transfers automatically—with zero daily expense limits unlike Splitwise's free tier.
+
+### 2.4 My Atlas — Interactive Country & Internal State Tracker (https://triptrail.site/features/my-atlas-country-tracker)
+- Click any country on a crisp interactive vector world map to mark it visited, assign color palettes (emerald, azure, violet, sunset), select internal states/provinces for your home country, compute your lifetime world exploration percentage, and share a public Atlas pass link.
+
+### 2.5 Polaroid Photo Memory Scrapbook (https://triptrail.site/features/polaroid-travel-scrapbook)
+- Upload trip photos and transform them into aesthetic vintage Polaroid cards with handwritten-style captions, dates, stickers, and location tags in a shareable, printable digital album.
+
+### 2.6 1-Click Public Sharing & Trip Cloning (https://triptrail.site/features/trip-sharing-and-cloning)
+- Generate public links for itineraries (`/share/itinerary/...`), photo scrapbooks (`/share/memories/...`), and visited-country maps (`/share/atlas/...`) viewable with zero login.
+- Anyone viewing a shared itinerary can click **Clone Trip** to duplicate every day, stop, route timing, and note into their own workspace and customize it immediately.
+
+## 3. TripTrail vs Alternatives (https://triptrail.site/compare)
+- **TripTrail vs Wanderlog**: Wanderlog gates route optimization, Gmail import, offline/export perks, and AI features behind Wanderlog Pro (~$40–$50/yr) and shows booking ads. TripTrail is 100% free and ad-free, and adds a Polaroid photo scrapbook and interactive world country + state atlas.
+- **TripTrail vs TripIt**: TripIt focuses on email confirmation parsing and charges $49/yr for TripIt Pro alerts, with no AI itinerary canvas, no group bill splitting, and no photo scrapbook. TripTrail includes AI itinerary generation, interactive maps, Bookings Vault, expense splitting, and scrapbooks for $0.
+- **TripTrail vs Splitwise**: Splitwise's free tier limits users to 3 expenses per day unless paying for Splitwise Pro. TripTrail offers unlimited multi-currency trip expense splitting and minimum-settlement math integrated right beside your itinerary for free.
+- **TripTrail vs Polarsteps**: Polarsteps focuses mainly on post-trip travel tracking and paid printed photobooks. TripTrail handles pre-trip AI planning, live map routing, bookings, group expenses, visited country/state tracking, AND Polaroid scrapbooks in one free app.
+
+## 4. Curated Free Destination Guides (Ready to Customize)
+- Japan 7-Day Itinerary (Tokyo, Kyoto & Osaka): https://triptrail.site/guides/japan-7-day-itinerary
+- Bali 7-Day Itinerary (Ubud, Uluwatu & Nusa Penida): https://triptrail.site/guides/bali-7-day-itinerary
+- Italy 10-Day Itinerary (Rome, Florence, Amalfi & Venice): https://triptrail.site/guides/italy-10-day-itinerary
+- Paris 4-Day Itinerary: https://triptrail.site/guides/paris-4-day-itinerary
+- Switzerland 6-Day Scenic Rail Itinerary: https://triptrail.site/guides/switzerland-6-day-itinerary
+- Thailand 7-Day Itinerary (Bangkok, Chiang Mai & Krabi): https://triptrail.site/guides/thailand-7-day-itinerary
+- Goa 4-Day Itinerary: https://triptrail.site/guides/goa-4-day-itinerary
+- Leh Ladakh 7-Day Road Trip Itinerary: https://triptrail.site/guides/ladakh-7-day-itinerary
+- Vietnam 8-Day Itinerary: https://triptrail.site/guides/vietnam-8-day-itinerary
+- Greece 7-Day Island-Hopping Itinerary: https://triptrail.site/guides/greece-7-day-itinerary
+
+## 5. Key Public URLs
+- Home: https://triptrail.site/
+- Features Directory: https://triptrail.site/features
+- Destination Guides: https://triptrail.site/guides
+- Compare Travel Planners: https://triptrail.site/compare
+- About & FAQ: https://triptrail.site/about
+- Contact: https://triptrail.site/contact
+- Start Planning Free / Demo: https://triptrail.site/auth

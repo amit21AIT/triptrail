@@ -1,0 +1,17 @@
+{
+  "name": "TripTrail — Free AI Trip Planner & Travel Memory Book",
+  "short_name": "TripTrail",
+  "description": "100% free, ad-free AI trip planning studio, visual magazine itineraries, group expense splitter, Polaroid scrapbook, and My Atlas world country tracker.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "categories": ["travel", "lifestyle", "productivity"],
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

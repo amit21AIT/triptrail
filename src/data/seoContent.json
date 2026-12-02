@@ -1,0 +1,381 @@
+{
+  "siteUrl": "https://triptrail.site",
+  "siteName": "TripTrail",
+  "features": [
+    {
+      "slug": "ai-trip-planner",
+      "shortTitle": "AI Trip Planner",
+      "title": "Free Ad-Free AI Trip Planner & Visual Day-by-Day Itinerary Builder",
+      "eyebrow": "AI SMART CANVAS · INTERACTIVE ROUTE MAP",
+      "headline": "Turn a destination idea into a realistic, mapped day-by-day itinerary in seconds.",
+      "description": "Generate personalized multi-day travel blueprints tailored to your dates, group style (Solo, Couple, Family, Friends), budget tier, and travel vibes—with synchronized Leaflet route maps, commute estimates, and drag-and-drop editing.",
+      "image": "/assets/features/ai_engine.jpg",
+      "highlights": [
+        { "title": "Vibe & Budget-Aware AI Blueprints", "detail": "Tell TripTrail your destination, season, travel party, and vibes (Culinary, Culture, Beach, Adventure, Nightlife) to generate realistic daily pacing." },
+        { "title": "Synchronized Interactive Route Map", "detail": "Every attraction, restaurant, and viewpoint plots automatically on an interactive Leaflet map with numbered polylines and commute times." },
+        { "title": "Drag-and-Drop Reordering", "detail": "Drag any stop to a new slot or day; timings, commute flow, and day summaries recalculate automatically." },
+        { "title": "100% Free & Zero Ad Clutter", "detail": "No sponsored hotel traps, no blurred AI stops, and no subscription paywalls blocking your itinerary." }
+      ],
+      "steps": [
+        { "name": "Choose destination, dates & party style", "text": "Enter any city or country, select your trip length, pick Solo, Couple, Family, or Friends, and select your budget and vibes." },
+        { "name": "Generate & customize your visual canvas", "text": "Inspect the AI-curated day-by-day timeline, drag stops to reorder, edit durations, or add hidden local gems from search." },
+        { "name": "Verify routes on the synchronized map", "text": "Check numbered daily markers and travel times so you never zig-zag across a city." },
+        { "name": "Export, print, or share with 1 click", "text": "Download a printable Magazine PDF, sync to calendar (.ics), or share a public link your friends can clone." }
+      ],
+      "faqs": [
+        { "q": "Is the TripTrail AI trip planner really free?", "a": "Yes. TripTrail's AI itinerary canvas, interactive map routing, PDF export, and sharing are 100% free and ad-free." },
+        { "q": "Can I edit every stop after AI creates my trip?", "a": "Yes. You have full drag-and-drop control to reorder activities, swap restaurants, add custom stops, adjust timings, and attach booking confirmations." }
+      ]
+    },
+    {
+      "slug": "visual-itinerary-magazine",
+      "shortTitle": "Magazine Itinerary & Vault",
+      "title": "Visual Magazine Travel Itinerary, Bookings Vault & 1-Click PDF Export",
+      "eyebrow": "EDITORIAL LOOKBOOK · BOOKINGS VAULT · PDF & ICS",
+      "headline": "Turn messy travel spreadsheets into a printable editorial magazine itinerary.",
+      "description": "Present your entire trip in a crisp magazine-style lookbook complete with daily route maps, curated place notes, Bookings Vault for flight/hotel passes, .ics calendar export, and open JSON workspace backups.",
+      "image": "/assets/features/magazine_itinerary.jpg",
+      "highlights": [
+        { "title": "Printable Editorial Magazine View", "detail": "Switch from planning mode to a clean, print-ready magazine layout designed for offline reading on flights and trains." },
+        { "title": "Built-In Bookings Vault", "detail": "Keep flight confirmations, hotel check-in details, rail passes, and activity tickets organized beside the exact day you need them." },
+        { "title": "Calendar (.ics) & Open JSON Export", "detail": "Export trip stops straight into Google Calendar / Apple Calendar or back up your entire workspace in clean JSON with zero vendor lock-in." },
+        { "title": "Zero Login Public Viewing", "detail": "Send your magazine itinerary to family or travel companions—they can view the full timeline on any phone without creating an account." }
+      ],
+      "steps": [
+        { "name": "Finalize your daily stops & notes", "text": "Add timing notes, dress codes, restaurant tips, and booking references inside the Planner." },
+        { "name": "Attach confirmations in Bookings Vault", "text": "Record flight PNR, hotel address, and ticket references in one tidy vault." },
+        { "name": "Switch to Magazine View & Export PDF", "text": "Open the Itinerary tab and click Print / Save PDF or Export Calendar (.ics) for effortless offline access." }
+      ],
+      "faqs": [
+        { "q": "Does TripTrail lock PDF or JSON export behind a paid tier?", "a": "No. Magazine PDF printing, calendar export, and full JSON data export are completely free for all travelers." }
+      ]
+    },
+    {
+      "slug": "group-expense-splitter",
+      "shortTitle": "Group Expense Splitter",
+      "title": "Free Multi-Currency Group Travel Expense Splitter (Splitwise Alternative)",
+      "eyebrow": "SMART SPLITTER · MULTI-CURRENCY · ZERO DAILY LIMITS",
+      "headline": "Split group vacation bills effortlessly—with zero daily limits or paywalls.",
+      "description": "Track shared stays, flights, dinners, and transit in multiple currencies right inside your trip itinerary. Choose equal or custom splits and let TripTrail calculate the minimum settlement transfers automatically.",
+      "image": "/assets/features/smart_splitter.jpg",
+      "highlights": [
+        { "title": "Unlimited Free Expense Entries", "detail": "Unlike apps that cap free users at 3 expenses per day, TripTrail lets your whole group log unlimited shared expenses across every trip." },
+        { "title": "Multi-Currency Travel Support", "detail": "Log local cash or card spends in JPY, EUR, USD, INR, THB, GBP, and more while keeping category totals clear." },
+        { "title": "Minimum-Transaction Debt Math", "detail": "Automatically simplifies who owes whom into the smallest possible number of group repayments." },
+        { "title": "Category Budget Breakdown", "detail": "Monitor spending across Stay, Food, Transit, Activities, and Shopping right next to your itinerary." }
+      ],
+      "steps": [
+        { "name": "Add your travel companions", "text": "Set up participants inside your trip's Expenses workspace." },
+        { "name": "Log shared costs as you travel", "text": "Record who paid, pick the category and currency, and choose equal or custom participant splits." },
+        { "name": "Settle up in minimum transfers", "text": "View simplified balances so everyone settles cleanly at the end of the trip." }
+      ],
+      "faqs": [
+        { "q": "How is TripTrail different from Splitwise for trips?", "a": "Splitwise limits free users to 3 expenses per day and charges for Pro features. TripTrail offers unlimited free multi-currency group expense splitting integrated directly with your travel itinerary and bookings." }
+      ]
+    },
+    {
+      "slug": "my-atlas-country-tracker",
+      "shortTitle": "My Atlas World Map",
+      "title": "My Atlas — Free Interactive Visited Countries & States World Map Tracker",
+      "eyebrow": "MY ATLAS · COUNTRIES & INTERNAL STATES",
+      "headline": "Color your personal world map, track visited states, and share your travel footprint.",
+      "description": "Click any country on a sleek interactive vector world map to mark places you've explored, color-code regions (emerald, azure, violet, sunset), track internal states for your home country, compute your world exploration percentage, and publish a shareable Atlas link.",
+      "image": "/assets/features/world_atlas.jpg",
+      "highlights": [
+        { "title": "Interactive Vector World Map", "detail": "Smooth pan-and-zoom world map covering sovereign countries with instant visual shading and custom theme palettes." },
+        { "title": "Home-Country Internal State Tracking", "detail": "Track internal states and provinces for your home country (India, USA, Canada, Australia, Europe, and more) right inside My Atlas." },
+        { "title": "Lifetime Exploration Stats", "detail": "Automatically computes total visited countries, continents explored, and percentage of the world covered." },
+        { "title": "Shareable Public Atlas Pass", "detail": "Generate a clean public link (/share/atlas/...) to showcase your visited countries map on social bios or with friends." }
+      ],
+      "steps": [
+        { "name": "Select your home country", "text": "Choose your home country to unlock regional state/province tracking alongside the global map." },
+        { "name": "Click visited countries & states", "text": "Toggle every country you have visited and pick your favorite map color palette." },
+        { "name": "Share your public Atlas link", "text": "Copy your unique public Atlas URL so anyone can explore your travel stats with zero login required." }
+      ],
+      "faqs": [
+        { "q": "Can I share my visited countries map without making friends sign up?", "a": "Yes. Your public My Atlas share link opens in any browser with zero login required." }
+      ]
+    },
+    {
+      "slug": "polaroid-travel-scrapbook",
+      "shortTitle": "Polaroid Scrapbook",
+      "title": "Polaroid Photo Memory Scrapbook & Printable Travel Journal",
+      "eyebrow": "MEMORIES STUDIO · POLAROID CARDS · PRINTABLE ALBUMS",
+      "headline": "Preserve your favorite trip photos in a vintage Polaroid memory book.",
+      "description": "Turn scattered phone camera rolls into a curated digital scrapbook of vintage Polaroid snapshots—complete with handwritten-style notes, dates, location stamps, stickers, and shareable album links.",
+      "image": "/assets/features/polaroid_scrapbook.jpg",
+      "highlights": [
+        { "title": "Aesthetic Vintage Polaroid Frames", "detail": "Every photo renders in a warm tactile Polaroid card with handwritten caption typography and date stamps." },
+        { "title": "Stickers, Notes & Story Highlights", "detail": "Capture the funny moments, street-food spots, and feelings behind each photo before memories fade." },
+        { "title": "Shareable Public Memory Books", "detail": "Send one public link to family and friends to flip through your trip scrapbook on desktop or mobile." },
+        { "title": "Printable Keepsake Layout", "detail": "Export your scrapbook as a clean printable PDF keepsake anytime." }
+      ],
+      "steps": [
+        { "name": "Open Memories inside any trip", "text": "Select a completed or ongoing trip and navigate to the Memories tab." },
+        { "name": "Upload photos & add handwritten notes", "text": "Drop in your favorite shots, write quick stories, tag dates, and decorate with travel stickers." },
+        { "name": "Share or print your memory book", "text": "Generate a public memory link for travel companions or save a printable PDF album." }
+      ],
+      "faqs": [
+        { "q": "Are my private trip memories safe?", "a": "Yes. Memories are private to your account by default with strict user-level ownership checks, and only become viewable externally if you explicitly create a share link." }
+      ]
+    },
+    {
+      "slug": "trip-sharing-and-cloning",
+      "shortTitle": "1-Click Sharing & Cloning",
+      "title": "1-Click Public Trip Sharing & Zero-Login Itinerary Cloning",
+      "eyebrow": "SOCIAL TRAVEL · SHARE & REMIX",
+      "headline": "Share any itinerary publicly and let friends clone the full plan in 1 click.",
+      "description": "Stop pasting long text itineraries into WhatsApp groups. Generate a clean public TripTrail link where anyone can inspect the interactive map, daily stops, and tips—and clone the entire trip into their own workspace with 1 click.",
+      "image": "/assets/features/open_data.jpg",
+      "highlights": [
+        { "title": "Zero-Login Public Viewing", "detail": "Travel companions, parents, and friends can open your shared itinerary, scrapbook, or atlas instantly on any browser." },
+        { "title": "1-Click Clone Trip", "detail": "Anyone viewing a shared itinerary can duplicate every day, attraction, commute timing, and note into their own TripTrail workspace to customize." },
+        { "title": "Separate Share Controls", "detail": "Share just your itinerary, just your photo scrapbook, or just your My Atlas world map independently." }
+      ],
+      "steps": [
+        { "name": "Click Share on your trip", "text": "Generate a secure public URL for your itinerary or memories." },
+        { "name": "Send to WhatsApp, Instagram, or email", "text": "Recipients see a full interactive timeline and synchronized map with zero signup wall." },
+        { "name": "Friends click Clone Trip", "text": "They receive an instant editable copy in their own studio to adjust dates, budget, or stops." }
+      ],
+      "faqs": [
+        { "q": "When someone clones my shared trip, can they edit my original trip?", "a": "No. Cloning creates an independent copy in their own workspace—your original trip remains untouched and private." }
+      ]
+    }
+  ],
+  "comparison": [
+    { "feature": "Price & Subscription Model", "triptrail": "100% Free & Ad-Free", "wanderlog": "Freemium (Pro ~$40–$50/yr)", "tripit": "Freemium (Pro $49/yr)", "splitwise": "3 free expenses/day; Pro paid", "polarsteps": "Free tracker; paid photobooks" },
+    { "feature": "AI Day-by-Day Itinerary Generator", "triptrail": "Included Free (Vibe & Budget aware)", "wanderlog": "Limited / Pro upsells", "tripit": "Not available", "splitwise": "Not available", "polarsteps": "Basic guides only" },
+    { "feature": "Interactive Synchronized Route Map", "triptrail": "Included Free (Leaflet polylines)", "wanderlog": "Basic free; route opt. Pro", "tripit": "Basic pins only", "splitwise": "Not available", "polarsteps": "Route tracking map" },
+    { "feature": "Group Expense Splitter", "triptrail": "Unlimited Multi-Currency Free", "wanderlog": "Basic trip splitting", "tripit": "Not available", "splitwise": "Capped at 3/day on free tier", "polarsteps": "Not available" },
+    { "feature": "Visual Magazine & 1-Click PDF Export", "triptrail": "Included Free + Calendar (.ics)", "wanderlog": "Limited export on free tier", "tripit": "Basic text print", "splitwise": "CSV paid", "polarsteps": "Paid printed book" },
+    { "feature": "My Atlas Visited Countries & States Map", "triptrail": "Included Free + Shareable Pass", "wanderlog": "Not available", "tripit": "Basic stats", "splitwise": "Not available", "polarsteps": "Basic country count" },
+    { "feature": "Polaroid Photo Memory Scrapbook", "triptrail": "Included Free + Shareable Album", "wanderlog": "Not available", "tripit": "Not available", "splitwise": "Not available", "polarsteps": "Trip blog timeline" },
+    { "feature": "1-Click Public Sharing & Trip Cloning", "triptrail": "Zero-login view + 1-click Clone", "wanderlog": "Shareable view", "tripit": "Read-only share", "splitwise": "Group invite only", "polarsteps": "Profile follow" }
+  ],
+  "guides": [
+    {
+      "slug": "japan-7-day-itinerary",
+      "destination": "Japan",
+      "region": "Tokyo · Kyoto · Osaka",
+      "duration": "7 Days",
+      "bestSeason": "March–May (Cherry Blossoms) or Oct–Nov (Autumn Foliage)",
+      "budget": "$1,100–$1,800 per person (mid-range excl. flights)",
+      "title": "7-Day Japan Itinerary: Tokyo, Kyoto & Osaka (Day-by-Day Route & Budget)",
+      "description": "A realistic, transit-optimized 7-day Japan itinerary covering Tokyo neighborhoods, Kyoto temples & Arashiyama, Nara deer park, and Osaka street food—ready to customize free in TripTrail.",
+      "days": [
+        { "day": "Day 1", "title": "Tokyo Arrival, Shinjuku & Omoide Yokocho", "stops": "Check in near Shinjuku or Shibuya, explore Meiji Jingu shrine, sunset from Tokyo Metropolitan Government Building (free), yakitori dinner in Omoide Yokocho." },
+        { "day": "Day 2", "title": "Asakusa Heritage, Akihabara & Shibuya Sky", "stops": "Early visit to Senso-ji Temple & Nakamise Street, stroll Ueno Park, browse Akihabara, cross Shibuya Scramble, and book sunset tickets at Shibuya Sky." },
+        { "day": "Day 3", "title": "Tsukiji Outer Market, teamLab & Ginza", "stops": "Morning sushi & tamagoyaki at Tsukiji Outer Market, immersive art at teamLab Planets (Toyosu), afternoon coffee & shopping in Ginza." },
+        { "day": "Day 4", "title": "Shinkansen to Kyoto, Fushimi Inari & Gion", "stops": "Ride the Nozomi Shinkansen to Kyoto (2h15m), hike Fushimi Inari's vermilion torii gates in late afternoon, evening stroll through Hanamikoji Street in Gion." },
+        { "day": "Day 5", "title": "Arashiyama Bamboo Grove, Kinkaku-ji & Nishiki", "stops": "Beat crowds at 07:00 in Arashiyama Bamboo Grove & Tenryu-ji, visit Kinkaku-ji (Golden Pavilion), taste matcha & skewers at Nishiki Market." },
+        { "day": "Day 6", "title": "Nara Day Trip & Transfer to Osaka", "stops": "Morning train to Nara Park, Todai-ji Great Buddha, and Kasuga Taisha; late afternoon train to Osaka for neon lights, takoyaki, and okonomiyaki in Dotonbori." },
+        { "day": "Day 7", "title": "Osaka Castle, Kuromon Market & Departure", "stops": "Morning walk around Osaka Castle Park, seafood breakfast at Kuromon Market, souvenir run in Shinsekai or Namba before airport express." }
+      ],
+      "tips": [
+        "Load a digital Suica or Pasmo card in Apple Wallet / Google Pay for seamless Tokyo–Kyoto–Osaka subways.",
+        "Forward large suitcases between Tokyo and Kyoto hotels via Takkyubin luggage delivery (~¥2,000/bag) so Shinkansen travel stays effortless.",
+        "Single Shinkansen tickets between Tokyo and Kansai are usually cheaper than a 7-day nationwide JR Pass."
+      ]
+    },
+    {
+      "slug": "bali-7-day-itinerary",
+      "destination": "Bali",
+      "region": "Ubud · Uluwatu · Nusa Penida",
+      "duration": "7 Days",
+      "bestSeason": "April–October (Dry Season)",
+      "budget": "$550–$1,100 per person (mid-range excl. flights)",
+      "title": "7-Day Bali Itinerary: Ubud Rice Terraces, Nusa Penida & Uluwatu Cliffs",
+      "description": "Complete 7-day Bali travel itinerary balancing Ubud jungles and waterfalls, a Nusa Penida island day trip, and Uluwatu cliff beaches—with daily pacing, budgets, and free TripTrail customization.",
+      "days": [
+        { "day": "Day 1", "title": "Arrive in Denpasar & Settle in Ubud", "stops": "Private airport transfer to Ubud (90 mins), sunset walk along Campuhan Ridge, traditional Balinese dinner." },
+        { "day": "Day 2", "title": "Tegalalang Rice Terraces & Tirta Empul", "stops": "Early sunrise at Tegalalang Rice Terraces, coffee tasting, sacred spring temple at Tirta Empul, afternoon visit to Tukad Cepung Waterfall." },
+        { "day": "Day 3", "title": "Mount Batur Sunrise or Ubud Culture Day", "stops": "Optional sunrise jeep/trek on Mount Batur with hot springs, OR Sacred Monkey Forest, Ubud Art Market, and Balinese cooking class." },
+        { "day": "Day 4", "title": "Transfer to Seminyak / Canggu Beachfront", "stops": "Visit Tanah Lot sea temple en route, relax at Canggu cafes, sunset drinks along Echo Beach or Seminyak." },
+        { "day": "Day 5", "title": "Nusa Penida West Island Day Trip", "stops": "Early fast boat from Sanur to Nusa Penida: Kelingking Beach cliff viewpoint, Broken Beach, Angel's Billabong, and Crystal Bay snorkeling." },
+        { "day": "Day 6", "title": "Uluwatu Beaches & Kecak Fire Dance", "stops": "Move south to Bukit Peninsula, swim at Padang Padang & Bingin Beach, watch sunset Kecak Fire Dance at Uluwatu Temple, seafood BBQ at Jimbaran Bay." },
+        { "day": "Day 7", "title": "Cliffside Brunch & Departure", "stops": "Morning coffee overlooking Uluwatu cliffs, final spa massage, airport transfer to Ngurah Rai (DPS)." }
+      ],
+      "tips": [
+        "Split your stay between Ubud (3 nights) and Uluwatu/Seminyak (3–4 nights) to avoid sitting in Bali traffic for 3 hours daily.",
+        "Use Grab or Gojek for short hops and hire a vetted full-day private driver (~$40–$55/day) for multi-stop temple/waterfall loops."
+      ]
+    },
+    {
+      "slug": "italy-10-day-itinerary",
+      "destination": "Italy",
+      "region": "Rome · Florence · Amalfi · Venice",
+      "duration": "10 Days",
+      "bestSeason": "April–June or September–October",
+      "budget": "$1,800–$2,900 per person (excl. flights)",
+      "title": "10-Day Italy Itinerary: Rome, Florence, Tuscany, Amalfi Coast & Venice",
+      "description": "High-speed rail 10-day Italy travel blueprint connecting Rome's ancient icons, Florence Renaissance art, Tuscan vineyards, Amalfi coastal views, and Venice canals.",
+      "days": [
+        { "day": "Day 1", "title": "Rome Historic Center", "stops": "Pantheon, Piazza Navona, Trevi Fountain at dusk, cacio e pepe dinner in Trastevere." },
+        { "day": "Day 2", "title": "Colosseum, Roman Forum & Palatine Hill", "stops": "Pre-booked morning arena tour of the Colosseum, Roman Forum ruins, sunset from Capitoline Hill." },
+        { "day": "Day 3", "title": "Vatican Museums & St. Peter's Basilica", "stops": "Early entry to Vatican Museums & Sistine Chapel, climb St. Peter's dome, Castel Sant'Angelo walk." },
+        { "day": "Day 4", "title": "High-Speed Train to Naples & Amalfi Coast", "stops": "Frecciarossa to Naples, ferry to Positano or Amalfi, cliffside sunset aperitivo." },
+        { "day": "Day 5", "title": "Ravello Gardens & Path of the Gods", "stops": "Morning hike along Sentiero degli Dei or Villa Cimbrone gardens in Ravello, lemon sorbet in Amalfi." },
+        { "day": "Day 6", "title": "Train North to Florence", "stops": "Arrive in Florence, Duomo exterior & Baptistery, Ponte Vecchio, sunset views from Piazzale Michelangelo." },
+        { "day": "Day 7", "title": "Uffizi Gallery, Accademia & Oltrarno", "stops": "Michelangelo's David at Galleria dell'Accademia, Uffizi masterpieces, artisan shops & trattorias in Oltrarno." },
+        { "day": "Day 8", "title": "Tuscany Day Trip (Siena & San Gimignano)", "stops": "Explore medieval towers of San Gimignano, Piazza del Campo in Siena, Chianti hilltop winery tasting." },
+        { "day": "Day 9", "title": "Train to Venice, St. Mark's & Canals", "stops": "2-hour train to Venezia Santa Lucia, vaporetto down the Grand Canal, Piazza San Marco, Doge's Palace, cicchetti in Cannaregio." },
+        { "day": "Day 10", "title": "Burano Islands & Departure", "stops": "Colorful fishermen's houses of Burano & Murano glass studios before airport/train departure." }
+      ],
+      "tips": [
+        "Book Colosseum, Vatican, Uffizi, and Accademia timed entries 4–6 weeks ahead to skip multi-hour lines.",
+        "Book Trenitalia Frecciarossa or Italo tickets early for 50% savings over walk-up fares."
+      ]
+    },
+    {
+      "slug": "paris-4-day-itinerary",
+      "destination": "Paris",
+      "region": "Louvre · Montmartre · Marais · Versailles",
+      "duration": "4 Days",
+      "bestSeason": "April–June or September–November",
+      "budget": "$700–$1,300 per person (excl. flights)",
+      "title": "4-Day Paris Itinerary: First-Timer Walking Route, Museums & Cafes",
+      "description": "A neighborhood-by-neighborhood 4-day Paris itinerary minimizing metro hops while covering the Louvre, Eiffel Tower, Montmartre, Le Marais, Musée d'Orsay, and Versailles.",
+      "days": [
+        { "day": "Day 1", "title": "Île de la Cité, Sainte-Chapelle & Eiffel Sunset", "stops": "Notre-Dame exterior & Sainte-Chapelle stained glass, stroll Left Bank bookstalls, Seine river cruise, Eiffel Tower sparkle at Trocadéro." },
+        { "day": "Day 2", "title": "The Louvre, Tuileries & Palais-Royal", "stops": "First-slot Louvre entry, lunch near Palais-Royal colonnades, Tuileries Garden walk to Place de la Concorde and Champs-Élysées / Arc de Triomphe." },
+        { "day": "Day 3", "title": "Musée d'Orsay, Saint-Germain & Montmartre", "stops": "Impressionist galleries at Musée d'Orsay, patisserie break in Saint-Germain-des-Prés, late afternoon climb to Sacré-Cœur & Place du Tertre in Montmartre." },
+        { "day": "Day 4", "title": "Palace of Versailles or Le Marais & Canal Saint-Martin", "stops": "Half-day RER C trip to Palace of Versailles & gardens, then return for falafel, boutiques, and wine bars in Le Marais." }
+      ],
+      "tips": [
+        "Group sights strictly by arrondissement so you spend your days walking along the Seine instead of transferring underground.",
+        "Reserve timed entry for the Louvre, Sainte-Chapelle, and Versailles well in advance."
+      ]
+    },
+    {
+      "slug": "switzerland-6-day-itinerary",
+      "destination": "Switzerland",
+      "region": "Lucerne · Interlaken · Lauterbrunnen · Zermatt",
+      "duration": "6 Days",
+      "bestSeason": "June–September (Hiking) or Dec–March (Snow)",
+      "budget": "$1,400–$2,400 per person (excl. flights)",
+      "title": "6-Day Switzerland Scenic Rail Itinerary: Lucerne, Lauterbrunnen & Zermatt",
+      "description": "An iconic 6-day Swiss rail itinerary linking Lucerne, Mount Pilatus, Lauterbrunnen's 72 waterfalls, Grindelwald First, Jungfraujoch, and the Matterhorn in Zermatt.",
+      "days": [
+        { "day": "Day 1", "title": "Zurich Arrival & Train to Lucerne", "stops": "Direct airport train to Lucerne (1h), Chapel Bridge, Old Town frescoes, Lake Lucerne promenade." },
+        { "day": "Day 2", "title": "Mount Pilatus or Mount Rigi Golden Round Trip", "stops": "Lake Lucerne steamer boat, world's steepest cogwheel railway up Mount Pilatus, aerial cableway descent." },
+        { "day": "Day 3", "title": "GoldenPass Panoramic Train to Interlaken & Lauterbrunnen", "stops": "Scenic train over Brünig Pass, check in to Lauterbrunnen Valley, walk beneath Staubbach Falls and ride up to car-free Mürren." },
+        { "day": "Day 4", "title": "Grindelwald First & Bachalpsee Alpine Lake", "stops": "Gondola to Grindelwald First, First Cliff Walk, scenic 50-minute alpine hike to mirror-like Lake Bachalpsee." },
+        { "day": "Day 5", "title": "Train to Car-Free Zermatt & Gornergrat", "stops": "Ride south into Valais to Zermatt, take the Gornergrat cogwheel train for unobstructed Matterhorn glacier panoramas." },
+        { "day": "Day 6", "title": "Five Lakes Walk / Matterhorn Glacier Paradise & Return", "stops": "Morning reflection photos at Riffelsee or Stellisee, afternoon scenic rail back to Zurich or Geneva." }
+      ],
+      "tips": [
+        "Compare the Swiss Half Fare Card vs Swiss Travel Pass inside TripTrail's budget planner—for mountain excursions (Jungfraujoch, First, Gornergrat), the Half Fare Card often saves the most.",
+        "Use the SBB Mobile app for exact platform numbers down to the minute."
+      ]
+    },
+    {
+      "slug": "thailand-7-day-itinerary",
+      "destination": "Thailand",
+      "region": "Bangkok · Chiang Mai · Krabi",
+      "duration": "7 Days",
+      "bestSeason": "November–February (Cool & Dry)",
+      "budget": "$500–$950 per person (excl. flights)",
+      "title": "7-Day Thailand Itinerary: Bangkok, Chiang Mai & Krabi Beaches",
+      "description": "A balanced 7-day Thailand itinerary uniting Bangkok temples & street food, Chiang Mai mountain culture, and Krabi's limestone islands.",
+      "days": [
+        { "day": "Day 1", "title": "Bangkok Temples & Chinatown Night Food", "stops": "Grand Palace, Wat Pho reclining Buddha, ferry across Chao Phraya to Wat Arun at sunset, Yaowarat Road street food tour." },
+        { "day": "Day 2", "title": "Bangkok Markets & Flight to Chiang Mai", "stops": "Morning canals or Chatuchak Market (weekends), afternoon 1h15m flight to Chiang Mai, Old City night bazaar." },
+        { "day": "Day 3", "title": "Doi Suthep Temple & Ethical Elephant Sanctuary", "stops": "Half-day visit to an ethical no-riding elephant sanctuary, sunset hilltop views from Wat Phra That Doi Suthep, Khao Soi curry dinner." },
+        { "day": "Day 4", "title": "Chiang Mai Old City & Flight South to Krabi", "stops": "Wat Chedi Luang, specialty coffee in Nimman, direct flight south to Krabi / Ao Nang." },
+        { "day": "Day 5", "title": "Railay Beach & Phra Nang Cave", "stops": "15-minute longtail boat to Railay peninsula, limestone cliff views, kayaking, sunset from Railay West." },
+        { "day": "Day 6", "title": "Hong Islands or Phi Phi Boat Tour", "stops": "Early longtail or speedboat island-hopping to Hong Lagoon, snorkeling over coral reefs, emerald sandbars." },
+        { "day": "Day 7", "title": "Tiger Cave Temple or Beach Morning & Departure", "stops": "Relaxed seaside breakfast, souvenir stops, flight home via Bangkok or Phuket." }
+      ],
+      "tips": [
+        "Book domestic flights (Bangkok → Chiang Mai → Krabi) 3–4 weeks ahead on AirAsia, Thai Vietjet, or Bangkok Airways for under $45 per leg."
+      ]
+    },
+    {
+      "slug": "goa-4-day-itinerary",
+      "destination": "Goa, India",
+      "region": "North Goa · Panjim · Old Goa · South Goa",
+      "duration": "4 Days",
+      "bestSeason": "November–February",
+      "budget": "₹12,000–₹25,000 per person ($150–$300)",
+      "title": "4-Day Goa Itinerary: Best Beaches, Heritage Fontainhas & South Goa Escapes",
+      "description": "The ultimate 4-day Goa travel guide splitting North Goa forts and cafes, Panjim Latin Quarter heritage, and serene South Goa beaches like Palolem and Cola.",
+      "days": [
+        { "day": "Day 1", "title": "North Goa Forts & Sunset Cliffs", "stops": "Check in near Assagao/Anjuna/Candolim, Fort Aguada, Chapora Fort viewpoint, sunset cocktails at Vagator or Anjuna beach shacks." },
+        { "day": "Day 2", "title": "Arambol, Ashwem & Assagao Cafes", "stops": "Morning swim at cleaner northern beaches (Ashwem & Morjim), boutique lunch in Assagao, Goan seafood thali dinner." },
+        { "day": "Day 3", "title": "Old Goa Churches, Fontainhas & Drive South", "stops": "Basilica of Bom Jesus, colorful Portuguese lanes of Fontainhas in Panjim, afternoon drive to serene South Goa." },
+        { "day": "Day 4", "title": "Palolem, Agonda & Cabo de Rama Fort", "stops": "Morning kayaking at Palolem Beach, hidden lagoon at Cola Beach, cliffside panoramas at Cabo de Rama Fort before departure." }
+      ],
+      "tips": [
+        "Stay 2 nights in Assagao/Anjuna (North) and 2 nights in Agonda/Palolem (South) so you experience both sides of Goa without long backtracking."
+      ]
+    },
+    {
+      "slug": "ladakh-7-day-itinerary",
+      "destination": "Leh Ladakh, India",
+      "region": "Leh · Nubra Valley · Turtuk · Pangong Tso",
+      "duration": "7 Days",
+      "bestSeason": "May–September",
+      "budget": "₹22,000–₹40,000 per person ($265–$480)",
+      "title": "7-Day Leh Ladakh Itinerary: Safe Acclimatization, Nubra Valley & Pangong Lake",
+      "description": "High-altitude safe 7-day Leh Ladakh itinerary with proper Day 1–2 acclimatization, Khardung La, Hunder sand dunes, Turtuk village, Shyok route, and Pangong Tso.",
+      "days": [
+        { "day": "Day 1", "title": "Arrive in Leh (3,500m) — Mandatory Rest & Hydration", "stops": "Complete rest for 24 hours to acclimatize safely, light evening stroll in Leh Main Market, drink plenty of water." },
+        { "day": "Day 2", "title": "Sham Valley Acclimatization Loop", "stops": "Hall of Fame, Magnetic Hill, Sangam (Indus–Zanskar confluence), Pathar Sahib Gurudwara, sunset at Shanti Stupa." },
+        { "day": "Day 3", "title": "Leh to Nubra Valley via Khardung La", "stops": "Cross Khardung La Pass, visit Diskit Monastery giant Maitreya Buddha, sunset double-humped camels at Hunder Sand Dunes." },
+        { "day": "Day 4", "title": "Turtuk Village Day Excursion", "stops": "Scenic drive along the Shyok River to lush Balti village of Turtuk, apricot orchards, wooden bridge walks, return to Hunder." },
+        { "day": "Day 5", "title": "Nubra Valley to Pangong Tso via Shyok", "stops": "Dramatic mountain river drive direct from Nubra to Pangong Lake (4,225m), watch shifting turquoise hues at sunset, stargaze." },
+        { "day": "Day 6", "title": "Pangong Sunrise & Return to Leh via Chang La", "stops": "Golden sunrise over Pangong Tso, cross Chang La Pass, visit Thiksey Monastery en route back to Leh." },
+        { "day": "Day 7", "title": "Leh Departure", "stops": "Early morning flight out of Kushok Bakula Rimpochee Airport with panoramic Himalayan views." }
+      ],
+      "tips": [
+        "Never skip Day 1 complete rest in Leh—AMS happens most often to travelers rushing to Khardung La on Day 2.",
+        "Only postpaid SIM cards (Airtel, Jio, BSNL) work across Ladakh; prepaid SIMs from outside J&K/Ladakh will not get signal."
+      ]
+    },
+    {
+      "slug": "vietnam-8-day-itinerary",
+      "destination": "Vietnam",
+      "region": "Hanoi · Ha Long Bay · Hoi An · Ho Chi Minh",
+      "duration": "8 Days",
+      "bestSeason": "February–April or September–November",
+      "budget": "$550–$1,050 per person (excl. flights)",
+      "title": "8-Day Vietnam Itinerary: Hanoi, Ha Long Bay, Hoi An & Ho Chi Minh City",
+      "description": "North-to-south 8-day Vietnam itinerary featuring Hanoi street food, an overnight Ha Long / Lan Ha Bay cruise, lantern-lit Hoi An, and dynamic Ho Chi Minh City.",
+      "days": [
+        { "day": "Day 1", "title": "Hanoi Old Quarter & Egg Coffee", "stops": "Hoan Kiem Lake, Train Street coffee, Hanoi Old Quarter street-food walking tour (pho, bun cha, banh mi)." },
+        { "day": "Day 2", "title": "Overnight Cruise on Ha Long / Lan Ha Bay", "stops": "Morning transfer to bay pier, board overnight wooden junk cruise, limestone karst kayaking and sunset deck dinner." },
+        { "day": "Day 3", "title": "Bay Sunrise & Flight to Da Nang / Hoi An", "stops": "Morning cave/lagoon swim, return to Hanoi airport for 1h20m flight to Da Nang, transfer to Hoi An Ancient Town." },
+        { "day": "Day 4", "title": "Hoi An Lantern Town & Basket Boats", "stops": "Japanese Covered Bridge, custom tailoring, Cam Thanh coconut basket boats, lantern boat ride on the Thu Bon River." },
+        { "day": "Day 5", "title": "Ba Na Hills Golden Bridge or My Son Sanctuary", "stops": "Morning trip to Ba Na Hills Golden Hand Bridge or Cham ruins at My Son, sunset at An Bang Beach." },
+        { "day": "Day 6", "title": "Flight to Ho Chi Minh City (Saigon)", "stops": "Fly Da Nang to HCMC, War Remnants Museum, Central Post Office, Notre-Dame Cathedral, rooftop sunset." },
+        { "day": "Day 7", "title": "Cu Chi Tunnels or Mekong Delta Day Trip", "stops": "Half-day Cu Chi Tunnels historical tour or Mekong River coconut-canal boat excursion, evening Ben Thanh night eats." },
+        { "day": "Day 8", "title": "Saigon Coffee Culture & Departure", "stops": "Ca phe sua da in District 1 cafe apartments, final souvenir stops before departure." }
+      ],
+      "tips": [
+        "Lan Ha Bay offers the same towering limestone scenery as Ha Long Bay with noticeably fewer cruise boats."
+      ]
+    },
+    {
+      "slug": "greece-7-day-itinerary",
+      "destination": "Greece",
+      "region": "Athens · Milos · Santorini",
+      "duration": "7 Days",
+      "bestSeason": "May–June or September–October",
+      "budget": "$1,250–$2,100 per person (excl. flights)",
+      "title": "7-Day Greece Island-Hopping Itinerary: Athens, Milos & Santorini",
+      "description": "Sun-drenched 7-day Greece itinerary combining ancient Athens with the lunar beaches of Milos and caldera sunsets of Santorini.",
+      "days": [
+        { "day": "Day 1", "title": "Athens Acropolis & Plaka", "stops": "Early Acropolis & Parthenon entry, Acropolis Museum, wander whitewashed Anafiotika and dine in Plaka." },
+        { "day": "Day 2", "title": "Ferry to Milos & Sarakiniko Moonscape", "stops": "High-speed ferry from Piraeus to Milos, swim among white volcanic rocks at Sarakiniko Beach, dinner in Adamantas." },
+        { "day": "Day 3", "title": "Kleftiko Sea Caves Catamaran Day", "stops": "Full-day sailboat trip around Milos to turquoise Kleftiko pirates' coves and Sykia sea cave, sunset in Plaka village." },
+        { "day": "Day 4", "title": "Klima Fishing Village & Ferry to Santorini", "stops": "Photograph colorful syrmata boat houses in Klima, afternoon ferry to Santorini, settle in Imerovigli or Fira." },
+        { "day": "Day 5", "title": "Fira to Oia Caldera Cliff Hike", "stops": "Scenic morning 10km cliffside walk from Fira through Imerovigli to Oia, explore blue domes, sunset above Ammoudi Bay." },
+        { "day": "Day 6", "title": "Santorini Wineries & Red/Black Sand Beaches", "stops": "Akrotiri archaeological ruins, Red Beach viewpoint, volcanic Assyrtiko wine tasting overlooking the caldera." },
+        { "day": "Day 7", "title": "Final Caldera Breakfast & Departure", "stops": "Leisurely Greek yogurt & honey breakfast overlooking the Aegean before flight/ferry connection." }
+      ],
+      "tips": [
+        "Pairing Milos (raw beaches & fewer crowds) with Santorini (dramatic caldera views) creates a far richer Cyclades trip than visiting Mykonos and Santorini alone."
+      ]
+    }
+  ]
+}

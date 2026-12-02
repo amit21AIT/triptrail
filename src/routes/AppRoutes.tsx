@@ -13,6 +13,13 @@ import { SharedAtlasPage } from '../pages/SharedAtlasPage';
 import { MyAtlasPage } from '../pages/MyAtlasPage';
 import { AboutPage } from '../pages/AboutPage';
 import { ContactPage } from '../pages/ContactPage';
+import {
+  ComparePage,
+  FeatureDetailPage,
+  FeaturesHubPage,
+  GuideDetailPage,
+  GuidesHubPage,
+} from '../pages/SeoHubPages';
 import { NotFoundPage } from '../pages/NotFoundPage';
 
 const SmartShareRedirect: React.FC = () => {
@@ -31,9 +38,14 @@ const SmartShareRedirect: React.FC = () => {
 export const AppRoutes: React.FC = () => {
   return (
     <Routes>
-      {/* Public Standalone Pages (No login required, SEO indexed) */}
+      {/* Public Standalone Pages (No login required, SEO indexed & prerendered) */}
       <Route path="/about" element={<AboutPage />} />
       <Route path="/contact" element={<ContactPage />} />
+      <Route path="/features" element={<FeaturesHubPage />} />
+      <Route path="/features/:slug" element={<FeatureDetailPage />} />
+      <Route path="/compare" element={<ComparePage />} />
+      <Route path="/guides" element={<GuidesHubPage />} />
+      <Route path="/guides/:slug" element={<GuideDetailPage />} />
 
       {/* Public Standalone Authentication Route */}
       <Route path="/auth" element={<AuthPage />} />

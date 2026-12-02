@@ -132,8 +132,17 @@ export const Footer: React.FC<FooterProps> = ({ onOpenReviews }) => {
           </div>
 
           <div className="footer-nav-col">
-            <h5 className="footer-col-heading">Company & Story</h5>
+            <h5 className="footer-col-heading">Explore & Guides</h5>
             <ul className="footer-links-list">
+              <li>
+                <Link to="/features">All Free Features</Link>
+              </li>
+              <li>
+                <Link to="/guides">Destination Itinerary Guides</Link>
+              </li>
+              <li>
+                <Link to="/compare">TripTrail vs Alternatives</Link>
+              </li>
               <li>
                 <Link to="/about" className="footer-highlight-link">
                   <span>About Us & Vision</span>
@@ -142,12 +151,6 @@ export const Footer: React.FC<FooterProps> = ({ onOpenReviews }) => {
               </li>
               <li>
                 <Link to="/contact">Contact & Support</Link>
-              </li>
-              <li>
-                <Link to="/contact?category=feature">Suggest a Feature</Link>
-              </li>
-              <li>
-                <Link to="/contact?category=bug">Report an Issue</Link>
               </li>
               {onOpenReviews && (
                 <li>
@@ -177,13 +180,15 @@ export const Footer: React.FC<FooterProps> = ({ onOpenReviews }) => {
           </div>
 
           <div className="footer-bottom-links">
+            <Link to="/features">Features</Link>
+            <span className="footer-dot-sep">•</span>
+            <Link to="/guides">Itinerary Guides</Link>
+            <span className="footer-dot-sep">•</span>
+            <Link to="/compare">Compare</Link>
+            <span className="footer-dot-sep">•</span>
             <Link to="/about">About Us</Link>
             <span className="footer-dot-sep">•</span>
-            <Link to="/contact">Contact & Support</Link>
-            <span className="footer-dot-sep">•</span>
-            <Link to="/myatlas">My Atlas</Link>
-            <span className="footer-dot-sep">•</span>
-            <span style={{ color: 'var(--text-muted)' }}>Built for Global Explorers</span>
+            <Link to="/contact">Contact</Link>
           </div>
         </div>
       </div>

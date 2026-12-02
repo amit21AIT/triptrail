@@ -22,6 +22,7 @@ import { useTrip } from '../context/TripContext';
 import { Navbar } from '../components/Navbar';
 import { Footer } from '../components/common/Footer';
 import { UserProfileModal } from '../components/UserProfileModal';
+import { useDocumentMeta } from '../hooks/useDocumentMeta';
 
 export const AboutPage: React.FC = () => {
   const navigate = useNavigate();
@@ -31,9 +32,15 @@ export const AboutPage: React.FC = () => {
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
 
+  useDocumentMeta({
+    title: 'About Us • TripTrail | 100% Free Ad-Free AI Trip Studio & Memory Book',
+    description: 'Discover how TripTrail empowers travelers with a 100% free, ad-free AI itinerary studio, 1-click trip cloning, multi-currency group expense splitter, Polaroid scrapbook, and interactive world atlas.',
+    canonicalPath: '/about',
+    image: '/assets/features/creator_story.jpg',
+  });
+
   useEffect(() => {
     window.scrollTo(0, 0);
-    document.title = 'About Us • TripTrail | The Joyful DIY Trip Studio & Social Memory Book';
   }, []);
 
   const FAQ_ITEMS = [
@@ -77,10 +84,10 @@ export const AboutPage: React.FC = () => {
     '@graph': [
       {
         '@type': 'AboutPage',
-        '@id': 'https://triptrail.app/about',
-        'url': 'https://triptrail.app/about',
+        '@id': 'https://triptrail.site/about',
+        'url': 'https://triptrail.site/about',
         'name': 'About TripTrail • The Joyful DIY Trip Studio',
-        'description': 'Discover how TripTrail empowers travelers with a collaborative visual AI itinerary studio, 1-click trip cloning, group expense manager, Polaroid scrapbook, and interactive world atlas.',
+        'description': 'Discover how TripTrail empowers travelers with a 100% free, ad-free collaborative visual AI itinerary studio, 1-click trip cloning, group expense manager, Polaroid scrapbook, and interactive world atlas.',
         'breadcrumb': {
           '@type': 'BreadcrumbList',
           'itemListElement': [
@@ -88,29 +95,29 @@ export const AboutPage: React.FC = () => {
               '@type': 'ListItem',
               'position': 1,
               'name': 'Home',
-              'item': 'https://triptrail.app/'
+              'item': 'https://triptrail.site/'
             },
             {
               '@type': 'ListItem',
               'position': 2,
               'name': 'About Us',
-              'item': 'https://triptrail.app/about'
+              'item': 'https://triptrail.site/about'
             }
           ]
         }
       },
       {
         '@type': 'Organization',
-        '@id': 'https://triptrail.app/#organization',
+        '@id': 'https://triptrail.site/#organization',
         'name': 'TripTrail',
-        'url': 'https://triptrail.app/',
-        'logo': 'https://triptrail.app/favicon.svg',
+        'url': 'https://triptrail.site/',
+        'logo': 'https://triptrail.site/favicon.svg',
         'founder': {
           '@type': 'Person',
           'name': 'Amit Singh',
           'jobTitle': 'Founder & Software Engineer'
         },
-        'description': 'A modern, community-driven trip planning platform and social memory book creator.'
+        'description': 'A 100% free, ad-free community-driven AI trip planning platform and social memory book creator.'
       },
       {
         '@type': 'FAQPage',

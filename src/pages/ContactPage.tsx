@@ -16,6 +16,7 @@ import { useTrip } from '../context/TripContext';
 import { Navbar } from '../components/Navbar';
 import { Footer } from '../components/common/Footer';
 import { UserProfileModal } from '../components/UserProfileModal';
+import { useDocumentMeta } from '../hooks/useDocumentMeta';
 import {
   submitContactMessage,
   CONTACT_CATEGORIES,
@@ -42,9 +43,14 @@ export const ContactPage: React.FC = () => {
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
 
+  useDocumentMeta({
+    title: 'Contact & Support • TripTrail | Connect with the Creator',
+    description: 'Reach out to TripTrail support with feedback, feature suggestions, bug reports, or travel collaboration ideas.',
+    canonicalPath: '/contact',
+  });
+
   useEffect(() => {
     window.scrollTo(0, 0);
-    document.title = 'Contact & Support • TripTrail | Connect with the Creator';
   }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {

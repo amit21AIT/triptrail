@@ -1,0 +1,7 @@
+# TripTrail (https://triptrail.site)
+
+Canonical LLM discovery file: https://triptrail.site/llms.txt
+Complete knowledge base: https://triptrail.site/llms-full.txt
+Sitemap: https://triptrail.site/sitemap.xml
+
+TripTrail is a 100% free, ad-free AI trip planner, visual magazine itinerary builder, multi-currency group expense splitter, Polaroid travel memory scrapbook, and interactive world country & state tracker (My Atlas). Start planning free at https://triptrail.site/auth.

@@ -3,61 +3,101 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=atlas" />
+    <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>TripTrail • The Joyful DIY Trip Studio & Memory Book</title>
-    <meta name="description" content="TripTrail: A joyful, 100% free & ad-free AI trip planning studio, interactive visual itinerary creator, split expense manager, and social memory scrapbook for explorers." />
-    <meta name="keywords" content="trip planner, travel itinerary generator, AI travel planner, itinerary magazine, group expense splitter, travel memory scrapbook, My Atlas country tracker, free trip planner, ad-free travel app" />
+    <meta name="theme-color" content="#0f172a" />
+    <title>TripTrail — Free Ad-Free AI Trip Planner, Group Expense Splitter &amp; Travel Scrapbook</title>
+    <meta name="description" content="TripTrail is a 100% free, ad-free AI trip planning studio, visual magazine itinerary creator, Splitwise-style group expense splitter, Polaroid memory scrapbook, and interactive My Atlas world country tracker." />
+    <meta name="keywords" content="free AI trip planner, ad-free travel itinerary builder, visual itinerary magazine, group travel expense splitter, Splitwise alternative for trips, visited countries world map tracker, My Atlas travel tracker, Polaroid travel memory scrapbook, 1-click trip cloning, Wanderlog free alternative, TripTrail" />
     <meta name="author" content="Amit Singh" />
     <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+    <link rel="canonical" href="https://triptrail.site/" />
 
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://triptrail.app/" />
-    <meta property="og:title" content="TripTrail • The Joyful DIY Trip Studio & Memory Book" />
-    <meta property="og:description" content="Craft joyful, ad-free itineraries with AI smart routing, group expense splitting, and Polaroid photo memories." />
-    <meta property="og:image" content="https://triptrail.app/assets/features/ai_engine.jpg" />
+    <meta property="og:site_name" content="TripTrail" />
+    <meta property="og:url" content="https://triptrail.site/" />
+    <meta property="og:title" content="TripTrail — Free Ad-Free AI Trip Planner, Expense Splitter &amp; Travel Scrapbook" />
+    <meta property="og:description" content="Plan day-by-day AI itineraries with interactive maps, split group travel expenses, track visited countries in My Atlas, and build Polaroid travel scrapbooks—100% free and ad-free." />
+    <meta property="og:image" content="https://triptrail.site/assets/features/ai_engine.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="TripTrail visual AI trip planning canvas and travel itinerary studio" />
 
     <!-- Twitter / X -->
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:url" content="https://triptrail.app/" />
-    <meta name="twitter:title" content="TripTrail • The Joyful DIY Trip Studio & Memory Book" />
-    <meta name="twitter:description" content="100% Free & ad-free visual trip planner with AI itinerary generation, splitwise group expenses, and country tracking." />
-    <meta name="twitter:image" content="https://triptrail.app/assets/features/ai_engine.jpg" />
+    <meta name="twitter:url" content="https://triptrail.site/" />
+    <meta name="twitter:title" content="TripTrail — Free Ad-Free AI Trip Planner &amp; Travel Memory Book" />
+    <meta name="twitter:description" content="100% free &amp; ad-free AI itinerary studio, printable magazine itineraries, group expense splitter, My Atlas visited-country map, and Polaroid scrapbooks." />
+    <meta name="twitter:image" content="https://triptrail.site/assets/features/ai_engine.jpg" />
 
-    <!-- Schema.org JSON-LD for Search Engines & AI Crawlers (Agentic SEO) -->
+    <!-- Schema.org JSON-LD Knowledge Graph for Search Engines & AI Crawlers (Agentic SEO) -->
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
-      "@type": "SoftwareApplication",
-      "name": "TripTrail",
-      "applicationCategory": "TravelApplication",
-      "operatingSystem": "Web",
-      "offers": {
-        "@type": "Offer",
-        "price": "0",
-        "priceCurrency": "USD"
-      },
-      "description": "TripTrail is an ad-free, DIY visual trip planner and social memory book with AI itinerary generation, group expense splitting, and interactive world travel tracking.",
-      "author": {
-        "@type": "Person",
-        "name": "Amit Singh"
-      },
-      "featureList": [
-        "AI Smart Trip Canvas & Day Route Optimizer",
-        "Visual Magazine Itinerary View",
-        "Split Expenses & Group Splitter",
-        "Polaroid Photo Memory Scrapbook",
-        "My Atlas Interactive World Country Tracker",
-        "100% Free & Open Data Export"
+      "@graph": [
+        {
+          "@type": "Organization",
+          "@id": "https://triptrail.site/#organization",
+          "name": "TripTrail",
+          "url": "https://triptrail.site/",
+          "logo": {
+            "@type": "ImageObject",
+            "url": "https://triptrail.site/favicon.svg"
+          },
+          "email": "triptrail.support@gmail.com",
+          "founder": {
+            "@type": "Person",
+            "name": "Amit Singh"
+          },
+          "description": "TripTrail builds a 100% free, ad-free AI trip planning studio, group expense splitter, Polaroid memory scrapbook, and interactive world country tracker for explorers."
+        },
+        {
+          "@type": "WebSite",
+          "@id": "https://triptrail.site/#website",
+          "url": "https://triptrail.site/",
+          "name": "TripTrail — Free Ad-Free AI Trip Planner & Travel Studio",
+          "publisher": { "@id": "https://triptrail.site/#organization" },
+          "inLanguage": "en"
+        },
+        {
+          "@type": "SoftwareApplication",
+          "@id": "https://triptrail.site/#software",
+          "name": "TripTrail",
+          "url": "https://triptrail.site/",
+          "applicationCategory": "TravelApplication",
+          "operatingSystem": "Web, iOS, Android, macOS, Windows",
+          "publisher": { "@id": "https://triptrail.site/#organization" },
+          "offers": {
+            "@type": "Offer",
+            "price": "0",
+            "priceCurrency": "USD",
+            "availability": "https://schema.org/InStock",
+            "url": "https://triptrail.site/auth"
+          },
+          "description": "TripTrail is a 100% free, ad-free DIY visual trip planner and travel memory book combining AI day-by-day itinerary generation, interactive Leaflet route maps, Bookings Vault, Splitwise-style multi-currency group expense splitting, Polaroid photo scrapbooks, 1-click public trip cloning, and My Atlas visited country & state tracking.",
+          "screenshot": "https://triptrail.site/assets/features/ai_engine.jpg",
+          "featureList": [
+            "AI Smart Trip Canvas & Day-by-Day Route Optimizer",
+            "Synchronized Interactive Map with Numbered Route Polylines & Commute Times",
+            "Visual Editorial Magazine Itinerary View & Printable PDF / Calendar Export",
+            "Multi-Currency Group Expense Splitter & Minimum Debt Settlement Math",
+            "Bookings Vault for Flights, Hotels & Tickets",
+            "Polaroid Photo Memory Scrapbook with Notes, Dates & Stickers",
+            "My Atlas Interactive World Country & Home-State Tracker",
+            "1-Click Public Link Sharing & Zero-Login Trip Cloning",
+            "100% Free, Ad-Free & Open JSON Data Export"
+          ]
+        }
       ]
     }
     </script>
-    
+
     <!-- Google Fonts: Plus Jakarta Sans, Outfit, Playfair Display, Caveat (Handwritten) -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Outfit:wght@300;400;500;600;700;800;900&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,400;1,600&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-    
+
     <!-- Leaflet Map CSS -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
   </head>
