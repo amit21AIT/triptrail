@@ -20,6 +20,57 @@ function escapeHtml(value: string): string {
     .replace(/'/g, '&#39;');
 }
 
+// CARTO serves its API key warning as a successful PNG. Match the grey
+// lettering along its diagonal and the plain background, not empty ocean tiles.
+function isCartoWarning(tile: HTMLImageElement, context: CanvasRenderingContext2D): boolean {
+  context.drawImage(tile, 0, 0, 256, 256);
+  const pixels = context.getImageData(0, 0, 256, 256).data;
+  const matches = (x: number, y: number, rgb: number[]) =>
+    rgb.every((value, channel) => Math.abs(pixels[(y * 256 + x) * 4 + channel] - value) < 12);
+
+  return matches(0, 0, [250, 250, 248]) && matches(255, 255, [250, 250, 248]) &&
+    [[168, 64], [152, 88], [128, 104], [112, 120], [88, 144], [72, 160]]
+      .every(([x, y]) => matches(x, y, [114, 122, 128]));
+}
+
+function addBasemap(map: L.Map) {
+  const fallback = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+  });
+
+  const key = import.meta.env.VITE_CARTO_API_KEY;
+  if (!key) {
+    fallback.addTo(map);
+    return;
+  }
+
+  const carto = L.tileLayer(
+    `https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png?key=${encodeURIComponent(key)}`,
+    {
+      crossOrigin: 'anonymous',
+      maxZoom: 19,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, &copy; <a href="https://carto.com/attributions">CARTO</a>'
+    }
+  );
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 256;
+  const context = canvas.getContext('2d', { willReadFrequently: true });
+  const useFallback = () => {
+    if (!map.hasLayer(carto)) return;
+    carto.remove();
+    fallback.addTo(map);
+  };
+
+  carto.on('tileerror', useFallback);
+  carto.on('tileload', (event: L.TileEvent) => {
+    if (context && isCartoWarning(event.tile as HTMLImageElement, context)) {
+      useFallback();
+    }
+  });
+  carto.addTo(map);
+}
+
 export const MapView: React.FC<MapViewProps> = ({
   centerCoordinates,
   activities,
@@ -44,10 +95,7 @@ export const MapView: React.FC<MapViewProps> = ({
       zoomControl: false
     });
 
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19,
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-    }).addTo(map);
+    addBasemap(map);
 
     // Zoom control at bottom right
     L.control.zoom({ position: 'bottomright' }).addTo(map);
