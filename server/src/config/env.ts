@@ -1,12 +1,6 @@
 import dotenv from 'dotenv';
-import { fileURLToPath } from 'node:url';
 
 dotenv.config();
-// Local checkouts previously kept the provider key in the project root.
-// Read it server-side during development only; never inject it into Vite.
-if (process.env.NODE_ENV !== 'production') {
-  dotenv.config({ path: fileURLToPath(new URL('../../../.env', import.meta.url)) });
-}
 
 // --- Security: Validate critical environment variables at startup ---
 function requireEnvSecret(name: string, minLength = 32): string {

@@ -1,9 +1,6 @@
 # Environment Variable Files (NEVER commit these - they contain secrets!)
 .env
 .env.*
-!.env.example
-server/.env
-server/.env.*
 
 # Logs
 logs
@@ -33,7 +30,6 @@ scratch/
 
 
 # Local credentials and database material
-!.env.example
 *.pem
 *.key
 *.p12
@@ -51,3 +47,12 @@ scratch/
 .ssh/
 credentials.json
 service-account*.json
+
+.npmrc
+*.p12
+*.pfx
+*.dump
+*.sql.gz
+*.bak
+*.backup
+*.db-journal
