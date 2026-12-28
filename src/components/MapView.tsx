@@ -41,41 +41,13 @@ export const MapView: React.FC<MapViewProps> = ({
     const map = L.map(mapContainerRef.current, {
       center: centerCoordinates,
       zoom: zoomLevel,
-      zoomControl: false,
-      attributionControl: false
+      zoomControl: false
     });
 
-    // 1. Free OpenStreetMap layer (reliable automatic fallback)
-    const osmLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
-      subdomains: 'abc',
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-    });
-
-    // 2. CARTO Voyager layer (default basemap)
-    const cartoUrl = 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
-
-    const cartoLayer = L.tileLayer(cartoUrl, {
-      maxZoom: 19,
-      subdomains: 'abcd',
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, &copy; <a href="https://carto.com/attributions">CARTO</a>'
-    });
-
-    // Automatic failover: If CARTO tiles ever fail or return 4xx/5xx, seamlessly swap to OpenStreetMap
-    let hasSwapped = false;
-    cartoLayer.on('tileerror', () => {
-      if (!hasSwapped && mapInstanceRef.current) {
-        hasSwapped = true;
-        console.warn('CARTO tile issue detected. Automatically falling back to OpenStreetMap.');
-        if (mapInstanceRef.current.hasLayer(cartoLayer)) {
-          mapInstanceRef.current.removeLayer(cartoLayer);
-          osmLayer.addTo(mapInstanceRef.current);
-        }
-      }
-    });
-
-    // Use CARTO Voyager by default
-    cartoLayer.addTo(map);
+    }).addTo(map);
 
     // Zoom control at bottom right
     L.control.zoom({ position: 'bottomright' }).addTo(map);
